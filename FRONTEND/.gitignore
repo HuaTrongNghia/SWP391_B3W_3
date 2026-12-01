@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+docs/figma/
+*.zip
+playwright-report
+test-results
+*.tmp.*
