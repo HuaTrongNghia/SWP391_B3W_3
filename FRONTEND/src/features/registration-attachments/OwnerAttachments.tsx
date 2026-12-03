@@ -1,33 +1,19 @@
 import React, { useRef, useState } from 'react';
-import { USE_BACKEND, be } from '../../api/beClient';
-import { invalidate } from '../../api/hybridAdapter';
+import { USE_BACKEND } from '../../api/beClient';
 import { managerApi, type Registration } from '../../api/managerApi';
 import { useAction } from '../../hooks/useAction';
 import { Icon } from '../../components/ui/Icon';
 import { Callout } from '../../components/ui/Ht';
+import { downloadAttachment, replaceAttachment, type DocType } from './attachmentApi';
 import { needsShrink, prepareDoc } from './prepareDoc';
 
 type Attachment = Registration['attachments'][number];
-type DocKind = { docType: 'OWNERSHIP' | 'OTHER'; label: string };
+type DocKind = { docType: DocType; label: string };
 
 const DOC_KINDS: DocKind[] = [
   { docType: 'OWNERSHIP', label: 'Giấy tờ sở hữu' },
   { docType: 'OTHER', label: 'Giấy chứng nhận sức khỏe' },
 ];
-const UPLOAD_TIMEOUT_MS = 120000;
-
-const uploadAttachment = async (horseId: number, docType: string, file: File) => {
-  const form = new FormData();
-  form.append('file', file);
-  form.append('docType', docType);
-  await be.post(`/horses/${horseId}/registration-attachments`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: UPLOAD_TIMEOUT_MS });
-};
-
-const replaceAttachment = async (horseId: number, docType: string, file: File, oldId?: number) => {
-  await uploadAttachment(horseId, docType, file);
-  if (oldId) await be.delete(`/horses/${horseId}/registration-attachments/${oldId}`);
-  invalidate('registrations');
-};
 
 const kindOf = (a: Attachment): DocKind => DOC_KINDS.find((k) => k.docType === a.docType) ?? DOC_KINDS[1];
 
@@ -57,7 +43,7 @@ export const OwnerAttachments: React.FC<{ reg: Registration; onChanged: () => vo
     }, old ? `Đã thay ${kind.label} bằng ${picked.name}.` : `Đã bổ sung ${kind.label}.`);
     setWorking(null);
     setTarget(null);
-    if (ok) onChanged();
+    if (ok || old) onChanged();
   };
   const status = (key: string) => (working?.startsWith(`${key}:`) ? (working.endsWith('shrink') ? 'Đang nén ảnh…' : 'Đang tải lên…') : null);
 
@@ -75,6 +61,7 @@ export const OwnerAttachments: React.FC<{ reg: Registration; onChanged: () => vo
               <small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={a.file}>{st ?? `${a.file ? `${a.file} · ` : ''}${a.meta}`}</small>
             </span>
             {a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`owner-view-attachment-${a.beId}`} onClick={() => run(() => managerApi.openAttachment(a.beId as number))}>Xem</button>}
+            {a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`owner-download-attachment-${a.beId}`} onClick={() => run(() => downloadAttachment(a.beId as number, a.file || a.name))}>Tải về</button>}
             {editable && a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`edit-attachment-${a.beId}`} disabled={busy} onClick={() => choose(kindOf(a), a)}><Icon name="refresh" size={14} />Sửa</button>}
           </div>
         );

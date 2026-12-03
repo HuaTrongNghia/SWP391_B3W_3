@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Horse, TrainingPlan, TrainingSession } from '../../../api/trainerApi';
+import { adjustmentText, Horse, TrainingPlan, TrainingSession } from '../../../api/trainerApi';
 import { Badge, Callout, Panel } from '../../../components/ui/Ht';
 import { HorseBadges } from '../../../components/trainer/TrainerParts';
 import { USE_BACKEND } from '../../../api/beClient';
@@ -12,7 +12,7 @@ export const DecisionRecord: React.FC<{ decision: NonNullable<TrainingSession['d
       <dl className="ht-kv">
         <dt>Người quyết định</dt><dd>{d.by} · <span className="ht-mono">{d.at}</span></dd>
         {d.caseId && <><dt>Ca khám</dt><dd className="ht-mono">#{d.caseId} · đã gửi BS</dd></>}
-        {d.adjustment && <><dt>Điều chỉnh</dt><dd>{d.adjustment.intensity} · {d.adjustment.distanceM} m · ngưỡng {d.adjustment.hrLimit} bpm</dd></>}
+        {d.adjustment && adjustmentText(d.adjustment) && <><dt>Điều chỉnh</dt><dd>{adjustmentText(d.adjustment)}</dd></>}
         <dt>Ghi chú</dt><dd>{d.note}</dd>
       </dl>
     </div>

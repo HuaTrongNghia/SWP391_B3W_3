@@ -1,4 +1,4 @@
-import type { HealthStatus, Horse, PlanStatus, SessionStatus, ProposalStatus, Stall, PlanPhase, StaffGuide, TrackType, TrainingPlan, TrainingSession } from './types';
+import type { Adjustment, HealthStatus, Horse, Intensity, PlanStatus, SessionStatus, ProposalStatus, Stall, PlanPhase, StaffGuide, TrackType, TrainingPlan, TrainingSession } from './types';
 
 export const HEALTH_LABEL: Record<HealthStatus, [string, 'success' | 'warning' | 'danger' | 'purple']> = {
   HEALTHY: ['Khỏe mạnh', 'success'], WATCH: ['Theo dõi', 'warning'], INJURED: ['Chấn thương', 'danger'], QUARANTINE: ['Cách ly', 'purple'],
@@ -36,25 +36,29 @@ export const trackLabel = (code?: string | null) => (code ? TRACK_LABEL[code as 
 export const planTrack = (plan?: Pick<TrainingPlan, 'phases' | 'currentPhase' | 'trackType'> | null) =>
   plan?.trackType ?? (plan?.phases.find((p) => p.no === plan.currentPhase) ?? plan?.phases[0])?.trackType ?? null;
 
+export const INTENSITY_CODE: Record<Intensity, string> = { 'Nhẹ': 'LOW', 'Vừa': 'MEDIUM', Cao: 'HIGH' };
+
+const RECORD_SEGMENTS = 'Nhập nhịp tim và tốc độ theo thứ tự của ba đoạn quãng đường.';
+
 export const PLAN_GUIDE: Record<string, StaffGuide> = {
   'Sức bền': {
     summary: 'Mã phu đưa ngựa ra đúng loại đường của giáo án và giữ nhịp đều suốt buổi. Không thúc tốc độ. Mục tiêu là duy trì thể lực, không phải chạy hết sức.',
     steps: [
-      'Dắt ngựa bước đi 5 phút trên đúng loại đường của giáo án để khởi động.',
+      'Dắt ngựa bước đi trên đúng loại đường của giáo án để khởi động.',
       'Chuyển sang nước kiệu hoặc phi nhẹ theo cường độ ghi trên giáo án và giữ đều đến gần cuối buổi.',
-      'Đo nhịp tim và tốc độ theo các mốc buổi tập. Nếu vượt ngưỡng, dừng bài và báo huấn luyện viên.',
-      'Hạ tốc độ dần trong 5 phút cuối, rồi dắt bộ về chuồng.',
-      'Ghi đủ chỉ số vào phiên trước khi kết thúc buổi.',
+      RECORD_SEGMENTS,
+      'Nếu vượt ngưỡng, dừng bài và báo huấn luyện viên.',
+      'Hạ tốc độ dần cuối buổi, rồi dắt bộ về chuồng.',
     ],
   },
   'Tốc độ': {
     summary: 'Mã phu cho ngựa chạy các đoạn nhanh ngắn và cho nghỉ giữa các đoạn. Không giữ tốc độ cao liên tục.',
     steps: [
-      'Khởi động bước và kiệu 8–10 phút trên đúng loại đường.',
+      'Khởi động bước và kiệu trên đúng loại đường.',
       'Chạy các đoạn phi nhanh ngắn theo cường độ giáo án, xen kẽ đi bộ để hồi sức.',
-      'Đo nhịp tim sau mỗi đoạn nhanh. Gần ngưỡng thì ngừng đoạn nhanh và chuyển sang đi bộ.',
+      RECORD_SEGMENTS,
+      'Gần ngưỡng thì ngừng đoạn nhanh và chuyển sang đi bộ.',
       'Kết thúc bằng đi bộ thả lỏng đến khi nhịp tim hạ, rồi đưa về chuồng.',
-      'Ghi từng lần đo vào phiên.',
     ],
   },
   'Phục hồi': {
@@ -62,9 +66,10 @@ export const PLAN_GUIDE: Record<string, StaffGuide> = {
     steps: [
       'Dắt bước hoặc cho kiệu rất nhẹ trên đúng loại đường.',
       'Giữ cường độ nhẹ suốt buổi, dù ngựa có vẻ muốn chạy nhanh hơn.',
+      RECORD_SEGMENTS,
       'Quan sát dáng đi. Nếu ngựa khập khiễng hoặc miễn cưỡng, dừng ngay và báo huấn luyện viên.',
       'Đo nhịp tim hồi phục khi đứng nghỉ cuối buổi.',
-      'Đưa về chuồng và ghi chỉ số vào phiên.',
+      'Đưa ngựa về chuồng.',
     ],
   },
   'Kỹ thuật': {
@@ -73,8 +78,9 @@ export const PLAN_GUIDE: Record<string, StaffGuide> = {
       'Khởi động đi bộ trên đúng loại đường.',
       'Tập xuất phát đúng hiệu lệnh, vào cua và giữ hàng theo nội dung giáo án.',
       'Giữ tốc độ ở mức giáo án cho phép. Không tự nâng lên phi nước đại.',
+      RECORD_SEGMENTS,
       'Dừng bài nếu ngựa lệch hướng, mất kiểm soát hoặc vượt ngưỡng nhịp tim, rồi báo huấn luyện viên.',
-      'Thả lỏng bằng đi bộ và ghi chỉ số trước khi về chuồng.',
+      'Thả lỏng bằng đi bộ trước khi về chuồng.',
     ],
   },
 };
@@ -90,6 +96,8 @@ export const HR_MAX = 240;
 export const HR_TOLERANCE = 5;
 export const hrAlert = (hr: number, limit: number) =>
   hr < HR_MIN - HR_TOLERANCE ? 'Dưới ngưỡng' : hr > limit || hr > HR_MAX + HR_TOLERANCE ? 'Vượt ngưỡng' : '';
+
+export const adjustmentText = (a: Adjustment) => [a.intensity && `cường độ ${a.intensity}`, a.distanceM && `cự ly ${a.distanceM} m`, a.targetSpeedKmh && `tốc độ mục tiêu ${a.targetSpeedKmh} km/h`, a.hrLimit && `ngưỡng nhịp tim ${a.hrLimit} bpm`].filter(Boolean).join(' · ');
 
 export const PHASE_UNKNOWN = 'Server chưa lưu cường độ / đường tập của giáo án';
 export const phaseSpeed = (ph: PlanPhase) => (ph.targetSpeedKmh ? `${ph.targetSpeedKmh} km/h` : 'Chưa cập nhật');

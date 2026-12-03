@@ -58,6 +58,7 @@ import { WarehouseStockCheck } from '../pages/warehouse/WarehouseStockCheck';
 import { WarehouseLog } from '../pages/warehouse/WarehouseLog';
 
 import { GroomTodayTasks } from '../pages/groom/GroomTodayTasks';
+import { ManagerStable } from '../features/stall-transfer';
 import { GroomStable } from '../pages/groom/GroomStable';
 import { GroomSessions } from '../pages/groom/GroomSessions';
 import { GroomSessionRun } from '../pages/groom/GroomSessionRun';
@@ -88,6 +89,7 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
     [PATH.manager.emailLogs, <EmailLogs />],
     [PATH.manager.refunds, <Refunds />],
     [PATH.manager.training, <TrainingAdmin />],
+    [PATH.manager.stable, <ManagerStable />],
     [PATH.manager.tournaments, <ManagerTournaments />],
     [PATH.manager.tournament, <ManagerTournamentDetail />],
     [PATH.manager.raceComplaints, <ManagerComplaints />],

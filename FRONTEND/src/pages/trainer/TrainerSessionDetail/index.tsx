@@ -6,6 +6,7 @@ import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, PageHeader } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
+import { MonitoringBadge, SegmentTrack } from '../../../features/session-segments';
 import { MetricsPanel } from './MetricsPanel';
 import { DecisionForm } from './DecisionForm';
 import { DecisionRecord, SessionSide } from './SessionSide';
@@ -30,7 +31,7 @@ export const TrainerSessionDetail: React.FC = () => {
       <PageHeader
         crumbs={<BackButton fallback="/trainer/schedule" />}
         title={<>Phiên tập <span className="ht-mono">#{s.id}</span></>}
-        badge={<Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge>}
+        badge={<span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge><MonitoringBadge status={s.monitoringStatus} /></span>}
         actions={canEvaluate ? <button type="button" className="ht-btn ht-btn--primary" data-testid="session-evaluate-btn" onClick={() => setEvaluating(true)}><Icon name="check" />Đánh giá</button> : undefined}
         sub={<><b>{s.horseName}</b> · <span className="ht-mono">{s.date} {s.time}</span> · Mã phu: <b>{s.groom}</b> · {s.label} · {s.track}</>}
       />
@@ -54,6 +55,7 @@ export const TrainerSessionDetail: React.FC = () => {
 
       <div className="ht-cols">
         <div>
+          <SegmentTrack session={s} />
           <MetricsPanel session={s} />
           {pending ? <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} /> : s.decision ? <DecisionRecord decision={s.decision} /> : null}
         </div>

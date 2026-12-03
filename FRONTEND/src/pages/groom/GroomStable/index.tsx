@@ -10,6 +10,7 @@ import { Badge, Callout, PageHeader, Panel, StatCard } from '../../../components
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { FeedRequestDialog } from './FeedRequestDialog';
 import { USE_BACKEND } from '../../../api/beClient';
+import { CareHistoryPanel } from '../../../features/care-history';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
 
 const STALL: Record<Stall['status'], [string, 'success' | 'warning' | 'danger']> = { CLEAN: ['Sạch', 'success'], NEEDS_CLEANING: ['Cần dọn', 'warning'], MAINTENANCE: ['Bảo trì', 'danger'] };
@@ -75,6 +76,7 @@ export const GroomStable: React.FC = () => {
             {feedRequest}
           </div></Panel>}
           {horse && USE_BACKEND && <NutritionPlanPanel key={`${horse.id}-${pendingFeed.length}`} horseId={horse.id} horseName={horse.name} locked={horse.trainingLocked} role="Groom">{feedRequest}</NutritionPlanPanel>}
+          {horse && <CareHistoryPanel key={`care-${horse.id}`} horseId={horse.id} />}
           {cur.status === 'MAINTENANCE' && <Callout tone="danger" title={`${cur.id} đang bảo trì`}>Không bố trí ngựa vào chuồng cho đến khi bảo trì hoàn tất.</Callout>}
         </div>}
       </div>

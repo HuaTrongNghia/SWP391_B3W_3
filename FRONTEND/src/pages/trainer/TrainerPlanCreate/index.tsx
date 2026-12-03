@@ -180,7 +180,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
             </div>
           </Panel>
 
-          <StaffGuidePanel title="Xem trước hướng dẫn cho Mã phu" type={type} guide={guideOf(type)} testId="plan-guide-preview" />
+          <StaffGuidePanel title="Xem trước hướng dẫn cho Mã phu" type={type} guide={plan?.staffGuide && plan.type === type ? plan.staffGuide : guideOf(type)} testId="plan-guide-preview" />
         </div>
 
         <div><PlanSummary name={name.trim()} horse={horse} type={type} startDate={startDate} endDate={endDate} phase={phase} busy={busy} disabled={tried && !valid} block={block} editing={editing} /></div>

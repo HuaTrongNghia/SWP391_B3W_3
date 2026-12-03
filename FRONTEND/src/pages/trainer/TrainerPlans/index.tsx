@@ -6,6 +6,7 @@ import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, StatCard, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
+import { EditGuideButton } from '../../../features/plan-guide';
 import { CancelPlanDialog, ResumePlanDialog } from './PlanActionDialogs';
 
 type Filter = 'planned' | 'running' | 'paused' | 'history';
@@ -72,6 +73,7 @@ export const TrainerPlans: React.FC = () => {
                         {p.status === 'PAUSED' && /ca khám|khóa|bác sĩ|chờ bs|ca c-/i.test(p.pausedReason ?? '') && (
                           <span className="sub" data-testid={`plan-wait-vet-${p.id}`}>Chờ bác sĩ đóng ca</span>
                         )}
+                        <EditGuideButton plan={p} onChanged={reload} />
                         {p.canAdjust && (
                           <Link className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`edit-plan-${p.id}`} to={`/trainer/plans/${p.id}/edit`}>
                             <Icon name="calendar" size={14} />Điều chỉnh

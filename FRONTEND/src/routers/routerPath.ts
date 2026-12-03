@@ -22,6 +22,7 @@ export const PATH = {
     emailLogs: '/manager/email-logs',
     refunds: '/manager/refunds',
     training: '/manager/training',
+    stable: '/manager/stable',
     tournaments: '/manager/tournaments',
     tournament: '/manager/tournaments/:id',
     raceComplaints: '/manager/race-complaints',

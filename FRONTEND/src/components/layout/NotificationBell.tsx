@@ -1,24 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { notificationApi, type AppNotification } from '../../api/notificationApi';
 import { USE_BACKEND } from '../../api/beClient';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { NotificationDialog, notificationTime } from '../../features/notification-detail';
 import { Icon } from '../ui/Icon';
 
 const POLL_MS = 45000;
 
 export const NotificationBell: React.FC = () => {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useClickOutside(wrapRef, () => setOpen(false), open);
 
   const refreshCount = useCallback(() => {
-    if (!USE_BACKEND) return;
     notificationApi.unreadCount().then(setUnread).catch(() => {});
   }, []);
 
@@ -40,7 +39,7 @@ export const NotificationBell: React.FC = () => {
   const openPanel = async () => {
     const next = !open;
     setOpen(next);
-    if (!next || !USE_BACKEND) return;
+    if (!next) return;
     setLoading(true);
     try {
       const page = await notificationApi.list(0, 20);
@@ -52,16 +51,14 @@ export const NotificationBell: React.FC = () => {
     }
   };
 
-  const onItem = async (n: AppNotification) => {
-    if (!n.read) {
-      const marked = await notificationApi.markRead(n.id).then(() => true, () => false);
-      if (marked) {
-        setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-        setUnread((c) => Math.max(0, c - 1));
-      }
-    }
+  const onItem = (n: AppNotification) => {
     setOpen(false);
-    if (n.link) navigate(n.link);
+    setViewing(n.id);
+  };
+
+  const onRead = (id: number) => {
+    setItems((prev) => prev.map((x) => (x.id === id ? { ...x, read: true } : x)));
+    refreshCount();
   };
 
   const markAll = async () => {
@@ -86,8 +83,7 @@ export const NotificationBell: React.FC = () => {
         onClick={openPanel}
       >
         <Icon name="bell" size={18} />
-        {USE_BACKEND && unread > 0 && <span className="ht-count">{unread > 99 ? '99+' : unread}</span>}
-        {!USE_BACKEND && <span className="ht-count">4</span>}
+        {unread > 0 && <span className="ht-count">{unread > 99 ? '99+' : unread}</span>}
       </button>
 
       {open && (
@@ -108,17 +104,19 @@ export const NotificationBell: React.FC = () => {
                 <button
                   key={n.id}
                   type="button"
+                  data-testid={`notification-${n.id}`}
                   className={`ht-notif__item${n.read ? '' : ' ht-notif__item--unread'}`}
                   onClick={() => onItem(n)}
                 >
                   <span className="ht-notif__title">{n.title}</span>
                   <span className="ht-notif__msg">{n.message}</span>
-                  {n.createdAt && <span className="ht-notif__time">{n.createdAt}</span>}
+                  {n.createdAt && <span className="ht-notif__time">{notificationTime(n.createdAt)}</span>}
                 </button>
               ))}
           </div>
         </div>
       )}
+      {viewing !== null && <NotificationDialog key={viewing} id={viewing} onClose={() => setViewing(null)} onRead={onRead} />}
     </div>
   );
 };

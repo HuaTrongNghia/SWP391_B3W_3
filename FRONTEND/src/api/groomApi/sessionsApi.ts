@@ -4,6 +4,8 @@ import { invalidate } from '../hybridAdapter';
 import { addAudit, type Actor } from '../managerApi';
 import type { Horse, TrainingPlan, TrainingSession } from '../trainerApi';
 import { HR_MIN, hrAlert } from '../trainerApi/labels';
+import { mockMonitoring, mockSegments } from '../../features/session-segments/mockSegments';
+import { allSegmentsRecorded, isSegmented, nextSegment } from '../../features/session-segments/segments';
 import { get, me, toMin } from './shared';
 
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -45,56 +47,69 @@ export const sessionsApi = {
     }
     const horse = await get<Horse>(`/horses/${s.horseId}`);
     if (horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện bởi BS ${horse.lock?.by} — không được bắt đầu (BR_01).`);
-    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { status: 'IN_PROGRESS', startedAt: DEMO_NOW.time });
+    const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
+    const phase = plan.phases.find((p) => p.no === s.phaseNo) ?? plan.phases[0];
+    const tracking = phase?.distanceM ? { totalDistanceM: phase.distanceM, targetSpeedKmh: phase.targetSpeedKmh ?? null, segments: mockSegments(phase.distanceM, []), monitoringStatus: 'NO_READINGS' } : {};
+    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { status: 'IN_PROGRESS', startedAt: DEMO_NOW.time, ...tracking });
     await addAudit(actor, { action: 'START_SESSION', label: 'Bắt đầu phiên tập', object: `${s.id} · ${s.horseName}`, area: 'train', from: 'SCHEDULED', to: 'IN_PROGRESS' });
     return data;
   },
 
-  async addReading(s: TrainingSession, input: { t: string; hr: number; speed: number }, actor: Actor) {
+  async addReading(s: TrainingSession, input: { t?: string; segmentNo?: number; hr: number; speed: number }, actor: Actor) {
     if (s.status !== 'IN_PROGRESS' && s.status !== 'RESUMED') throw new Error('Chỉ nhập chỉ số khi phiên đang diễn ra.');
-    if (!isTime(input.t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
+    const segmented = isSegmented(s);
+    const segment = nextSegment(s);
+    if (segmented && (!segment || segment.segmentNo !== input.segmentNo)) throw new Error('Nhập đúng đoạn tiếp theo (1–3), không lặp hoặc bỏ qua đoạn.');
+    const t = segmented ? DEMO_NOW.time : input.t ?? '';
+    if (!isTime(t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
     if (!Number.isInteger(input.hr) || input.hr < 20 || input.hr > 260) throw new Error('Nhịp tim phải là số nguyên 20–260 bpm.');
-    if (!(input.speed >= 0 && input.speed <= 80)) throw new Error('Tốc độ phải trong khoảng 0–80 km/h.');
+    if (!(input.speed >= 0 && input.speed <= 100)) throw new Error('Tốc độ phải trong khoảng 0–100 km/h.');
     const last = s.readings[s.readings.length - 1];
-    if (last && toMin(input.t) < toMin(last.t)) throw new Error(`Thời điểm đo phải sau lần đo trước (${last.t}).`);
+    if (!segmented && last && toMin(t) < toMin(last.t)) throw new Error(`Thời điểm đo phải sau lần đo trước (${last.t}).`);
     if (USE_BACKEND) {
-      await be.post(`/training-sessions/${s.id}/readings`, { time: input.t, heartRate: input.hr, speedKmh: input.speed });
+      await be.post(`/training-sessions/${s.id}/readings`, { ...(segmented ? { segmentNo: input.segmentNo } : { time: t }), heartRate: input.hr, speedKmh: input.speed });
       const session = await reload(s.id);
       return { session, paused: session.status === 'PAUSED_PENDING_TRAINER' };
     }
-    const readings = [...s.readings, { t: input.t, hr: input.hr, speed: input.speed }];
     const hrIssue = hrAlert(input.hr, s.thresholds.hr);
     const overSpeed = input.speed > s.thresholds.speed;
+    const exceeded = !!hrIssue || overSpeed;
+    const placed = segmented && segment ? { segmentNo: segment.segmentNo, segmentStartM: segment.fromM, segmentEndM: segment.toM, exceeded } : {};
+    const readings = [...s.readings, { t, hr: input.hr, speed: input.speed, ...placed }];
+    const tracking = segmented ? { segments: mockSegments(s.totalDistanceM ?? 0, readings), monitoringStatus: mockMonitoring(exceeded, false) } : {};
     if (!hrIssue && !overSpeed) {
-      const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { readings });
+      const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { readings, ...tracking });
       return { session: data, paused: false };
     }
     const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng ${HR_MIN}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
-      readings, status: 'PAUSED_PENDING_TRAINER', pausedAt: input.t, pausedReason: reason.charAt(0).toUpperCase() + reason.slice(1), recovery: [],
-      alerts: [{ to: plan.createdBy, role: 'HLV trưởng', channel: 'alert chặn', at: input.t, seen: false }, { to: s.groom, role: 'Mã phu', channel: 'banner', at: input.t, seen: true }],
+      readings, ...tracking, status: 'PAUSED_PENDING_TRAINER', pausedAt: t, pausedReason: reason.charAt(0).toUpperCase() + reason.slice(1), recovery: [],
+      alerts: [{ to: plan.createdBy, role: 'HLV trưởng', channel: 'alert chặn', at: t, seen: false }, { to: s.groom, role: 'Mã phu', channel: 'banner', at: t, seen: true }],
     });
     await addAudit(actor, { action: 'SESSION_AUTO_PAUSED', label: 'Phiên tự tạm dừng (vượt ngưỡng)', object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: 'PAUSED_PENDING_TRAINER', reason });
     return { session: data, paused: true };
   },
 
-  async addRecovery(s: TrainingSession, input: { t: string; hr: number }, actor: Actor) {
+  async addRecovery(s: TrainingSession, input: { t?: string; hr: number }, actor: Actor) {
     if (s.status !== 'PAUSED_PENDING_TRAINER') throw new Error('Chỉ đo hồi phục khi phiên đang tạm dừng.');
-    if (!isTime(input.t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
+    const segmented = isSegmented(s);
+    const t = segmented ? DEMO_NOW.time : input.t ?? '';
+    if (!isTime(t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
     if (!Number.isInteger(input.hr) || input.hr < 20 || input.hr > 260) throw new Error('Nhịp tim phải là số nguyên 20–260 bpm.');
     if (USE_BACKEND) {
-      await be.post(`/training-sessions/${s.id}/recovery`, { time: input.t, heartRate: input.hr });
+      await be.post(`/training-sessions/${s.id}/recovery`, { ...(segmented ? {} : { time: t }), heartRate: input.hr });
       return reload(s.id);
     }
-    const recovery = [...(s.recovery ?? []), { t: input.t, hr: input.hr, speed: 0 }];
-    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { recovery });
-    await addAudit(actor, { action: 'RECOVERY_READING', label: 'Đo nhịp tim hồi phục', object: `${s.id} · ${s.horseName}`, area: 'train', to: `${input.hr} bpm lúc ${input.t}` });
+    const recovery = [...(s.recovery ?? []), { t, hr: input.hr, speed: 0, exceeded: input.hr >= s.thresholds.hr }];
+    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { recovery, ...(segmented ? { monitoringStatus: mockMonitoring(input.hr >= s.thresholds.hr, true) } : {}) });
+    await addAudit(actor, { action: 'RECOVERY_READING', label: 'Đo nhịp tim hồi phục', object: `${s.id} · ${s.horseName}`, area: 'train', to: `${input.hr} bpm lúc ${t}` });
     return data;
   },
 
   async complete(s: TrainingSession, actor: Actor) {
     if (s.status !== 'IN_PROGRESS' && s.status !== 'RESUMED') throw new Error('Phiên không ở trạng thái đang diễn ra.');
+    if (isSegmented(s) && !allSegmentsRecorded(s)) throw new Error('Nhập đủ ba đoạn đường trước khi kết thúc phiên.');
     if (!s.readings.length) throw new Error('Nhập ít nhất 1 lần đo trước khi kết thúc phiên.');
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { status: 'COMPLETED', completedAt: DEMO_NOW.time });
     await addAudit(actor, { action: 'COMPLETE_SESSION', label: 'Hoàn thành phiên tập', object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: 'COMPLETED', reason: `${s.readings.length} lần đo` });

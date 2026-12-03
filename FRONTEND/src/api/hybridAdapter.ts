@@ -30,7 +30,7 @@ const ddmmyyyy = (iso?: string | null) => {
 const hhmm = (iso?: string | null) => (iso && iso.length > 15 ? iso.slice(11, 16) : '—');
 const stamp = (iso?: string | null) => (iso ? `${ddmmyyyy(iso)} ${hhmm(iso)}` : '—');
 const CARE_SLA_MINUTES = 45;
-interface SessionReading { t: string; hr: number; speed: number }
+interface SessionReading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean }
 const sessionNotes = (row: Row | undefined) => {
   const readings = (row?.readings as SessionReading[] | undefined) ?? [];
   if (!readings.length) return 'Hoàn thành phiên';
@@ -48,9 +48,13 @@ const readingsFromNotes = (notes: string | null | undefined, time: string): Sess
   const speed = notes?.match(/Tốc độ max ([\d.]+) km\/h/);
   return [{ t: time, hr: Number(hr[1]), speed: speed ? Number(speed[1]) : 0 }];
 };
-interface BeReading { time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null }
-interface BeMonitor { notes?: string | null; sessionDate: string; maxHeartRate?: number | null; maxSpeedKmh?: number | string | null; startedAt?: string | null; pausedAt?: string | null; pausedReason?: string | null; readings?: BeReading[] | null; recovery?: BeReading[] | null; vetCaseCode?: string | null; status?: string }
-const toReadings = (rows?: BeReading[] | null): SessionReading[] => (rows ?? []).map((r) => ({ t: r.time || hhmm(r.recordedAt), hr: r.heartRate, speed: Number(r.speedKmh ?? 0) }));
+interface BeReading { time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null; segmentNo?: number | null; segmentStartM?: number | string | null; segmentEndM?: number | string | null; thresholdExceeded?: boolean | null }
+interface BeSegment { segmentNo: number; fromM: number | string; toM: number | string; recorded: boolean }
+interface BeMonitor { totalDistanceM?: number | string | null; targetSpeedKmh?: number | string | null; segments?: BeSegment[] | null; monitoringStatus?: string | null; notes?: string | null; sessionDate: string; maxHeartRate?: number | null; maxSpeedKmh?: number | string | null; startedAt?: string | null; pausedAt?: string | null; pausedReason?: string | null; readings?: BeReading[] | null; recovery?: BeReading[] | null; vetCaseCode?: string | null; status?: string }
+const toReadings = (rows?: BeReading[] | null): SessionReading[] => (rows ?? []).map((r) => ({ t: r.time || hhmm(r.recordedAt), hr: r.heartRate, speed: Number(r.speedKmh ?? 0),
+  ...(r.segmentNo != null ? { segmentNo: r.segmentNo, segmentStartM: Number(r.segmentStartM ?? 0), segmentEndM: Number(r.segmentEndM ?? 0) } : {}),
+  ...(r.thresholdExceeded != null ? { exceeded: r.thresholdExceeded } : {}),
+}));
 const INTENSITY_VI: Record<string, string> = { LOW: 'Nhẹ', MEDIUM: 'Vừa', HIGH: 'Cao', 'Nhẹ': 'Nhẹ', 'Vừa': 'Vừa', 'Cao': 'Cao' };
 const decisionFrom = (s: BeMonitor) => {
   const status = (s.status ?? '').toUpperCase();
@@ -61,11 +65,12 @@ const decisionFrom = (s: BeMonitor) => {
   const part = (s.notes ?? '').split(' | ').reverse().find((p) => p.includes('cho tập tiếp'));
   if (part) {
     const intensity = part.match(/cường độ ([^,)]+)/)?.[1]?.trim();
-    const distanceM = Number(part.match(/cự ly (\d+) m/)?.[1] ?? 0);
-    const hrLimit = Number(part.match(/-> (\d+) bpm/)?.[1] ?? s.maxHeartRate ?? 0);
+    const distanceM = Number(part.match(/cự ly (\d+) m/)?.[1]) || undefined;
+    const targetSpeedKmh = Number(part.match(/tốc độ mục tiêu ([\d.]+) km/)?.[1]) || undefined;
+    const hrLimit = Number(part.match(/-> (\d+) bpm/)?.[1]) || undefined;
     const by = part.match(/^HLV (.+?) cho tập tiếp/)?.[1] ?? 'HLV';
     const note = part.includes(': ') ? part.slice(part.indexOf(': ') + 2) : '';
-    return { type: 'ADJUST_CONTINUE', by, at: '', note, adjustment: { intensity: INTENSITY_VI[intensity ?? ''] ?? 'Vừa', distanceM, hrLimit } };
+    return { type: 'ADJUST_CONTINUE', by, at: '', note, adjustment: { intensity: INTENSITY_VI[intensity ?? ''], distanceM, targetSpeedKmh, hrLimit } };
   }
   return null;
 };
@@ -73,6 +78,9 @@ const monitor = (s: BeMonitor) => ({
   thresholds: { hr: s.maxHeartRate ?? 180, speed: Number(s.maxSpeedKmh ?? 60) },
   readings: s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
   recovery: toReadings(s.recovery),
+  totalDistanceM: s.totalDistanceM == null ? null : Number(s.totalDistanceM), targetSpeedKmh: s.targetSpeedKmh == null ? null : Number(s.targetSpeedKmh),
+  segments: (s.segments ?? []).map((x) => ({ segmentNo: x.segmentNo, fromM: Number(x.fromM), toM: Number(x.toM), recorded: !!x.recorded })),
+  monitoringStatus: s.monitoringStatus ?? null,
   ...(s.startedAt ? { startedAt: hhmm(s.startedAt) } : {}),
   ...(s.pausedAt ? { pausedAt: hhmm(s.pausedAt), pausedReason: s.pausedReason ?? '' } : {}),
 });
@@ -105,7 +113,7 @@ const TASK_TYPE: Record<string, [string, string]> = {
 
 interface BeHorse { horseId: number; horseName: string; dob: string; gender: string; breed: string; pedigree?: string | null; weightKg: number; healthStatus: string; isLocked: boolean; ownerId: number; stallId: number | null; stallCode?: string | null; approvalStatus?: string | null; createdAt?: string | null;
   horseCode?: string | null; color?: string | null; photoUrl?: string | null; photoInitial?: string | null; heightCm?: number | null; ownerPhone?: string | null; heightHands?: number | null; passportNo?: string | null; healthCertIssuer?: string | null; healthCertExpiry?: string | null;
-  registrationCode?: string | null; rejectReason?: string | null; allowResubmit?: boolean | null; assignedTrainerId?: number | null; assignedTrainerName?: string | null; ownerName?: string | null;
+  registrationId?: number | null; registrationCode?: string | null; rejectReason?: string | null; allowResubmit?: boolean | null; assignedTrainerId?: number | null; assignedTrainerName?: string | null; ownerName?: string | null;
   openPlanName?: string | null; canChangeTrainer?: boolean | null;
   raceResults?: BeRaceResult[] | null; totalPrize?: number | null }
 interface BeRaceResult { proposalId?: number | null; tournamentName?: string | null; raceDate?: string | null; rank?: number | null; finishTimeSeconds?: number | null; prizeAmount?: number | null; distanceM?: number | null; fieldSize?: number | null }
@@ -115,9 +123,9 @@ const toRaceResult = (r: BeRaceResult) => ({
   prize: r.prizeAmount != null ? Number(r.prizeAmount) : undefined,
 });
 interface BeRegCheck { checkKey: string; passed: boolean; detail?: string | null; checkedByName?: string | null; checkedAt?: string | null }
-interface BeAttachment { attachmentId: number; docType?: string | null; fileName: string; mimeType?: string | null; fileSizeKb?: number | null; uploadedAt?: string | null }
+interface BeAttachment { attachmentId: number; registrationId?: number | null; registrationCode?: string | null; docType?: string | null; fileName: string; mimeType?: string | null; fileSizeKb?: number | null; uploadedAt?: string | null }
 const DOC_LABEL: Record<string, string> = { OWNERSHIP: 'Giấy tờ sở hữu', OTHER: 'Giấy chứng nhận sức khỏe / khác' };
-interface BeRegistration { attachments?: BeAttachment[] | null; registrationCode?: string | null; ownerName?: string | null; submittedAt?: string | null; status: string; ownerNote?: string | null; decisionNote?: string | null; allowResubmit?: boolean | null; decidedByName?: string | null; decidedAt?: string | null; checks?: BeRegCheck[] | null }
+interface BeRegistration { registrationId?: number | null; attachments?: BeAttachment[] | null; registrationCode?: string | null; ownerName?: string | null; submittedAt?: string | null; status: string; ownerNote?: string | null; decisionNote?: string | null; allowResubmit?: boolean | null; decidedByName?: string | null; decidedAt?: string | null; checks?: BeRegCheck[] | null }
 interface BeInjury { injuryId: number; part: string; severity: string; severityLabel?: string | null; note?: string | null; x?: number | null; y?: number | null; caseCode?: string | null; createdByName?: string | null; createdAt?: string | null }
 const INJURY_VIEWERS = ['ClubManager', 'HeadTrainer', 'Veterinarian', 'Groom', 'HorseOwner'];
 const injuriesOf = async (horseId: string) => {
@@ -251,7 +259,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
     const u = me();
     if (u?.role === 'ClubManager') {
       return (await LOADERS.users()).filter((x) => x.role === 'Groom' && x.status !== 'LOCKED')
-        .map((x) => ({ id: x.id, name: x.fullname, zones: ((x.zones as string[] | undefined) ?? []).map((z) => zone(z)) }));
+        .map((x) => ({ id: x.id, name: x.fullname, zones: ((x.zones as string[] | undefined) ?? []).map((z) => zone(z)), beId: x.beId, emailConfirmed: x.emailConfirmed }));
     }
     if (u?.role !== 'Groom') return [];
     const p = await data<{ specialization?: string | null }>('/account/my-profile').catch(() => ({ specialization: null }));
@@ -480,7 +488,7 @@ const ownerProgress = async () => {
       date: ddmmyyyy(x.sessionDate), time: hhmm(x.sessionDate), groom: x.assignedToName ?? '—', track: (x.notes ?? '').split(' · Ghi nhận:')[0] || '—',
       status: SESSION[x.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: x.status?.toUpperCase() === 'CONFIRMED', cancelled: x.status?.toUpperCase() === 'CANCELLED', ...monitor(x), decision: decisionFrom(x),
       ...(x.late ? { pausedReason: 'Nhân viên chưa xác nhận, buổi tập đã quá giờ' } : {}),
-      evaluation: x.evaluationScore ? { score: x.evaluationScore, comment: x.evaluationComment ?? '', by: x.evaluatedBy ?? 'HLV', at: x.evaluatedAt ?? '' } : null,
+      evaluation: x.evaluationScore ? { score: x.evaluationScore, comment: x.evaluationComment ?? '', by: x.evaluatedBy ?? 'HLV', at: x.evaluatedAt ? stamp(x.evaluatedAt) : '' } : null,
     }));
     return { plan, sessions };
   });
@@ -497,6 +505,9 @@ const regHistory = (r: BeRegistration, owner: string, first: boolean) => {
   items.push({ who: r.ownerName ?? owner, text: `${first ? 'gửi hồ sơ' : 'nộp lại hồ sơ (RESUBMITTED)'}${r.ownerNote ? `: “${r.ownerNote}”` : ''}`, at: stamp(r.submittedAt) });
   return items;
 };
+const isOfRegistration = (a: BeAttachment, row: Row) => (row.registrationId != null && a.registrationId != null
+  ? a.registrationId === row.registrationId
+  : !row.registrationCode || !a.registrationCode || a.registrationCode === row.registrationCode);
 const toAttachment = (a: BeAttachment): Row => ({
   name: DOC_LABEL[(a.docType ?? '').toUpperCase()] ?? 'Giấy tờ', file: a.fileName, beId: a.attachmentId, mime: a.mimeType ?? undefined,
   docType: (a.docType ?? '').toUpperCase() || undefined,
@@ -519,7 +530,7 @@ const toRegistration = (h: BeHorse, history: BeRegistration[], owner: { fullName
   const decidedNote = status === 'Approved' ? `Cấp chuồng ${stall}` : status === 'Rejected' ? ((h.allowResubmit ?? latest?.allowResubmit) ? RESUBMIT_ALLOWED : 'Không cho nộp lại') : undefined;
   const healthCert = [h.healthCertIssuer, h.healthCertExpiry && `hết hạn ${ddmmyyyy(h.healthCertExpiry)}`].filter(Boolean).join(' · ');
   return {
-    id: `REG-${code}`, beId: h.horseId, registrationCode: latest?.registrationCode ?? h.registrationCode ?? null,
+    id: `REG-${code}`, beId: h.horseId, registrationId: latest?.registrationId ?? h.registrationId ?? null, registrationCode: latest?.registrationCode ?? h.registrationCode ?? null,
     horse: { name: h.horseName, breed: h.breed, sex: sex(h.gender), age: age(h.dob), code: h.horseCode ?? `HT-${code}`, photoUrl: h.photoUrl ?? null, photoInitial: h.photoInitial ?? null },
     owner: { ...owner, phone: h.ownerPhone || owner.phone }, submittedAt: stamp(submitted),
     waitingDays: status === 'Pending' ? Math.max(0, Math.floor((Date.now() - heldSince) / 86400000)) : 0,
@@ -757,8 +768,8 @@ const DETAILS: Record<string, (row: Row) => Promise<Row> | null> = {
       return { ...fresh, trainerId: fresh.trainerId || row.trainerId };
     })),
   raceProposals: (row) => (row.beId ? data<BeProposal>(`/race-proposals/${row.beId}`).then(toProposal) : null),
-  registrations: (row) => (row.beId ? data<(BeAttachment & { registrationCode?: string | null })[]>(`/horses/${row.beId}/registration-attachments`)
-    .then((list) => ({ attachments: list.filter((a) => !row.registrationCode || !a.registrationCode || a.registrationCode === row.registrationCode).map(toAttachment) })) : null),
+  registrations: (row) => (row.beId ? data<BeAttachment[]>(`/horses/${row.beId}/registration-attachments`)
+    .then((list) => ({ attachments: list.filter((a) => isOfRegistration(a, row)).map(toAttachment) })) : null),
   shipments: (row) => (me()?.role === 'WarehouseManager' && row.beId ? data<Parameters<typeof mapPo>[0]>(`/inventory/purchase-orders/${row.beId}`).then(mapPo) : null),
   invoices: (row) => (me()?.role === 'ClubManager' && row.beId ? data<BeInvoice>(`/billing/invoices/${row.beId}`).then((i) => mapInvoice(i) as unknown as Row) : null),
   users: (row) => (me()?.role === 'ClubManager' && row.beId ? data<BeUser>(`/users/${row.beId}`).then(mapUser) : null),

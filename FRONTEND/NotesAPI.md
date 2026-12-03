@@ -946,3 +946,20 @@ Theo mục “Bổ sung 11/2026” trong `SWAGGER_TEST_GUIDE.md` của BE. BE c�
 - FE **chỉ đọc cờ** khi chạy backend, không tự tính luật: giáo án `trackType`, `canAdjust`, `canCancel`, `canForceCancel`; buổi tập `canForceClose`; người dùng `canResendConfirmation`, `canChangeEmail`, `canDelete`, `horsesAssigned` / `horseLimit`; ngựa `openPlanName`, `canChangeTrainer`, `canDelete`. Ở chế độ dữ liệu mẫu (`npm run dev`) các cờ này được tính trong lớp API để màn hình vẫn chỉ đọc cờ.
 - Đường tập khóa theo **buổi**: nhiều ngựa dùng chung một đường được; BE báo `400` khi xếp buổi trùng khung giờ (±60 phút) với ngựa khác trên cùng đường. FE bỏ kiểm tra trùng đường theo khoảng ngày giáo án và hiện nguyên lỗi BE.
 - Chưa thử với backend thật (server nhóm chưa trả `/v3/api-docs` lúc kiểm tra); đã chạy kịch bản dữ liệu mẫu `refunds`, `training-admin`, `staff-cleanup`.
+
+## 49. Thông báo, nộp lại hồ sơ, chuyển chuồng, ba đoạn đường (BE `a871122`, 03/12/2026)
+
+BE cần chạy `app_notifications.sql` và `training_distance_segments.sql` trước. FE và BE phải lên cùng lúc.
+
+| Chức năng | API |
+|---|---|
+| Chi tiết thông báo | `GET /notifications/{id}`, `PUT /notifications/{id}/read` |
+| Nộp lại, giữ tệp | `PUT /horses/{id}/resubmit`; tải tệp mới rồi mới xóa bản sao của hồ sơ mới nhất (`GET /horses/{id}/registrations`) |
+| Chuyển chuồng | `PUT /horses/{id}/stall` `{ stallId, groomId?, note? }` |
+| Lịch sử chăm sóc | `GET /care-tasks/horses/{id}/history?page&size=20` |
+| Đo theo đoạn | `POST /training-sessions/{id}/readings` `{ segmentNo, heartRate, speedKmh }`; phiên cũ (`totalDistanceM` null) vẫn gửi `time` |
+| HLV cho tập tiếp | `PUT /training-sessions/{id}/resume`, chỉ `note` bắt buộc, ô trống không gửi |
+| Sửa hướng dẫn | `PUT /training-plans/{id}/guide` `{ customSummary, customSteps }`; điều chỉnh giáo án gửi kèm hướng dẫn cũ để BE không xóa |
+
+- Nhãn Vượt ngưỡng / Hồi phục lấy từ `monitoringStatus`. FE không tự chia đoạn khi nối BE.
+- Đã thử nội dung gửi đi với máy chủ giả; chưa thử với BE thật.

@@ -5192,6 +5192,14 @@
       "groom": "Ngô Văn Sơn"
     },
     {
+      "id": "B-06",
+      "zone": "Khu B",
+      "horseId": null,
+      "horse": null,
+      "status": "CLEAN",
+      "groom": "Ngô Văn Sơn"
+    },
+    {
       "id": "C-01",
       "zone": "Khu C",
       "horseId": "h-comet",

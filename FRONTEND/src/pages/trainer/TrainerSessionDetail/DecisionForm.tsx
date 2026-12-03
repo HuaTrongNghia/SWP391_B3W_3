@@ -3,6 +3,7 @@ import { Horse, Intensity, PlanPhase, trainerApi, trainingBlock, TrainingSession
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Icon } from '../../../components/ui/Icon';
+import { allSegmentsRecorded, coveredDistance } from '../../../features/session-segments';
 import { Busy, Callout, Panel, ReasonField, Rules, useToast } from '../../../components/ui/Ht';
 
 type Choice = 'stop' | 'adjust';
@@ -14,18 +15,33 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
   const { busy, error, setError, run } = useAction(onDone);
   const [choice, setChoice] = useState<Choice>('stop');
   const [note, setNote] = useState('');
-  const [adj, setAdj] = useState({ intensity: (phase.intensity === 'Cao' ? 'Vừa' : 'Nhẹ') as Intensity, distanceM: Math.max(400, (phase.distanceM ?? 0) - 400), hrLimit: s.thresholds.hr });
+  const [adj, setAdj] = useState({ intensity: '' as Intensity | '', distanceM: '', targetSpeedKmh: '', hrLimit: '' });
 
-  const recovered = (s.recovery ?? [])[(s.recovery ?? []).length - 1];
+  const distanceDone = allSegmentsRecorded(s);
+  const covered = coveredDistance(s);
   const lock = trainingBlock(horse);
-  const recoveryOk = !!recovered && recovered.hr < s.thresholds.hr;
-  const canContinue = !lock && recoveryOk;
+  const canContinue = !lock;
+  const num = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : undefined);
+  const problem = () => {
+    const distance = num(adj.distanceM);
+    const speed = num(adj.targetSpeedKmh);
+    const hr = num(adj.hrLimit);
+    if (!note.trim()) return choice === 'stop' ? 'Mô tả dấu hiệu cho Bác sĩ.' : 'Nhập nội dung điều chỉnh.';
+    if (note.trim().length > 500) return 'Ghi chú tối đa 500 ký tự.';
+    if (choice === 'stop') return '';
+    if (distance !== undefined && !(Number.isInteger(distance) && distance > covered && distance <= 20000)) return `Quãng đường là số nguyên, lớn hơn ${covered} m và không quá 20000 m.`;
+    if (speed !== undefined && !(speed >= 0.01 && speed <= 100)) return 'Tốc độ mục tiêu phải lớn hơn 0 và không quá 100 km/h.';
+    if (hr !== undefined && !(Number.isInteger(hr) && hr >= 60 && hr <= s.thresholds.hr)) return `Ngưỡng nhịp tim từ 60 đến ${s.thresholds.hr} bpm.`;
+    return '';
+  };
   const pick = (c: Choice) => { setChoice(c); setError(''); };
 
   const submit = async () => {
+    const issue = problem();
+    if (issue) { setError(issue); return; }
     const ok = choice === 'stop'
       ? await run(async () => { const r = await trainerApi.stopAndRequestVet(s, note, actor); toast(`Đã dừng ${s.id} và gửi bác sĩ${r.decision?.caseId ? ` — ca ${r.decision.caseId}` : ''}.`); })
-      : await run(() => trainerApi.adjustAndContinue(s, { ...adj, note }, actor), `Đã điều chỉnh giáo án và cho ${s.horseName} tiếp tục phiên ${s.id}.`);
+      : await run(() => trainerApi.adjustAndContinue(s, { intensity: adj.intensity || undefined, distanceM: distanceDone ? undefined : num(adj.distanceM), targetSpeedKmh: num(adj.targetSpeedKmh), hrLimit: num(adj.hrLimit), note }, actor), `Đã điều chỉnh giáo án và cho ${s.horseName} tiếp tục phiên ${s.id}.`);
     if (ok) setNote('');
   };
 
@@ -33,38 +49,43 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
     <Panel title="Hành động tiếp theo" sub="Chọn một hướng xử lý. Quyết định được lưu vào lịch sử phiên tập và nhật ký hệ thống.">
       <div className="ht-panel__body" style={{ display: 'grid', gap: 16 }}>
         <div className="ht-choices" role="group" aria-label="Hướng xử lý">
-          <button type="button" className="ht-choice" aria-pressed={choice === 'stop'} onClick={() => pick('stop')}>
+          <button type="button" className="ht-choice" data-testid="decision-stop" aria-pressed={choice === 'stop'} onClick={() => pick('stop')}>
             <b><Icon name="heart" />Dừng phiên & gửi ca khám cho Bác sĩ</b>
             <small>Tạo ca mới trong hộp thư Bác sĩ thú y, tạm dừng giáo án đến khi có kết luận.</small>
           </button>
-          <button type="button" className="ht-choice" aria-pressed={choice === 'adjust'} disabled={!canContinue} onClick={() => pick('adjust')}>
+          <button type="button" className="ht-choice" data-testid="decision-adjust" aria-pressed={choice === 'adjust'} disabled={!canContinue} onClick={() => pick('adjust')}>
             <b><Icon name="calendar" />Điều chỉnh giáo án & tiếp tục</b>
-            <small>{canContinue ? 'Giảm cường độ / quãng đường của giáo án rồi cho phép Mã phu tiếp tục.' : lock ?? `Nhịp tim hồi phục ${recovered ? `${recovered.hr} bpm` : 'chưa đo'} — chưa về dưới ${s.thresholds.hr}.`}</small>
+            <small>{lock ?? 'Sửa thông số cần đổi rồi cho phép Mã phu tiếp tục. Ô để trống giữ nguyên.'}</small>
           </button>
         </div>
 
         <Rules items={[
           { ok: !lock, label: <>Ngựa không bị khóa y tế <span className="ht-mono" style={{ fontSize: 12 }}>(BR_01)</span></> },
-          { ok: recoveryOk, label: <>Nhịp tim hồi phục dưới ngưỡng: {recovered ? <b className="ht-mono">{recovered.hr} bpm lúc {recovered.t}</b> : 'chưa có số đo'} <span className="ht-mono" style={{ fontSize: 12 }}>(BR_02)</span></> },
         ]} />
 
         {choice === 'adjust' && canContinue && (
-          <div className="ht-grid-2" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+          <div className="ht-grid-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
             <div className="ht-field" style={{ margin: 0 }}>
               <label className="ht-label" htmlFor="adj-i">Cường độ mới</label>
-              <select id="adj-i" className="ht-select" style={{ height: 44 }} value={adj.intensity} onChange={(e) => setAdj({ ...adj, intensity: e.target.value as Intensity })}>
+              <select id="adj-i" data-testid="adjust-intensity" className="ht-select" style={{ height: 44 }} value={adj.intensity} onChange={(e) => setAdj({ ...adj, intensity: e.target.value as Intensity | '' })}>
+                <option value="">Giữ nguyên</option>
                 {INTENSITIES.map((x) => <option key={x}>{x}</option>)}
               </select>
               <span className="ht-hint">Đang: {phase.estimated ? 'chưa có trên server' : phase.intensity}</span>
             </div>
             <div className="ht-field" style={{ margin: 0 }}>
               <label className="ht-label" htmlFor="adj-d">Quãng đường (m)</label>
-              <input id="adj-d" type="number" step={100} min={200} className="ht-input" value={adj.distanceM} onChange={(e) => setAdj({ ...adj, distanceM: Number(e.target.value) })} />
-              <span className="ht-hint">Đang: {phase.distanceM ? `${phase.distanceM} m` : 'chưa có trên server'}</span>
+              <input id="adj-d" data-testid="adjust-distance" inputMode="numeric" className="ht-input" disabled={distanceDone} value={adj.distanceM} onChange={(e) => setAdj({ ...adj, distanceM: e.target.value })} placeholder="Giữ nguyên" />
+              <span className="ht-hint">{distanceDone ? 'Đã đủ ba đoạn, không đổi được nữa' : `Đang: ${s.totalDistanceM ?? phase.distanceM ?? 'chưa có'} m${covered ? ` · đã tập ${covered} m` : ''}`}</span>
+            </div>
+            <div className="ht-field" style={{ margin: 0 }}>
+              <label className="ht-label" htmlFor="adj-s">Tốc độ mục tiêu (km/h)</label>
+              <input id="adj-s" data-testid="adjust-speed" inputMode="decimal" className="ht-input" value={adj.targetSpeedKmh} onChange={(e) => setAdj({ ...adj, targetSpeedKmh: e.target.value })} placeholder="Giữ nguyên" />
+              <span className="ht-hint">Đang: {s.targetSpeedKmh ?? phase.targetSpeedKmh ?? 'chưa có'}</span>
             </div>
             <div className="ht-field" style={{ margin: 0 }}>
               <label className="ht-label" htmlFor="adj-h">Ngưỡng bpm</label>
-              <input id="adj-h" type="number" min={120} max={s.thresholds.hr} className="ht-input" value={adj.hrLimit} onChange={(e) => setAdj({ ...adj, hrLimit: Number(e.target.value) })} />
+              <input id="adj-h" data-testid="adjust-hr" inputMode="numeric" className="ht-input" value={adj.hrLimit} onChange={(e) => setAdj({ ...adj, hrLimit: e.target.value })} placeholder="Giữ nguyên" />
               <span className="ht-hint">Không vượt {s.thresholds.hr}</span>
             </div>
           </div>
@@ -72,13 +93,13 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
 
         <ReasonField id="decision-note" label={choice === 'stop' ? 'Mô tả dấu hiệu cho Bác sĩ' : 'Nội dung điều chỉnh'} value={note}
           onChange={(v) => { setNote(v); setError(''); }}
-          placeholder={choice === 'stop' ? 'VD: Thở gấp sau vòng 3, bước chân trước phải hơi ngắn.' : 'VD: Giảm cường độ, chạy nhẹ 800 m còn lại, theo dõi nhịp tim mỗi 2 phút.'} />
+          placeholder={choice === 'stop' ? 'VD: Thở gấp sau vòng 3, bước chân trước phải hơi ngắn.' : 'VD: Giảm cường độ, chạy nhẹ phần đường còn lại, theo dõi nhịp tim ở từng đoạn.'} />
         {error && <Callout tone="danger">{error}</Callout>}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', paddingTop: 16, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="info" size={14} />Mã phu chỉ tiếp tục khi bạn đã điều chỉnh và hệ thống cho phép.</span>
-          <button type="button" className={`ht-btn ${choice === 'stop' ? 'ht-btn--danger' : 'ht-btn--primary'}`} onClick={submit}
-            disabled={busy || (choice === 'adjust' && (!canContinue || adj.hrLimit > s.thresholds.hr))} aria-busy={busy || undefined}>
+          <button type="button" className={`ht-btn ${choice === 'stop' ? 'ht-btn--danger' : 'ht-btn--primary'}`} data-testid="decision-submit" onClick={submit}
+            disabled={busy || (choice === 'adjust' && !canContinue)} aria-busy={busy || undefined}>
             <Busy busy={busy} label="Đang lưu…"><Icon name="send" />{choice === 'stop' ? 'Dừng phiên & gửi Bác sĩ' : 'Điều chỉnh & cho tiếp tục'}</Busy>
           </button>
         </div>

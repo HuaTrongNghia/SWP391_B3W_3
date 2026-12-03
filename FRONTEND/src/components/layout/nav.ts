@@ -21,6 +21,7 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       { path: PATH.manager.registrations, icon: 'clip', label: 'Đăng ký ngựa', count: 3 },
       { path: PATH.manager.medicalMonitoring, icon: 'heart', label: 'Theo dõi y tế', count: 2 },
       { path: PATH.manager.training, icon: 'calendar', label: 'Giáo án & buổi tập' },
+      { path: PATH.manager.stable, icon: 'stable', label: 'Sơ đồ chuồng' },
     ] },
     ...(RACE_FLOW_V2 ? [{ title: 'Thi đấu', items: [
       { path: PATH.manager.tournaments, icon: 'trend' as const, label: 'Giải đấu' },

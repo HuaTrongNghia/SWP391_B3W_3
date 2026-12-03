@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ownerApi } from '../../../api/ownerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
@@ -8,11 +8,18 @@ import { BackButton, Badge, Callout, money, PageHeader, Panel, Tabs } from '../.
 import { SESSION_LABEL } from '../../../api/trainerApi';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { HorsePhotoEditor } from '../../../features/horse-photo';
+import { TrainingResults } from '../../../features/owner-training-results';
 import { HealthTab } from './HealthTab';
 import { PerformanceTab } from './PerformanceTab';
 
+const TABS = ['INFO', 'TRAIN', 'HEALTH', 'PERF', 'COST'];
+
 export const OwnerHorseDetail: React.FC = () => {
   const { id = '' } = useParams();
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('tab') ?? '';
+  const tab = TABS.includes(wanted) ? wanted : 'INFO';
+  const openTab = (value: string) => setParams(value === 'INFO' ? {} : { tab: value }, { replace: true });
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => ownerApi.getMyHorse(id, actor), [id, actor]);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
@@ -25,9 +32,10 @@ export const OwnerHorseDetail: React.FC = () => {
       <PageHeader crumbs={<BackButton fallback={PATH.owner.home} />} title={h.name}
         sub={<>{h.breed} · {h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · chuồng {h.stall}</>}
         badge={<HorseBadges horse={h} compact />} />
-      <Tabs.Group defaultValue="INFO">
+      <Tabs.Group value={tab} onChange={openTab}>
       <Tabs.List label="Hồ sơ ngựa">
         <Tabs.Tab value="INFO">Tổng quan</Tabs.Tab>
+        <Tabs.Tab value="TRAIN" count={sessions.filter((s) => s.evaluation).length || undefined}>Kết quả buổi tập</Tabs.Tab>
         <Tabs.Tab value="HEALTH" count={data.protocols.length || undefined}>Sức khỏe & điều trị</Tabs.Tab>
         <Tabs.Tab value="PERF" count={data.stats.starts || undefined}>Phong độ & thi đấu</Tabs.Tab>
         <Tabs.Tab value="COST">Chi phí y tế</Tabs.Tab>
@@ -47,7 +55,7 @@ export const OwnerHorseDetail: React.FC = () => {
                 {h.trainingLocked && <Callout tone="danger" icon="lock">Bác sĩ thú y tạm khóa huấn luyện — xem tab Sức khỏe.</Callout>}
               </div>
             </Panel>
-            <Panel title="Lịch sử phiên tập" sub="Gồm buổi đã xong, đang tập, chưa bắt đầu và buổi của giáo án trước">
+            <Panel title="Lịch sử phiên tập" sub="Gồm buổi đã xong, đang tập, chưa bắt đầu và buổi của giáo án trước" right={<button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="open-training-results" onClick={() => openTab('TRAIN')}>Xem nhận xét của HLV</button>}>
               <div style={{ overflowX: 'auto' }}>
                 <table className="ht-table">
                   <thead><tr><th>Ngày</th><th>Nội dung</th><th>Kết quả</th><th>HLV đánh giá</th></tr></thead>
@@ -87,6 +95,7 @@ export const OwnerHorseDetail: React.FC = () => {
         </div>
       </Tabs.Panel>
 
+      <Tabs.Panel value="TRAIN"><TrainingResults sessions={sessions} /></Tabs.Panel>
       <Tabs.Panel value="HEALTH"><HealthTab horse={h} protocols={data.protocols} cases={data.cases} vaccinations={data.vaccinations} /></Tabs.Panel>
       <Tabs.Panel value="PERF"><PerformanceTab results={data.results} stats={data.stats} proposals={data.proposals} /></Tabs.Panel>
 

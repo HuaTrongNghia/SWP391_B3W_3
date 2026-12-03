@@ -20,7 +20,7 @@ export const MetricsPanel: React.FC<{ session: TrainingSession }> = ({ session: 
     <Panel title="Chỉ số tại thời điểm dừng" right={<span style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="lock" size={12} />Chỉ đọc</span>}>
       <div className="ht-panel__body" style={{ display: 'grid', gap: 20 }}>
         <div className="ht-metrics">
-          <Gauge label="Nhịp tim (bpm)" value={peak?.hr ?? '—'} limit={s.thresholds.hr} pct={peak ? Math.round((peak.hr / s.thresholds.hr) * 100) : 0} note={`max · lúc ${peak?.t ?? '—'}`} />
+          <Gauge label="Nhịp tim (bpm)" value={peak?.hr ?? '—'} limit={s.thresholds.hr} pct={peak ? Math.round((peak.hr / s.thresholds.hr) * 100) : 0} note={`max · ${peak?.segmentNo ? `đoạn ${peak.segmentNo}` : `lúc ${peak?.t ?? '—'}`}`} />
           <Gauge label="Tốc độ (km/h)" value={peakSpeed || '—'} limit={s.thresholds.speed} pct={Math.round((peakSpeed / s.thresholds.speed) * 100)} note="max" />
         </div>
         {s.readings.length > 0 ? (

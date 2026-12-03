@@ -8,6 +8,7 @@ import { HorseBadges, StaffGuidePanel } from '../../../components/trainer/Traine
 import { InjuryMap } from '../../../components/vet/InjuryMap';
 import { SessionTable } from './SessionTable';
 import { USE_BACKEND } from '../../../api/beClient';
+import { EditGuideButton } from '../../../features/plan-guide';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
 import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 
@@ -19,7 +20,7 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
   return (
     <div className="ht-cols">
       <div>
-        <Panel title="Giáo án hiện tại" right={plan && <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>{adjustable && <Link className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`edit-plan-${plan.id}`} to={`/trainer/plans/${plan.id}/edit`}><Icon name="calendar" size={14} />Điều chỉnh</Link>}<Badge tone={PLAN_LABEL[plan.status][1]}>{PLAN_LABEL[plan.status][0]}</Badge></span>}>
+        <Panel title="Giáo án hiện tại" right={plan && <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}><EditGuideButton plan={plan} onChanged={() => onChanged?.()} />{adjustable && <Link className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`edit-plan-${plan.id}`} to={`/trainer/plans/${plan.id}/edit`}><Icon name="calendar" size={14} />Điều chỉnh</Link>}<Badge tone={PLAN_LABEL[plan.status][1]}>{PLAN_LABEL[plan.status][0]}</Badge></span>}>
           <div className="ht-panel__body">
             {plan && phase ? (
               <div style={{ display: 'grid', gap: 12 }}>

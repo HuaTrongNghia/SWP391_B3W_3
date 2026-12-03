@@ -11,6 +11,7 @@ import { BackButton, Callout, PageHeader, Panel, Segmented, normalizePhone } fro
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { BreedPicker } from './BreedPicker';
 import { PhotoPicker } from '../../../features/horse-photo';
+import { SavedDocRow, savedDoc } from '../../../features/registration-attachments';
 import { DocUpload } from './DocUpload';
 
 const EMPTY: NewRegistration = {
@@ -41,6 +42,8 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
   const navigate = useNavigate();
   const { busy, error, setError, run } = useAction();
   const [f, setF] = useState<NewRegistration>(() => (resubmit ? fromReg(resubmit) : EMPTY));
+  const savedOwnership = savedDoc(resubmit, 'OWNERSHIP');
+  const savedHealth = savedDoc(resubmit, 'OTHER');
   const ownerPhone = normalizePhone(user?.phone ?? '');
   const set = <K extends keyof NewRegistration>(k: K, v: NewRegistration[K]) => setF((x) => ({ ...x, [k]: v }));
   const setFile = (k: keyof NewRegistration['files']) => (d: NewRegistration['files'][typeof k]) => setF((x) => ({ ...x, files: { ...x.files, [k]: d } }));
@@ -60,7 +63,7 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
     <div className="ht ht-page">
       <PageHeader crumbs={<BackButton fallback={PATH.owner.registrations} />} title={resubmit ? `Nộp lại hồ sơ ${resubmit.id}` : 'Tạo hồ sơ đăng ký ngựa'}
         sub="Hệ thống kiểm tra trường bắt buộc rồi chuyển hồ sơ sang PENDING_REVIEW cho Quản lý CLB" />
-      {resubmit && <Callout tone="info" title="Hồ sơ được phép nộp lại" style={{ marginBottom: 16 }}>Thông tin cũ đã được điền sẵn — bổ sung giấy tờ còn thiếu và tải lại toàn bộ tệp.</Callout>}
+      {resubmit && <Callout tone="info" title="Hồ sơ được phép nộp lại" style={{ marginBottom: 16 }}>Thông tin cũ đã được điền sẵn — giấy tờ đã lưu được giữ nguyên, chỉ chọn tệp mới khi cần bổ sung hoặc thay.</Callout>}
       <form onSubmit={submit} className="ht-cols" data-testid="registration-form">
         <div>
           <Panel title="1. Thông tin ngựa">
@@ -96,8 +99,10 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
           <Panel title="2. Giấy tờ" sub="PDF, JPG hoặc PNG · tối đa 4 MB mỗi tệp (ảnh lớn hơn được tự nén) · hệ thống kiểm tra nội dung tệp">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
               <Callout tone="demo" icon="warn" testId="rg-docs-notice">Mọi thông tin trên giấy tờ phải còn hạn và chính xác, rõ ràng.</Callout>
-              <DocUpload id="doc-own" label="Giấy tờ sở hữu" hint="Hợp đồng mua bán / giấy chứng nhận sở hữu" required value={f.files.ownership} onChange={setFile('ownership')} onError={setError} />
-              <DocUpload id="doc-health" label="Giấy chứng nhận sức khỏe" hint="Còn hiệu lực, do cơ quan thú y cấp" required value={f.files.health} onChange={setFile('health')} onError={setError} />
+              {savedOwnership && <SavedDocRow doc={savedOwnership} replaced={!!f.files.ownership} testId="saved-doc-own" />}
+              <DocUpload id="doc-own" label="Giấy tờ sở hữu" hint="Hợp đồng mua bán / giấy chứng nhận sở hữu" required={!savedOwnership} saved={!!savedOwnership} value={f.files.ownership} onChange={setFile('ownership')} onError={setError} />
+              {savedHealth && <SavedDocRow doc={savedHealth} replaced={!!f.files.health} testId="saved-doc-health" />}
+              <DocUpload id="doc-health" label="Giấy chứng nhận sức khỏe" hint="Còn hiệu lực, do cơ quan thú y cấp" required={!savedHealth} saved={!!savedHealth} value={f.files.health} onChange={setFile('health')} onError={setError} />
             </div>
           </Panel>
         </div>

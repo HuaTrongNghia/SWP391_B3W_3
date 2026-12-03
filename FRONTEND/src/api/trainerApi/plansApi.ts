@@ -2,6 +2,7 @@ import { http } from '../http';
 import { type Actor, addAudit } from '../managerApi';
 import { be, beData, USE_BACKEND } from '../beClient';
 import { invalidate } from '../hybridAdapter';
+import { customPart } from '../../features/plan-guide/planGuideApi';
 import { planAdjustable, trackLabel } from './labels';
 import type { Intensity, PlanPhase, TrainingPlan, TrainingSession } from './types';
 import { get, nextId, myHorses, ofHorses, getHorseChecked, withLiveStatus, withPlanFlags, CURRENT_PLAN } from './shared';
@@ -72,13 +73,14 @@ export const plansApi = {
     assertPlanShape(name, input);
     const phases = input.phases.map((ph, i) => ({ ...ph, no: i + 1 }));
     if (USE_BACKEND) {
-      await be.put(`/training-plans/${plan.id}`, bePlanBody(horse.id, name, input));
+      const keptGuide = plan.staffGuide && plan.type === input.type ? customPart(plan.type, plan.staffGuide) : {};
+      await be.put(`/training-plans/${plan.id}`, { ...bePlanBody(horse.id, name, input), ...keptGuide });
       invalidate('trainingPlans', 'trainingSessions');
       return { ...plan, name, type: input.type, goal: input.goal, startDate: input.startDate, endDate: input.endDate, phases, currentPhase: 1 };
     }
     const sessions = await get<TrainingSession[]>('/trainingSessions');
     if (!planAdjustable(plan, sessions)) throw new Error('Nhân viên đã xác nhận buổi tập của giáo án này, không điều chỉnh được nữa.');
-    const { data } = await http.patch<TrainingPlan>(`/trainingPlans/${plan.id}`, { name, type: input.type, goal: input.goal, startDate: input.startDate, endDate: input.endDate, phases, currentPhase: 1 });
+    const { data } = await http.patch<TrainingPlan>(`/trainingPlans/${plan.id}`, { name, type: input.type, goal: input.goal, startDate: input.startDate, endDate: input.endDate, phases, currentPhase: 1, ...(plan.type === input.type ? {} : { staffGuide: null }) });
     await addAudit(actor, { action: 'UPDATE_TRAINING_PLAN', label: 'Điều chỉnh giáo án', object: `${plan.id} · ${horse.name}`, area: 'train', from: `${plan.name} · ${plan.type}`, to: `${name} · ${input.type} · ${trackLabel(input.phases[0].trackType)}` });
     return data;
   },

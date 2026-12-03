@@ -27,7 +27,10 @@ export interface TrainingPlan {
 }
 
 export type SessionStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'PAUSED_PENDING_TRAINER' | 'RESUMED' | 'STOPPED' | 'COMPLETED';
-export interface Reading { t: string; hr: number; speed: number }
+export type MonitoringStatus = 'NO_READINGS' | 'NORMAL' | 'EXCEEDED' | 'RECOVERED';
+export interface Segment { segmentNo: number; fromM: number; toM: number; recorded: boolean }
+export interface Adjustment { intensity?: Intensity; distanceM?: number; targetSpeedKmh?: number; hrLimit?: number }
+export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean }
 export interface TrainingSession {
   id: string; horseId: string; horseName: string; planId: string; phaseNo: number; label: string;
   date: string; time: string; groom: string; track: string; status: SessionStatus; confirmed?: boolean; cancelled?: boolean;
@@ -35,11 +38,12 @@ export interface TrainingSession {
   thresholds: { hr: number; speed: number };
   readings: Reading[]; recovery?: Reading[];
   pausedAt?: string; pausedReason?: string;
+  totalDistanceM?: number | null; targetSpeedKmh?: number | null; segments?: Segment[]; monitoringStatus?: MonitoringStatus | null;
   metrics?: string[];
   alerts?: { to: string; role: string; channel: string; at: string; seen: boolean }[];
   decision: null | {
     type: 'STOP_VET' | 'ADJUST_CONTINUE'; by: string; at: string; note: string; caseId?: string;
-    adjustment?: { intensity: Intensity; distanceM: number; hrLimit: number };
+    adjustment?: Adjustment;
   };
   evaluation: null | { score: number; comment: string; by: string; at: string };
 }
