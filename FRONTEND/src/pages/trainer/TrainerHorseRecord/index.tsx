@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { horseInitials, raceBlock, trainerApi, trainingBlock } from '../../../api/trainerApi';
+import { raceBlock, trainerApi, trainingBlock } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
@@ -9,6 +9,7 @@ import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts
 import { HealthTab, OverviewTab, RacesTab, TrainingTab } from './RecordTabs';
 import { AssignCareTask, AssignedCareTasks } from '../../../features/care-task-assign';
 import { USE_BACKEND } from '../../../api/beClient';
+import { HorsePhoto } from '../../../features/horse-photo';
 
 const sortKey = (s: { date: string; time: string }) => s.date.split('/').reverse().join('') + s.time;
 
@@ -32,9 +33,9 @@ export const TrainerHorseRecord: React.FC = () => {
       <PageHeader
         docTitle={horse.name}
         crumbs={<BackButton fallback="/trainer" />}
-        title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><i className="ht-avatar ht-avatar--xl">{horseInitials(horse.name)}</i>{horse.name}</span>}
+        title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />{horse.name}</span>}
         badge={<HorseBadges horse={horse} />}
-        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
+        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
         actions={<>
           <AssignCareTask horseId={horse.id} horseName={horse.name} disabledReason={horse.stall && horse.stall !== '—' ? undefined : 'Ngựa chưa được cấp chuồng'} onAssigned={() => setCareKey((k) => k + 1)} />
           {raceNo

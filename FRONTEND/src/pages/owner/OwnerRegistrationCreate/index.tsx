@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, handsToCm, ownerApi, parseHands, type NewRegistration } from '../../../api/ownerApi';
+import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, handsToCm, knownBreed, ownerApi, parseHands, type NewRegistration } from '../../../api/ownerApi';
 import type { Registration } from '../../../api/managerApi';
 import { useActor, useAuth } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
@@ -10,17 +10,18 @@ import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Callout, PageHeader, Panel, Segmented, normalizePhone } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { BreedPicker } from './BreedPicker';
+import { PhotoPicker } from '../../../features/horse-photo';
 import { DocUpload } from './DocUpload';
 
 const EMPTY: NewRegistration = {
   name: '', breed: '', sex: '♂', age: 3, color: '', height: '', weight: 0, passport: '', healthCert: '',
-  phone: '', files: { ownership: null, health: null },
+  phone: '', breedOther: false, photo: null, files: { ownership: null, health: null },
 };
 const fromReg = (r: Registration): NewRegistration => {
   const cm = r.horseExtra.height.match(/(\d+)\s*cm/)?.[1];
   const hands = parseHands(r.horseExtra.height);
   return {
-    ...EMPTY, name: r.horse.name, breed: r.horse.breed, sex: r.horse.sex === '♀' ? '♀' : '♂', age: r.horse.age,
+    ...EMPTY, name: r.horse.name, breed: r.horse.breed, breedOther: !knownBreed(r.horse.breed), sex: r.horse.sex === '♀' ? '♀' : '♂', age: r.horse.age,
     color: r.horseExtra.color, height: cm ?? (Number.isFinite(hands) ? String(handsToCm(hands)) : ''), weight: r.horseExtra.weight,
   };
 };
@@ -68,7 +69,7 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
                 {text('name', 'Tên ngựa', 'VD: Red Comet')}
                 <div className="ht-field" style={{ margin: 0 }}>
                   <label className="ht-label" htmlFor="rg-breed">Giống<span className="ht-req">*</span></label>
-                  <BreedPicker value={f.breed} onChange={(v) => set('breed', v)} />
+                  <BreedPicker value={f.breed} other={f.breedOther} onChange={(v, other) => setF((x) => ({ ...x, breed: v, breedOther: other }))} />
                 </div>
               </div>
               <div className="ht-grid-2" style={{ gap: 14, alignItems: 'end' }}>
@@ -86,10 +87,15 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
                 <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="rg-weight">Cân nặng (kg)<span className="ht-req">*</span></label>
                   <input id="rg-weight" data-testid="rg-weight-input" className="ht-input" inputMode="numeric" value={f.weight || ''} onChange={(e) => set('weight', Number(e.target.value))} placeholder="VD: 480" /></div>
               </div>
+              <div className="ht-field" style={{ margin: 0 }}>
+                <span className="ht-label">Ảnh ngựa</span>
+                <PhotoPicker name={f.name} value={f.photo} onChange={(photo) => set('photo', photo)} />
+              </div>
             </div>
           </Panel>
           <Panel title="2. Giấy tờ" sub="PDF, JPG hoặc PNG · tối đa 4 MB mỗi tệp (ảnh lớn hơn được tự nén) · hệ thống kiểm tra nội dung tệp">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
+              <Callout tone="demo" icon="warn" testId="rg-docs-notice">Mọi thông tin trên giấy tờ phải còn hạn và chính xác, rõ ràng.</Callout>
               <DocUpload id="doc-own" label="Giấy tờ sở hữu" hint="Hợp đồng mua bán / giấy chứng nhận sở hữu" required value={f.files.ownership} onChange={setFile('ownership')} onError={setError} />
               <DocUpload id="doc-health" label="Giấy chứng nhận sức khỏe" hint="Còn hiệu lực, do cơ quan thú y cấp" required value={f.files.health} onChange={setFile('health')} onError={setError} />
             </div>
@@ -104,7 +110,7 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
           </Panel>
           {error && <Callout tone="danger">{error}</Callout>}
           <button type="submit" data-testid="registration-submit" className="ht-btn ht-btn--primary" disabled={busy}><Icon name="send" size={16} />{busy ? 'Đang gửi…' : resubmit ? 'Nộp lại hồ sơ' : 'Gửi hồ sơ cho Quản lý CLB'}</button>
-          <Callout tone="info" title="Sau khi gửi">Quản lý CLB kiểm tra danh tính, giấy tờ sở hữu và giấy sức khỏe. Từ chối luôn kèm lý do; có thể được phép nộp lại.</Callout>
+          <Callout tone="info" title="Sau khi gửi" testId="rg-after-submit">Quản lý CLB kiểm tra danh tính, giấy tờ sở hữu và giấy sức khỏe. Nếu từ chối sẽ đính kèm nguyên nhân và bạn có thể nộp lại hồ sơ.</Callout>
         </div>
       </form>
     </div>

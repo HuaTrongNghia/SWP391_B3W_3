@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { horseInitials } from '../../../api/trainerApi';
 import { isOpenProtocol, vetApi } from '../../../api/vetApi';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
@@ -11,6 +10,7 @@ import { InjuryPanel } from './InjuryPanel';
 import { DietPanel } from './DietPanel';
 import { ActiveProtocolPanel, HistoryPanel, StatusPanel } from './SidePanels';
 import { CasesTab, RacesTab, VaccinesTab } from './RecordTabs';
+import { HorsePhoto } from '../../../features/horse-photo';
 
 type Tab = 'health' | 'cases' | 'vaccines' | 'races';
 
@@ -32,9 +32,9 @@ export const VetHorseHealth: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         crumbs={<BackButton fallback="/vet" />}
-        title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><i className="ht-avatar ht-avatar--xl">{horseInitials(horse.name)}</i>{horse.name}</span>}
+        title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />{horse.name}</span>}
         badge={<HorseBadges horse={horse} />}
-        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
+        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
         actions={<>
           {horse.trainingLocked
             ? <button type="button" className="ht-btn ht-btn--secondary" onClick={() => setUnlockOpen(true)}><Icon name="unlock" />Mở khóa huấn luyện</button>

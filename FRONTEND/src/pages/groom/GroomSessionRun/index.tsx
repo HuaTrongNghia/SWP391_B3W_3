@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { DEMO_NOW } from '../../../api/http';
 import { USE_BACKEND } from '../../../api/beClient';
 import { groomApi } from '../../../api/groomApi';
-import { guideOf, planTrack, SESSION_LABEL, trackLabel } from '../../../api/trainerApi';
+import { guideOf, HR_MIN, HR_TOLERANCE, hrAlert, planTrack, SESSION_LABEL, trackLabel } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { useFetch } from '../../../hooks/useFetch';
@@ -25,7 +25,8 @@ export const GroomSessionRun: React.FC = () => {
   const paused = s.status === 'PAUSED_PENDING_TRAINER';
   const last = s.readings[s.readings.length - 1];
   const d = s.decision;
-  const over = (r: { hr: number; speed: number }) => r.hr > s.thresholds.hr || r.speed > s.thresholds.speed;
+  const issue = (r: { hr: number; speed: number }) => hrAlert(r.hr, s.thresholds.hr) || (r.speed > s.thresholds.speed ? 'Vượt ngưỡng' : '');
+  const low = !!last && hrAlert(last.hr, s.thresholds.hr) === 'Dưới ngưỡng';
   const planType = s.planType ?? plan.type;
   const track = trackLabel(s.trackType ?? planTrack(plan)) || s.track;
 
@@ -42,10 +43,15 @@ export const GroomSessionRun: React.FC = () => {
         <div className="ht-banner" role="alert">
           <Icon name="alarm" />
           <div>
-            <b>Phiên tự tạm dừng lúc {s.pausedAt} — đã báo HLV trưởng.</b>
-            <p>{s.pausedReason} Không tự tiếp tục. Cho ngựa đi bộ thả lỏng và đo nhịp tim hồi phục mỗi 2–3 phút.</p>
+            <b>Đã báo HLV trưởng lúc {s.pausedAt} — chờ HLV quyết định.</b>
+            <p data-testid="session-paused-reason">{s.pausedReason} Cho ngựa đi bộ thả lỏng và đo nhịp tim hồi phục mỗi 2–3 phút.</p>
           </div>
         </div>
+      )}
+      {running && low && (
+        <Callout tone="danger" icon="warn" testId="session-low-hr" title="Nhịp tim thấp bất thường" style={{ marginBottom: 16 }}>
+          Lần đo {last.t}: {last.hr} bpm, thấp hơn ngưỡng {HR_MIN} bpm. Cho ngựa dừng lại và bấm “Báo sự cố cho ngựa này”.
+        </Callout>
       )}
       {s.status === 'STOPPED' && (
         <Callout tone="danger" title="HLV trưởng đã dừng phiên" style={{ marginBottom: 16 }}>
@@ -61,7 +67,7 @@ export const GroomSessionRun: React.FC = () => {
 
       <div className="ht-cols">
         <div>
-          <Panel title="Diễn biến nhịp tim" sub={`Ngưỡng an toàn: ${s.thresholds.hr} bpm · ${s.thresholds.speed} km/h`}
+          <Panel title="Diễn biến nhịp tim" sub={`Ngưỡng an toàn: ${HR_MIN}–${s.thresholds.hr} bpm · ${s.thresholds.speed} km/h`}
             right={last ? <span className="ht-mono" style={{ fontSize: 13 }}>Lần cuối {last.t}: <b>{last.hr}</b> bpm · {last.speed} km/h</span> : undefined}>
             <div className="ht-panel__body">
               {s.readings.length ? <HrChart readings={s.readings} recovery={s.recovery} limit={s.thresholds.hr} /> : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có lần đo nào.</p>}
@@ -69,7 +75,7 @@ export const GroomSessionRun: React.FC = () => {
           </Panel>
 
           {running && (
-            <Panel title="Nhập chỉ số" sub="Vượt ngưỡng → hệ thống tự tạm dừng phiên và báo HLV trưởng (BR_02)">
+            <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${HR_MIN - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
               <div className="ht-panel__body"><ReadingForm busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), 'Đã ghi chỉ số.')} /></div>
             </Panel>
           )}
@@ -87,9 +93,9 @@ export const GroomSessionRun: React.FC = () => {
                   {s.readings.map((r, i) => (
                     <tr key={`r${i}`}>
                       <td className="ht-mono">{r.t}</td>
-                      <td className="ht-mono" style={r.hr > s.thresholds.hr ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.hr} bpm</td>
+                      <td className="ht-mono" style={hrAlert(r.hr, s.thresholds.hr) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.hr} bpm</td>
                       <td className="ht-mono">{r.speed} km/h</td>
-                      <td>{over(r) && <Badge tone="danger" plain>Vượt ngưỡng</Badge>}</td>
+                      <td>{issue(r) && <Badge tone="danger" plain>{issue(r)}</Badge>}</td>
                     </tr>
                   ))}
                   {(s.recovery ?? []).map((r, i) => (

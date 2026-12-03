@@ -1,6 +1,6 @@
 import { http } from '../http';
 import { addAudit, type Actor } from '../managerApi';
-import { invoiceDue, isFinishedPayment, isPaid } from './labels';
+import { invoiceDue, isFinishedPayment, isPaid, PAY_MINUTES } from './labels';
 import { DENIED, get, nextId, now, SYSTEM } from './shared';
 import type { OwnerInvoice, Payment } from './types';
 
@@ -46,7 +46,7 @@ export const financeApi = {
     const due = invoiceDue(inv);
     const p: Payment = {
       id: nextId(all.map((x) => x.id), 'TXN-', 5), invoiceId: id, owner: inv.owner, horse: inv.horse, amount: due.total, method: 'VNPay',
-      status: 'INIT', createdAt: now(), verifiedAt: null, bankRef: null, note: '',
+      status: 'INIT', createdAt: now(), verifiedAt: null, bankRef: null, note: '', expireAt: new Date(Date.now() + PAY_MINUTES * 60000).toISOString(),
       breakdown: { base: inv.amount, penalty: due.penalty, reactivationFee: due.reactivationFee },
     };
     const { data } = await http.post<Payment>('/payments', p);

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ownerApi } from '../../../api/ownerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
+import { HorsePhoto } from '../../../features/horse-photo';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, money, PageHeader } from '../../../components/ui/Ht';
@@ -43,12 +44,12 @@ export const OwnerHorses: React.FC = () => {
         {data.horses.map(({ horse: h, plan, protocol, stats }) => (
           <Link key={h.id} className="ht-horse-card" to={toPath(PATH.owner.horse, { id: h.id })}>
             <div className="ht-horse-card__head">
-              <span className="ht-horse-card__avatar">{h.name.charAt(0)}</span>
+              <HorsePhoto horse={h} className="ht-horse-card__avatar" />
               <div><b>{h.name}</b><small>{h.breed} · {h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · chuồng {h.stall}</small></div>
             </div>
             <HorseBadges horse={h} compact />
             <dl className="ht-kv">
-              <dt>Huấn luyện</dt><dd>{h.trainingLocked ? <Badge tone="danger" plain>Tạm khóa bởi bác sĩ</Badge> : plan ? <>{plan.name} · GĐ {plan.currentPhase}/{plan.phases.length}</> : 'Chưa có giáo án'}</dd>
+              <dt>Huấn luyện</dt><dd>{h.trainingLocked ? <Badge tone="danger" plain>Tạm khóa bởi bác sĩ</Badge> : plan ? plan.name : 'Chưa có giáo án'}</dd>
               <dt>Điều trị</dt><dd>{protocol ? <ProtocolBadge state={protocol.state} /> : 'Không có'}</dd>
               <dt>Thành tích</dt><dd>{stats.starts ? <>{stats.starts} lần đua · {stats.wins} thắng · {stats.top3} top 3</> : 'Chưa thi đấu'}</dd>
             </dl>

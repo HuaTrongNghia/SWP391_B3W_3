@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ownerApi, PAYMENT_LABEL, type InvoiceDue, type OwnerInvoice, type Payment } from '../../../api/ownerApi';
 import { useActor } from '../../../auth/AuthContext';
@@ -6,22 +6,35 @@ import { useAction } from '../../../hooks/useAction';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, money, Panel } from '../../../components/ui/Ht';
+import { PayExpiry } from './PayExpiry';
+import { useSecondsLeft } from './useSecondsLeft';
 import { USE_BACKEND } from '../../../api/beClient';
 
 export const PayPanel: React.FC<{ invoice: OwnerInvoice; due: InvoiceDue; payments: Payment[]; onChange: () => void }> = ({ invoice: i, due, payments, onChange }) => {
   const actor = useActor();
   const navigate = useNavigate();
   const act = useAction(onChange);
-  const waiting = payments.find((p) => p.status === 'PENDING_VERIFY' || p.status === 'PROCESSING');
+  const waiting = payments.filter((p) => p.status === 'PENDING_VERIFY' || p.status === 'PROCESSING')
+    .sort((a, b) => (b.expireAt ?? '').localeCompare(a.expireAt ?? ''))[0];
   const verified = payments.find((p) => p.status === 'VERIFIED');
   const refunded = due.group === 'REFUNDED';
   const refundPending = due.group === 'REFUND_PENDING';
   const settled = due.group === 'PAID' || refunded || refundPending;
 
+  const [created, setCreated] = useState<Payment | null>(null);
+  const current = created ?? waiting;
+  const seconds = useSecondsLeft(current?.expireAt);
+  const expired = !!current?.expireAt && seconds === 0;
+
   const pay = async () => {
-    let id = '';
-    if (await act.run(async () => { id = (await ownerApi.startPayment(i.id, actor)).id; })) navigate(toPath(PATH.vnpay, { id }));
+    const out: { payment?: Payment } = {};
+    if (!await act.run(async () => { out.payment = await ownerApi.startPayment(i.id, actor); }) || !out.payment) return;
+    if (USE_BACKEND) setCreated(out.payment);
+    else navigate(toPath(PATH.vnpay, { id: out.payment.id }));
   };
+  const payButton = (label: string) => (
+    <button type="button" className="ht-btn ht-btn--primary" data-testid="invoice-pay-btn" disabled={act.busy} onClick={pay}><Icon name="card" size={16} />{act.busy ? 'Đang tạo giao dịch…' : label}</button>
+  );
 
   return (
     <Panel as="h3" title="Thanh toán hóa đơn">
@@ -42,18 +55,34 @@ export const PayPanel: React.FC<{ invoice: OwnerInvoice; due: InvoiceDue; paymen
 
         {refundPending && <Callout tone="demo" icon="clock" testId="owner-invoice-refund-pending" title="Chờ hoàn tiền">CLB đang chuyển trả {money(i.amount)} cho hóa đơn <span className="ht-mono">{i.id}</span>. Bạn sẽ nhận thông báo khi tiền đã được chuyển.</Callout>}
         {refunded && <Callout tone="info" testId="owner-invoice-refunded" title="Đã hoàn tiền">Hóa đơn <span className="ht-mono">{i.id}</span> đã hoàn {money(i.amount)}.</Callout>}
-        {!settled && !waiting && (
-          <button type="button" className="ht-btn ht-btn--primary" disabled={act.busy} onClick={pay}><Icon name="card" size={16} />{act.busy ? 'Đang tạo giao dịch…' : 'Thanh toán qua VNPay'}</button>
+        {!settled && !waiting && !created && payButton('Thanh toán qua VNPay')}
+        {!settled && created?.expireAt && created.paymentUrl && (
+          <Callout tone={expired ? 'danger' : 'info'} icon="clock" testId="payment-created" title={expired ? 'Giao dịch đã hết hạn' : 'Đã tạo giao dịch VNPay'}>
+            <PayExpiry expireAt={created.expireAt} seconds={seconds} />
+            <div style={{ marginTop: 10 }}>
+              {expired ? payButton('Tạo giao dịch mới') : <a className="ht-btn ht-btn--primary" data-testid="payment-open-gateway" href={created.paymentUrl}><Icon name="card" size={16} />Mở cổng VNPay</a>}
+            </div>
+          </Callout>
         )}
-        {!refunded && waiting && (
+        {USE_BACKEND && !settled && !created && waiting && (
+          <Callout tone={expired ? 'danger' : 'demo'} icon="clock" testId="payment-waiting" title={`Giao dịch ${waiting.id} · ${expired ? 'Hết hạn, chưa xác minh' : PAYMENT_LABEL[waiting.status][0]}`}>
+            {waiting.expireAt && <PayExpiry expireAt={waiting.expireAt} seconds={seconds} />}
+            <p style={{ margin: '8px 0' }}>Nếu tiền đã bị trừ, hãy chờ máy chủ xác minh và đừng thanh toán lại. Nếu trang VNPay báo lỗi hoặc bạn chưa trả tiền, bấm nút bên dưới.</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {payButton(expired ? 'Tạo giao dịch mới' : 'Tiếp tục thanh toán')}
+              <button type="button" className="ht-btn ht-btn--secondary" data-testid="payment-refresh" onClick={onChange}><Icon name="refresh" size={16} />Kiểm tra lại</button>
+            </div>
+          </Callout>
+        )}
+        {!USE_BACKEND && !refunded && waiting && (
           <Callout tone="demo" icon="clock" title={`Giao dịch ${waiting.id} · ${PAYMENT_LABEL[waiting.status][0]}`}>
             Cổng VNPay đã trả kết quả nhưng hóa đơn <b>chưa</b> được ghi nhận thanh toán — chờ máy chủ xác minh (IPN / đối soát).
-            {!USE_BACKEND && <div style={{ marginTop: 10 }}>
+            <div style={{ marginTop: 10 }}>
               <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" disabled={act.busy || waiting.status !== 'PENDING_VERIFY'}
                 onClick={() => act.run(() => ownerApi.serverVerify(waiting), 'Máy chủ đã xác minh giao dịch.')}>
                 <Icon name="refresh" size={14} />Mô phỏng IPN từ máy chủ (demo)
               </button>
-            </div>}
+            </div>
           </Callout>
         )}
         {i.status === 'REACTIVATION_PENDING' && <Callout tone="info" title="Đã tất toán — chờ kích hoạt lại">Quản lý CLB kiểm tra điều kiện và mở lại dịch vụ (BR_14). Thanh toán không tự động khôi phục dịch vụ.</Callout>}

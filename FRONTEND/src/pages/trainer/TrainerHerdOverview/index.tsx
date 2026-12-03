@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { HealthStatus, HEALTH_LABEL, trainerApi, TrainingPlan, horseInitials } from '../../../api/trainerApi';
+import { HealthStatus, HEALTH_LABEL, trainerApi, TrainingPlan } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
@@ -9,6 +9,7 @@ import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts
 import { useDebounce } from '../../../hooks/useDebounce';
 import { PendingAssignments } from '../../../features/assignment-confirm/PendingAssignments';
 import { USE_BACKEND } from '../../../api/beClient';
+import { HorsePhoto } from '../../../features/horse-photo';
 
 type HealthTab = 'ALL' | HealthStatus;
 
@@ -94,7 +95,7 @@ export const TrainerHerdOverview: React.FC = () => {
               return (
                 <article key={h.id} className={`ht-horse-card${h.trainingLocked ? ' ht-horse-card--locked' : ''}`}>
                   <div className="ht-horse-card__head">
-                    <i className="ht-avatar ht-avatar--xl">{horseInitials(h.name)}</i>
+                    <HorsePhoto horse={h} className="ht-avatar ht-avatar--xl" />
                     <div>
                       <b>{h.name}</b>
                       <small>{h.breed}</small>
@@ -107,7 +108,7 @@ export const TrainerHerdOverview: React.FC = () => {
                     <span>
                       KH:{' '}
                       {h.trainingLocked ? <b style={{ color: 'var(--danger-ink)' }}>Tạm dừng do khóa tập</b>
-                        : plan ? <b title={plan.name}>{plan.type} · Giai đoạn {plan.currentPhase}{plan.status === 'PAUSED' && <span style={{ color: 'var(--warning-ink)' }}> · tạm dừng</span>}</b>
+                        : plan ? <b title={plan.name}>{plan.type} · {plan.startDate.slice(0, 5)}{plan.endDate ? `–${plan.endDate.slice(0, 5)}` : ''}{plan.status === 'PAUSED' && <span style={{ color: 'var(--warning-ink)' }}> · tạm dừng</span>}</b>
                         : <i>Chưa có giáo án</i>}
                     </span>
                   </div>

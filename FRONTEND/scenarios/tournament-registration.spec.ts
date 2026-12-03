@@ -90,6 +90,19 @@ test('manager imports an external tournament with complete data, VND fee and dat
   await expect(dialog).toContainText('Nhập cân nặng tối đa');
   await expect(dialog).toContainText('Chọn ít nhất một giống');
 
+  await page.getByTestId('tournament-name').fill('12345');
+  await page.getByTestId('tournament-organizer').fill('999');
+  await page.getByTestId('tournament-location').fill('2026');
+  await page.getByTestId('tournament-slots').fill('2');
+  await page.getByTestId('tournament-prize-amount-0').fill('1000000');
+  await page.getByTestId('tournament-prize-amount-1').fill('1000000');
+  await page.getByTestId('tournament-prize-amount-2').fill('1000000');
+  await expect(dialog).toContainText('Tên giải không được chỉ gồm số');
+  await expect(dialog).toContainText('Ban tổ chức không được chỉ gồm số');
+  await expect(dialog).toContainText('Địa điểm không được chỉ gồm số');
+  await expect(dialog).toContainText('Số suất từ 3 đến 50');
+  await expect(dialog).toContainText('Mỗi hạng thưởng tối thiểu 5.000.000 VND');
+  await page.getByTestId('tournament-slots').fill('3');
   await page.getByTestId('tournament-name').fill('Giải thử nghiệm mùa đông');
   await page.getByTestId('tournament-organizer').fill('CLB Đua ngựa HCM');
   await page.getByTestId('tournament-location').fill('Trường đua Đại Nam');
@@ -136,7 +149,7 @@ test('trainer cannot plan HIGH intensity within 7 days before a registered race'
   await signIn(page, 'HeadTrainer', 'Trần Đức Hùng');
   await page.goto('/trainer/plans/new?horse=h-galaxy');
   await expect(page.getByTestId('plan-race-rest-block')).toHaveCount(0);
-  await page.locator('#i0').selectOption('Cao');
+  await page.getByTestId('plan-intensity-select').selectOption('Cao');
   await expect(page.getByTestId('plan-race-rest-block')).toContainText('08/10/2026');
 });
 

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { HealthStatus, HEALTH_LABEL, horseInitials } from '../../../api/trainerApi';
+import { HealthStatus, HEALTH_LABEL } from '../../../api/trainerApi';
 import { dueWithin7, isOpenProtocol, VET_ACTION_STATES, vetApi } from '../../../api/vetApi';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
@@ -8,6 +8,7 @@ import { PageHeader, Panel, StatCard, Tabs } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { ProtocolBadge } from '../../../components/vet/VetParts';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { HorsePhoto } from '../../../features/horse-photo';
 
 type HealthTab = 'ALL' | HealthStatus;
 
@@ -82,7 +83,7 @@ export const VetHerd: React.FC = () => {
                         onClick={() => navigate(`/vet/horses/${h.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/vet/horses/${h.id}`); }}>
                         <td>
                           <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
-                            <i className="ht-avatar">{horseInitials(h.name)}</i>
+                            <HorsePhoto horse={h} />
                             <span><span className="strong">{h.name}</span><span className="sub mono">{h.stall}</span></span>
                           </span>
                         </td>

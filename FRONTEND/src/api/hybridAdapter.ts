@@ -90,7 +90,7 @@ const sex = (g?: string | null) => (['mare', 'filly'].includes((g ?? '').toLower
 const CLEAN: Record<string, string> = { clean: 'CLEAN', 'needs cleaning': 'NEEDS_CLEANING', needs_cleaning: 'NEEDS_CLEANING', 'under maintenance': 'MAINTENANCE', maintenance: 'MAINTENANCE' };
 const SESSION: Record<string, string> = { PENDING: 'SCHEDULED', CONFIRMED: 'SCHEDULED', COMPLETED: 'COMPLETED', CANCELLED: 'STOPPED', STOPPED: 'STOPPED', WAITING_VET: 'STOPPED', IN_PROGRESS: 'IN_PROGRESS', PAUSED: 'PAUSED_PENDING_TRAINER', PAUSED_PENDING_TRAINER: 'PAUSED_PENDING_TRAINER' };
 const SERVER_DEFAULT_MAX_HR = 180;
-const unknownPhase = (weeks: number) => ({ no: 1, name: 'Toàn giáo án', weeks, intensity: 'Vừa', distanceM: 0, sessionsPerWeek: 0, hrLimit: SERVER_DEFAULT_MAX_HR, estimated: true });
+const unknownPhase = () => ({ no: 1, intensity: 'Vừa', hrLimit: SERVER_DEFAULT_MAX_HR, estimated: true });
 const planMeta = (goal: string) => {
   const tag = goal.match(/^\[([^·\]]+)·[^\]]*\]\s*/);
   return { type: tag ? tag[1].trim() : '—', goal: tag ? goal.slice(tag[0].length) : goal };
@@ -104,9 +104,9 @@ const TASK_TYPE: Record<string, [string, string]> = {
 };
 
 interface BeHorse { horseId: number; horseName: string; dob: string; gender: string; breed: string; pedigree?: string | null; weightKg: number; healthStatus: string; isLocked: boolean; ownerId: number; stallId: number | null; stallCode?: string | null; approvalStatus?: string | null; createdAt?: string | null;
-  horseCode?: string | null; color?: string | null; heightCm?: number | null; ownerPhone?: string | null; heightHands?: number | null; passportNo?: string | null; healthCertIssuer?: string | null; healthCertExpiry?: string | null;
+  horseCode?: string | null; color?: string | null; photoUrl?: string | null; photoInitial?: string | null; heightCm?: number | null; ownerPhone?: string | null; heightHands?: number | null; passportNo?: string | null; healthCertIssuer?: string | null; healthCertExpiry?: string | null;
   registrationCode?: string | null; rejectReason?: string | null; allowResubmit?: boolean | null; assignedTrainerId?: number | null; assignedTrainerName?: string | null; ownerName?: string | null;
-  openPlanName?: string | null; canChangeTrainer?: boolean | null; canDelete?: boolean | null;
+  openPlanName?: string | null; canChangeTrainer?: boolean | null;
   raceResults?: BeRaceResult[] | null; totalPrize?: number | null }
 interface BeRaceResult { proposalId?: number | null; tournamentName?: string | null; raceDate?: string | null; rank?: number | null; finishTimeSeconds?: number | null; prizeAmount?: number | null; distanceM?: number | null; fieldSize?: number | null }
 const toRaceResult = (r: BeRaceResult) => ({
@@ -128,13 +128,13 @@ const injuriesOf = async (horseId: string) => {
   }));
 };
 interface BeStall { stallId: number; stallCode: string; barnZone: string; cleanStatus: string; currentHorseId: number | null; horseName: string | null }
-interface BePhase { phaseNo: number; name: string; weeks: number; intensity: string; trackType?: string | null; distanceM?: number | null; sessionsPerWeek?: number | null; maxHeartRate?: number | null; current?: boolean | null }
+interface BePhase { phaseNo: number; intensity: string; trackType?: string | null; targetSpeedKmh?: number | string | null; distanceM?: number | null; maxHeartRate?: number | null; current?: boolean | null }
 interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate: string; status: string; progress: number; type?: string | null; goal?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null;
   trackType?: string | null; canAdjust?: boolean | null; canCancel?: boolean | null; canForceCancel?: boolean | null }
 const INTENSITY: Record<string, string> = { LOW: 'Nhẹ', LIGHT: 'Nhẹ', MEDIUM: 'Vừa', MODERATE: 'Vừa', HIGH: 'Cao', 'NHẸ': 'Nhẹ', 'VỪA': 'Vừa', CAO: 'Cao' };
-const toPhases = (phases: BePhase[] | null | undefined, weeks: number) => phases?.length
-  ? phases.map((ph) => ({ no: ph.phaseNo, name: ph.name, weeks: ph.weeks, intensity: INTENSITY[(ph.intensity ?? '').toUpperCase()] ?? ph.intensity, trackType: ph.trackType ?? null, distanceM: Number(ph.distanceM) || undefined, sessionsPerWeek: ph.sessionsPerWeek ?? 0, hrLimit: ph.maxHeartRate ?? SERVER_DEFAULT_MAX_HR }))
-  : [unknownPhase(weeks)];
+const toPhases = (phases: BePhase[] | null | undefined) => phases?.length
+  ? phases.map((ph) => ({ no: ph.phaseNo, intensity: INTENSITY[(ph.intensity ?? '').toUpperCase()] ?? ph.intensity, trackType: ph.trackType ?? null, targetSpeedKmh: Number(ph.targetSpeedKmh) || undefined, distanceM: Number(ph.distanceM) || undefined, hrLimit: ph.maxHeartRate ?? SERVER_DEFAULT_MAX_HR }))
+  : [unknownPhase()];
 const currentPhaseOf = (phases: BePhase[] | null | undefined) => phases?.find((ph) => ph.current)?.phaseNo ?? 1;
 const phaseTrack = (phases?: BePhase[] | null) => (phases?.find((ph) => ph.current) ?? phases?.[0])?.trackType ?? null;
 const noteTrack = (notes?: string | null) => (notes ?? '').split(' · Ghi nhận:')[0];
@@ -205,7 +205,8 @@ const toHorse = (h: BeHorse, stalls: BeStall[], u: Me | null): Row => ({
   health: health(h.healthStatus), trainingLocked: !!h.isLocked, form: null, pendingCase: null,
   lock: h.isLocked ? { by: 'Bác sĩ thú y', at: '—', reason: 'Khóa từ hệ thống', review: '—' } : null,
   injuries: [], medicalHistory: [], raceResults: (h.raceResults ?? []).map(toRaceResult), medicalDiet: null,
-  openPlanName: h.openPlanName ?? null, canChangeTrainer: !!h.canChangeTrainer, canDelete: !!h.canDelete,
+  color: h.color ?? null, photoUrl: h.photoUrl ?? null, photoInitial: h.photoInitial ?? null,
+  openPlanName: h.openPlanName ?? null, canChangeTrainer: !!h.canChangeTrainer,
 });
 
 const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -264,9 +265,9 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
       const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 864e5)));
       return {
         id: String(p.planId), horseId: (byName(horses, p.horseName)?.id as string) ?? '', horseName: p.horseName, name: p.planName,
-        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}), startDate: ddmmyyyy(p.startDate), createdBy: '—', staffGuide: p.staffGuide ?? null,
+        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}), startDate: ddmmyyyy(p.startDate), endDate: ddmmyyyy(p.endDate), createdBy: '—', staffGuide: p.staffGuide ?? null,
         trackType: p.trackType ?? phaseTrack(p.phases), canAdjust: !!p.canAdjust, canCancel: !!p.canCancel, canForceCancel: !!p.canForceCancel,
-        phases: toPhases(p.phases, weeks),
+        phases: toPhases(p.phases),
         currentPhase: currentPhaseOf(p.phases), week: Math.max(1, Math.round((p.progress ?? 0) * weeks / 100)), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
       };
     });
@@ -469,8 +470,8 @@ const ownerProgress = async () => {
   return rows.filter((r): r is { h: Row; p: BeOwnerProgress } => !!r.p?.planId).map(({ h, p }) => {
     const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 864e5)));
     const plan: Row = {
-      id: String(p.planId), horseId: h.id, horseName: h.name, name: p.planName, type: '—', goal: '', startDate: ddmmyyyy(p.startDate), createdBy: '—',
-      phases: toPhases(p.phases, weeks),
+      id: String(p.planId), horseId: h.id, horseName: h.name, name: p.planName, type: '—', goal: '', startDate: ddmmyyyy(p.startDate), endDate: ddmmyyyy(p.endDate), createdBy: '—',
+      phases: toPhases(p.phases),
       currentPhase: currentPhaseOf(p.phases), week: Math.max(1, Math.round(((p.progress ?? 0) * weeks) / 100)), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
       ...(p.delayNote ? { pausedReason: p.delayNote } : {}),
     };
@@ -518,8 +519,8 @@ const toRegistration = (h: BeHorse, history: BeRegistration[], owner: { fullName
   const decidedNote = status === 'Approved' ? `Cấp chuồng ${stall}` : status === 'Rejected' ? ((h.allowResubmit ?? latest?.allowResubmit) ? RESUBMIT_ALLOWED : 'Không cho nộp lại') : undefined;
   const healthCert = [h.healthCertIssuer, h.healthCertExpiry && `hết hạn ${ddmmyyyy(h.healthCertExpiry)}`].filter(Boolean).join(' · ');
   return {
-    id: `REG-${code}`, beId: h.horseId, canDelete: !!h.canDelete, registrationCode: latest?.registrationCode ?? h.registrationCode ?? null,
-    horse: { name: h.horseName, breed: h.breed, sex: sex(h.gender), age: age(h.dob), code: h.horseCode ?? `HT-${code}` },
+    id: `REG-${code}`, beId: h.horseId, registrationCode: latest?.registrationCode ?? h.registrationCode ?? null,
+    horse: { name: h.horseName, breed: h.breed, sex: sex(h.gender), age: age(h.dob), code: h.horseCode ?? `HT-${code}`, photoUrl: h.photoUrl ?? null, photoInitial: h.photoInitial ?? null },
     owner: { ...owner, phone: h.ownerPhone || owner.phone }, submittedAt: stamp(submitted),
     waitingDays: status === 'Pending' ? Math.max(0, Math.floor((Date.now() - heldSince) / 86400000)) : 0,
     passed: checklist.filter((c) => c.passed).length, status, decidedNote,
@@ -556,19 +557,25 @@ const unknownHorse = (id: string): Row => ({
   form: null, pendingCase: null, lock: null, injuries: [], medicalHistory: [], raceResults: [], medicalDiet: null,
 });
 
+export const registerHorse = async (
+  { horse: h, horseExtra: x }: { horse: { name: string; breed: string; sex: string; age: number }; horseExtra: { color: string; height: string; weight: number } },
+  photo: File | null,
+) => {
+  if (!(Number(x.weight) >= 0.1)) throw new Error('Nhập cân nặng của ngựa (kg).');
+  const registration = {
+    horseName: h.name, dob: `${new Date().getFullYear() - h.age}-01-01`, gender: h.sex === '♀' ? 'Mare' : 'Stallion', breed: h.breed,
+    weightKg: Number(x.weight), ownerId: Number(me()?.id), ...regExtra(x),
+  };
+  if (!photo) return (await be.post<ApiResponse<{ horseId: number }>>('/horses/register', registration)).data.data.horseId;
+  const form = new FormData();
+  form.append('registration', new Blob([JSON.stringify(registration)], { type: 'application/json' }));
+  form.append('photo', photo);
+  return (await be.post<ApiResponse<{ horseId: number }>>('/horses/register', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 })).data.data.horseId;
+};
+
 type Write = (id: string | undefined, body: Row, current: Row | undefined) => Promise<boolean | Row | void> | boolean | Row | void;
 const WRITES: Record<string, Partial<Record<'post' | 'patch' | 'put', Write>>> = {
   registrations: {
-    async post(_id, body) {
-      const h = body.horse as { name: string; breed: string; sex: string; age: number };
-      const x = body.horseExtra as { color: string; height: string; weight: number; passport: string; healthCert: string };
-      if (!(Number(x.weight) >= 0.1)) throw new Error('Nhập cân nặng của ngựa (kg).');
-      const created = (await be.post<ApiResponse<{ horseId: number }>>('/horses/register', {
-        horseName: h.name, dob: `${new Date().getFullYear() - h.age}-01-01`, gender: h.sex === '♀' ? 'Mare' : 'Stallion', breed: h.breed,
-        weightKg: Number(x.weight), ownerId: Number(me()?.id), ...regExtra(x),
-      })).data.data;
-      return { beId: created.horseId };
-    },
     async patch(_id, body, current) {
       if (body.status === 'Approved') {
         if (!body.stallId) throw new Error('Chọn chuồng để cấp cho ngựa.');

@@ -66,7 +66,7 @@ export const AssignDialog: React.FC<{ data: Schedule; onClose: () => void; onDon
 
   return (
     <Dialog open testId="assign-session-dialog" onClose={onClose} icon="calendar" tone="brand" width={600} busy={busy} busyLabel="Đang phân công…"
-      title="Phân công phiên tập" sub="Chọn khu chuồng → ngựa trong khu → Mã phu phụ trách khu. Phiên dùng giai đoạn hiện tại của giáo án; ngựa bị khóa y tế không thể xếp lịch (BR_01)."
+      title="Phân công phiên tập" sub="Chọn khu chuồng → ngựa trong khu → Mã phu phụ trách khu. Phiên dùng thông số của giáo án; ngựa bị khóa y tế không thể xếp lịch (BR_01)."
       confirmLabel="Gửi cho Mã phu" onConfirm={assign}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div className="ht-grid-2">

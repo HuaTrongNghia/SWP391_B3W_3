@@ -16,4 +16,4 @@ export const WEEK = Array.from({ length: 7 }, (_, i) => {
   d.setDate(monday.getDate() + i);
   return [DOW[d.getDay()], toDmy(d)] as const;
 });
-export const METRICS = ['Nhịp tim (bpm)', 'Tốc độ (km/h)', 'Quãng đường (m)', 'Thời gian hồi phục'];
+export const METRICS = ['Nhịp tim (bpm)', 'Tốc độ (km/h)', 'Thời gian hồi phục'];

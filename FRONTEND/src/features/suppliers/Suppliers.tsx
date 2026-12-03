@@ -13,7 +13,7 @@ const SupplierForm: React.FC<{ supplier: Supplier | null; onClose: () => void; o
   const save = async () => {
     if (await run(() => suppliersApi.save(supplier?.id ?? null, d), supplier ? `Đã cập nhật ${d.name.trim()}.` : `Đã thêm nhà cung cấp ${d.name.trim()}.`)) onDone();
   };
-  const field = (k: 'name' | 'phone' | 'email' | 'address', label: string, required?: boolean, placeholder?: string) => (
+  const field = (k: 'name' | 'phone' | 'address', label: string, required?: boolean, placeholder?: string) => (
     <div className="ht-field" style={{ margin: 0 }}>
       <label className="ht-label" htmlFor={`supplier-${k}`}>{label}{required && <span className="ht-req">*</span>}</label>
       <input id={`supplier-${k}`} data-testid={`supplier-${k}`} className="ht-input" value={d[k]} placeholder={placeholder} onChange={(e) => set(k, e.target.value)} />
@@ -25,11 +25,8 @@ const SupplierForm: React.FC<{ supplier: Supplier | null; onClose: () => void; o
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>
         {field('name', 'Tên nhà cung cấp', true, 'VD: Công ty Dược thú y Sài Gòn')}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'end' }}>
-          {field('phone', 'Số điện thoại', false, 'VD: 0283 456 789')}
-          {field('email', 'Email', false, 'VD: kinhdoanh@ncc.vn')}
-        </div>
-        {field('address', 'Địa chỉ')}
+        {field('phone', 'Số điện thoại', false, 'VD: 0283 456 789')}
+        {field('address', 'Địa chỉ', true, 'VD: 12 Nguyễn Trãi, phường 2, Quận 5, TP.HCM')}
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
           <input type="checkbox" data-testid="supplier-active" checked={d.active} onChange={(e) => set('active', e.target.checked)} />Đang hợp tác (hiện khi tạo đơn nhập)
         </label>
@@ -59,7 +56,7 @@ const SuppliersDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 {data.map((s) => (
                   <tr key={s.id}>
                     <td className="strong">{s.name}</td>
-                    <td style={{ fontSize: 13 }}>{s.phone || '—'}<span className="sub">{s.email || '—'}</span></td>
+                    <td style={{ fontSize: 13 }}>{s.phone || '—'}</td>
                     <td style={{ fontSize: 13 }}>{s.address || '—'}</td>
                     <td>{s.active ? <Badge tone="success">Đang hợp tác</Badge> : <Badge tone="neutral">Ngừng</Badge>}</td>
                     <td className="num"><button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`supplier-edit-${s.id}`} onClick={() => setEditing(s)}>Sửa</button></td>

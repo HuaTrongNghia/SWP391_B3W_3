@@ -12,8 +12,7 @@ export interface HistoryItem { tone?: 'danger' | 'warning' | 'success' | 'info';
 export interface Registration {
   id: string;
   beId?: number;
-  canDelete?: boolean;
-  horse: { name: string; breed: string; sex: string; age: number; code: string };
+  horse: { name: string; breed: string; sex: string; age: number; code: string; photoUrl?: string | null; photoInitial?: string | null };
   owner: { fullName: string; email: string; phone: string };
   submittedAt: string;
   waitingDays: number;
@@ -260,23 +259,7 @@ export const managerApi = {
   },
 
   getRegistrations: () => get<Registration[]>('/registrations'),
-  getRegistration: async (id: string) => {
-    const reg = await get<Registration>(`/registrations/${id}`);
-    return USE_BACKEND ? reg : { ...reg, canDelete: reg.status !== 'Approved' };
-  },
-
-  async deleteRegistration(reg: Registration, reason: string, actor: Actor) {
-    const why = reason.trim();
-    if (why.length < 5) throw new Error('Phải ghi lý do xóa (ít nhất 5 ký tự).');
-    if (USE_BACKEND) {
-      await be.delete(`/horses/${reg.beId}`, { params: { reason: why } });
-      invalidate('registrations', 'horses', 'auditLogs');
-      return;
-    }
-    if (!reg.canDelete) throw new Error(`Ngựa ${reg.horse.name} đã được duyệt và cấp chuồng, không xóa được.`);
-    await http.delete(`/registrations/${reg.id}`);
-    await addAudit(actor, { action: 'DELETE_HORSE', label: 'Xóa ngựa tạo nhầm', object: `${reg.id} · ${reg.horse.name}`, area: 'reg', from: reg.status, to: '—', reason: why });
-  },
+  getRegistration: (id: string) => get<Registration>(`/registrations/${id}`),
 
   async approveRegistration(reg: Registration, checklist: ChecklistItem[], note: string, actor: Actor, stall?: { id: number; code: string }) {
     const history: HistoryItem[] = [

@@ -4,7 +4,8 @@ import { DENIED, get, min, myHorses, nextId, now } from './shared';
 import type { NewRegistration, UploadedDoc } from './types';
 import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, knownBreed, parseCm } from './labels';
 import { USE_BACKEND, be } from '../beClient';
-import { invalidate } from '../hybridAdapter';
+import { invalidate, registerHorse } from '../hybridAdapter';
+import { asDataUrl, uploadPhoto } from '../../features/horse-photo/horsePhotoApi';
 import { PHONE_RE } from '../../components/ui/Ht/password';
 
 const CHECKS: [ChecklistItem['key'], string][] = [
@@ -29,7 +30,10 @@ const uploadDocs = async (horseId: number | undefined, files: NewRegistration['f
 
 const validate = (r: NewRegistration) => {
   min(r.name, 2, 'Tên ngựa');
-  if (!knownBreed(r.breed)) throw new Error('Giống ngựa: chọn một giống trong danh sách gợi ý.');
+  if (r.breedOther) {
+    const breed = r.breed.trim();
+    if (!/\p{L}{2,}/u.test(breed) || breed.length > 50) throw new Error('Giống khác: nhập tên giống bằng chữ, từ 2 đến 50 ký tự.');
+  } else if (!knownBreed(r.breed)) throw new Error('Giống ngựa: chọn một giống trong danh sách gợi ý, hoặc chọn “Khác” để tự nhập.');
   if (!Number.isInteger(r.age) || r.age < 2 || r.age > 25) throw new Error('Tuổi phải là số nguyên 2–25.');
   min(r.color, 2, 'Màu lông');
   const cm = parseCm(r.height);
@@ -61,7 +65,7 @@ export const registrationsApi = {
     const docs: [string, UploadedDoc | null][] = [['Giấy tờ sở hữu', input.files.ownership], ['Giấy chứng nhận sức khỏe', input.files.health]];
     const reg: Registration = {
       id,
-      horse: { name: input.name.trim(), breed: knownBreed(input.breed) ?? input.breed.trim(), sex: input.sex, age: input.age, code: `HT-${id.slice(-4)}` },
+      horse: { name: input.name.trim(), breed: knownBreed(input.breed) ?? input.breed.trim(), sex: input.sex, age: input.age, code: `HT-${id.slice(-4)}`, ...(input.photo && !USE_BACKEND ? { photoUrl: await asDataUrl(input.photo) } : {}) },
       owner: { fullName: actor.name, email: actor.email ?? '', phone: input.phone },
       submittedAt: `${DEMO_NOW.date} ${DEMO_NOW.time}`, waitingDays: 0, passed: 0, status: 'Pending', firstIssue: undefined,
       ownerExtra: { otherHorses: horses.map((h) => h.name).join(', ') || '—' },
@@ -74,7 +78,16 @@ export const registrationsApi = {
         ...(resubmit?.history ?? []),
       ],
     };
-    const { data } = resubmit ? await http.put<Registration>(`/registrations/${id}`, reg) : await http.post<Registration>('/registrations', reg);
+    let data: Registration;
+    if (resubmit) {
+      ({ data } = await http.put<Registration>(`/registrations/${id}`, reg));
+      if (USE_BACKEND && input.photo && resubmit.beId) await uploadPhoto(String(resubmit.beId), input.photo);
+    } else if (USE_BACKEND) {
+      data = { ...reg, beId: await registerHorse(reg, input.photo) };
+      invalidate('registrations', 'horses');
+    } else {
+      ({ data } = await http.post<Registration>('/registrations', reg));
+    }
     if (USE_BACKEND) await uploadDocs(resubmit?.beId ?? data.beId, input.files);
     await addAudit(actor, { action: resubmit ? 'RESUBMIT_REGISTRATION' : 'SUBMIT_REGISTRATION', label: resubmit ? 'Nộp lại hồ sơ ngựa' : 'Gửi hồ sơ đăng ký ngựa', object: `${id} · ${reg.horse.name}`, area: 'reg', from: resubmit ? 'REJECTED' : undefined, to: 'PENDING_REVIEW' });
     return data;

@@ -34,7 +34,7 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
     const ok = await run(async () => {
       const { emailNote, emailFailed, ...user } = await managerApi.createStaff({ ...v, role }, actor);
       out.user = user;
-      toast(emailNote ?? `Đã tạo tài khoản ${v.username.trim()} · ${ROLE_LABEL[role]}.`);
+      toast(emailNote || `Đã tạo tài khoản ${v.username.trim()} · ${ROLE_LABEL[role]}. Chờ nhân viên xác nhận email.`);
       if (emailFailed) window.alert(emailNote);
     });
     if (ok && out.user) onDone(out.user);

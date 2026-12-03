@@ -203,10 +203,10 @@ export const warehouseBe = {
     after('shipments', 'requisitions');
     return mapPo(r) as unknown as ShipmentOrder;
   },
-  async receive(s: ShipmentOrder, input: { itemId: string; received: number; lot: string; expiry: string }[]) {
+  async receive(s: ShipmentOrder, input: { itemId: string; received: number }[]) {
     const lines = input.map((l) => {
       const line = s.lines.find((x) => x.itemId === l.itemId) as unknown as { poLineId?: number } | undefined;
-      return { poLineId: line?.poLineId, quantityReceived: l.received, lotNo: l.lot.trim() || undefined, expiryDate: expiryIso(l.expiry.trim()) };
+      return { poLineId: line?.poLineId, quantityReceived: l.received };
     });
     const r = await beData<Parameters<typeof mapPo>[0]>(be.put(`/inventory/purchase-orders/${beId(s)}/receive`, { lines, note: 'Nhận hàng' }));
     after('shipments', 'inventory', 'stockTx', 'requisitions', 'protocols');

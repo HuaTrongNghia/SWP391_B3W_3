@@ -3,6 +3,7 @@ import { USE_BACKEND, be } from '../beClient';
 import { invalidate } from '../hybridAdapter';
 import { addAudit, type Actor } from '../managerApi';
 import type { Horse, TrainingPlan, TrainingSession } from '../trainerApi';
+import { HR_MIN, hrAlert } from '../trainerApi/labels';
 import { get, me, toMin } from './shared';
 
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -62,13 +63,13 @@ export const sessionsApi = {
       return { session, paused: session.status === 'PAUSED_PENDING_TRAINER' };
     }
     const readings = [...s.readings, { t: input.t, hr: input.hr, speed: input.speed }];
-    const overHr = input.hr > s.thresholds.hr;
+    const hrIssue = hrAlert(input.hr, s.thresholds.hr);
     const overSpeed = input.speed > s.thresholds.speed;
-    if (!overHr && !overSpeed) {
+    if (!hrIssue && !overSpeed) {
       const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { readings });
       return { session: data, paused: false };
     }
-    const reason = [overHr && `Nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
+    const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng ${HR_MIN}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
       readings, status: 'PAUSED_PENDING_TRAINER', pausedAt: input.t, pausedReason: reason.charAt(0).toUpperCase() + reason.slice(1), recovery: [],

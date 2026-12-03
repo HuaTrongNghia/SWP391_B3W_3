@@ -33,18 +33,11 @@ test('the manager deletes a staff account created by mistake', async ({ page }) 
   await expect(page.locator('tr', { hasText: 'nvmoi' })).toHaveCount(0);
 });
 
-test('a pending horse registration can be deleted with a reason; an approved one cannot', async ({ page }) => {
+test('a horse registration can no longer be deleted from the manager screen', async ({ page }) => {
   await signIn(page, 'ClubManager');
-  await page.goto('/manager/registrations/REG-0016');
-  await expect(page.getByTestId('approve-registration-btn').or(page.getByText('Đã duyệt')).first()).toBeVisible();
-  await expect(page.getByTestId('delete-registration-btn')).toHaveCount(0);
-
-  await page.goto('/manager/registrations/REG-0020');
-  await page.getByTestId('delete-registration-btn').click();
-  const dialog = page.getByTestId('delete-registration-dialog');
-  await expect(dialog.getByTestId('dialog-confirm')).toBeDisabled();
-  await page.locator('#delete-registration-reason').fill('Chủ ngựa đăng ký trùng hai lần');
-  await dialog.getByTestId('dialog-confirm').click();
-  await expect(page).toHaveURL(/\/manager\/registrations$/);
-  await expect(page.getByTestId('toast')).toContainText('Đã xóa hồ sơ ngựa');
+  for (const id of ['REG-0016', 'REG-0020']) {
+    await page.goto(`/manager/registrations/${id}`);
+    await expect(page.getByRole('heading', { name: 'Thông tin ngựa' })).toBeVisible();
+    await expect(page.getByText('Xóa ngựa tạo nhầm')).toHaveCount(0);
+  }
 });

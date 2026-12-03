@@ -6,13 +6,6 @@ test('owner registration does not show the default-role note', async ({ page }) 
   await expect(page.getByText('Vai trò mặc định: Chủ ngựa', { exact: true })).toHaveCount(0);
 });
 
-test('profiles do not offer avatar changes', async ({ page }) => {
-  await signIn(page, 'Groom');
-  await page.goto('/my-profile');
-  await expect(page.getByText('Đổi ảnh', { exact: true })).toHaveCount(0);
-  await expect(page.getByTestId('profile-avatar')).toHaveCount(0);
-});
-
 test('profile fields follow each staff role', async ({ page }) => {
   await signIn(page, 'Groom');
   await page.goto('/my-profile');

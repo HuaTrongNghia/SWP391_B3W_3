@@ -9,18 +9,19 @@ export interface Horse {
   medicalHistory: { date: string; title: string; tone: 'danger' | 'warning' | 'success' }[];
   raceResults?: { date: string; race: string; distance: string; rank: number; field: number; time: string; prize?: number }[];
   weightKg?: number | null; heightCm?: number | null;
+  color?: string | null; photoUrl?: string | null; photoInitial?: string | null;
 }
 
 export type Intensity = 'Nhẹ' | 'Vừa' | 'Cao';
 export type TrackType = 'SYNTHETIC' | 'DIRT' | 'TURF';
 export interface StaffGuide { summary: string; steps: string[] }
-export interface PlanPhase { no: number; name: string; weeks: number; intensity: Intensity; trackType?: TrackType | null; distanceM?: number; sessionsPerWeek: number; hrLimit: number; estimated?: boolean }
+export interface PlanPhase { no: number; name?: string; intensity: Intensity; trackType?: TrackType | null; targetSpeedKmh?: number; distanceM?: number; hrLimit: number; estimated?: boolean }
 export type PlanStatus = 'PLANNED' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'REPLACED' | 'CANCELLED';
 export interface TrainingPlan {
   id: string; horseId: string; horseName: string;
   name: string;
   type: string; goal: string; phases: PlanPhase[];
-  currentPhase: number; week: number; status: PlanStatus; startDate: string; createdBy: string; pausedReason?: string;
+  currentPhase: number; week: number; status: PlanStatus; startDate: string; endDate?: string; createdBy: string; pausedReason?: string;
   staffGuide?: StaffGuide | null;
   trackType?: TrackType | null; canAdjust?: boolean; canCancel?: boolean; canForceCancel?: boolean;
 }

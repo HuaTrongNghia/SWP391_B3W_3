@@ -8,6 +8,8 @@ import { useFetch } from '../../../hooks/useFetch';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, BrandMark, Callout, money } from '../../../components/ui/Ht';
+import { PayExpiry } from '../OwnerInvoiceDetail/PayExpiry';
+import { useSecondsLeft } from '../OwnerInvoiceDetail/useSecondsLeft';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 
 export const VNPayMock: React.FC = () => {
@@ -15,9 +17,11 @@ export const VNPayMock: React.FC = () => {
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => ownerApi.getPayment(id, actor), [id, actor]);
   const act = useAction(reload);
+  const seconds = useSecondsLeft(data?.payment.expireAt);
   if (!data) return <div className="ht ht-vnpay"><div className="ht-vnpay__card"><LoadState loading={loading} error={error} onRetry={reload} /></div></div>;
   const { payment: p, invoice: i } = data;
-  const open = p.status === 'INIT' || p.status === 'PROCESSING';
+  const expired = p.status === 'INIT' && !!p.expireAt && seconds === 0;
+  const open = !expired && (p.status === 'INIT' || p.status === 'PROCESSING');
   const back = toPath(PATH.owner.invoice, { id: i.id });
   const step = p.status === 'VERIFIED' ? 3 : p.status === 'PENDING_VERIFY' ? 2 : 1;
 
@@ -42,6 +46,7 @@ export const VNPayMock: React.FC = () => {
         </div>
 
         <dl className="ht-kv" style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '16px 0', gridTemplateColumns: '160px 1fr' }}>
+          {p.expireAt && p.status === 'INIT' && <><dt>Hạn thanh toán</dt><dd><PayExpiry expireAt={p.expireAt} seconds={seconds} /></dd></>}
           <dt>Mã giao dịch</dt><dd className="ht-mono">{p.id}</dd>
           <dt>Nội dung</dt><dd>Thanh toán hóa đơn {i.id} · {i.service} tháng {i.period}</dd>
           <dt>Chủ ngựa</dt><dd>{p.owner}</dd><dt>Ngựa</dt><dd>{p.horse}</dd>
@@ -58,6 +63,8 @@ export const VNPayMock: React.FC = () => {
             </div>
             <small style={{ color: 'var(--muted)' }}>Cả ba lựa chọn đều là kết quả MOCK, không phát sinh thanh toán thực tế.</small>
           </div>
+        ) : expired ? (
+          <Callout tone="danger" testId="payment-expired" title="Giao dịch đã hết hạn">Quay lại hóa đơn để tạo giao dịch mới.</Callout>
         ) : p.status === 'FAILED' ? (
           <Callout tone="danger" title="Giao dịch thất bại">Hóa đơn giữ nguyên trạng thái. Bạn có thể quay lại và tạo giao dịch mới.</Callout>
         ) : null}

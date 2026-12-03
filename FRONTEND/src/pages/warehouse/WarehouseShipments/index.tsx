@@ -65,7 +65,7 @@ export const WarehouseShipments: React.FC = () => {
       {createOpen && <CreateShipmentDialog items={data.items} needs={data.needs} initialRef={params.get('for') ?? undefined}
         onClose={() => { setCreateOpen(false); setParams({}, { replace: true }); }}
         onDone={(s) => { setCreateOpen(false); setParams({}, { replace: true }); setTab('open'); setSel(s.id); reload(); }} />}
-      {current && action === 'receive' && <ReceiveDialog shipment={current} items={data.items} onClose={() => setAction(null)}
+      {current && action === 'receive' && <ReceiveDialog shipment={current} onClose={() => setAction(null)}
         onDone={(n) => { if (n.length) toast(`Đã nhập kho ${current.id} · đã báo: ${n.join(', ')}.`); close(); }} />}
       {current && (action === 'eta' || action === 'cancel') && <ReasonDialog shipment={current} kind={action} onClose={() => setAction(null)}
         onDone={(w) => { if (w.length) toast(`Hàng trễ mốc cần thuốc — đã cảnh báo bác sĩ (${w.join(', ')}).`); close(); }} />}

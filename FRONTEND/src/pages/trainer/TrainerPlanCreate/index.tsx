@@ -8,7 +8,7 @@ import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Callout, PageHeader, Panel, useToast } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
-import { PhaseDraft, PlanType, TEMPLATES, TYPES, draftOf, validPhase } from './templates';
+import { PhaseDraft, PlanType, TEMPLATES, TYPES, MAX_PLAN_DAYS, draftOf, phaseError, planDays, shiftIso } from './templates';
 import { PhaseRow } from './PhaseRow';
 import { PlanSummary } from './PlanSummary';
 import { highIntensityBlock, useHorseRaces } from '../../../features/tournament-registration';
@@ -50,7 +50,8 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
   const [type, setType] = useState<PlanType | ''>(plan ? (TYPES.find((t) => t === plan.type) ?? '') : 'Sức bền');
   const [goal, setGoal] = useState(plan?.goal ?? '');
   const [startDate, setStartDate] = useState(plan ? plan.startDate.split('/').reverse().join('-') : MIN_START);
-  const [phases, setPhases] = useState<PhaseDraft[]>(plan ? [draftOf(plan)] : TEMPLATES['Sức bền'].map((p) => ({ ...p })));
+  const [endDate, setEndDate] = useState(plan ? (plan.endDate ?? '').split('/').reverse().join('-') : shiftIso(MIN_START, 13));
+  const [phase, setPhase] = useState<PhaseDraft>(plan ? draftOf(plan) : { ...TEMPLATES['Sức bền'] });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
@@ -66,19 +67,19 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
   const running = plan ? undefined : data.plans.find((p) => p.horseId === horseId && (p.status === 'PLANNED' || p.status === 'ACTIVE' || p.status === 'PAUSED'));
 
   const block = horse ? trainingBlock(horse) : null;
-  const restBlock = phases.map((p) => highIntensityBlock(races, startDate, p.weeks, p.intensity)).find(Boolean) ?? '';
+  const restBlock = highIntensityBlock(races, startDate, endDate, phase.intensity) ?? '';
   const errors = {
     name: name.trim().length < 5 ? 'Tên giáo án ít nhất 5 ký tự' : name.trim().length > 80 ? 'Tên giáo án tối đa 80 ký tự' : '',
     horse: !horseId ? 'Chọn ngựa' : block ?? '',
-    start: editing && startDate < MIN_START ? 'Ngày bắt đầu đã qua. Chọn từ hôm nay trở đi.' : '',
+    start: !startDate ? 'Chọn ngày bắt đầu' : editing && startDate < MIN_START ? 'Ngày bắt đầu đã qua. Chọn từ hôm nay trở đi.' : '',
+    end: !endDate ? 'Chọn ngày kết thúc' : endDate < startDate ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi' : startDate && planDays(startDate, endDate) > MAX_PLAN_DAYS ? 'Giáo án dài tối đa 52 tuần' : '',
     type: type ? '' : 'Chọn loại giáo án',
     goal: goal.trim().length < 5 ? 'Mục tiêu ít nhất 5 ký tự' : '',
-    phases: phases.length !== 1 ? 'Mỗi giáo án chỉ có 1 giai đoạn' : restBlock || (!phases[0].trackType ? 'Chọn loại đường tập' : !validPhase(phases[0]) ? 'Kiểm tra lại giai đoạn: tuần 1–12, 1–7 buổi/tuần, ngưỡng 120–200 bpm' : ''),
+    phase: restBlock || phaseError(phase),
   };
-  const valid = !errors.name && !errors.horse && !errors.start && !errors.type && !errors.goal && !errors.phases;
+  const valid = !errors.name && !errors.horse && !errors.start && !errors.end && !errors.type && !errors.goal && !errors.phase;
 
-  const setPhase = (i: number, patch: Partial<PhaseDraft>) => setPhases((ps) => ps.map((p, k) => (k === i ? { ...p, ...patch } : p)));
-  const applyTemplate = (t: PlanType) => { setType(t); setPhases((ps) => TEMPLATES[t].map((p) => ({ ...p, trackType: ps[0]?.trackType ?? '' }))); };
+  const applyTemplate = (t: PlanType) => { setType(t); setPhase((p) => ({ ...TEMPLATES[t], trackType: p.trackType })); };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,8 +89,8 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
     setBusy(true);
     try {
       const input = {
-        name: name.trim(), type, goal: goal.trim(), startDate: startDate.split('-').reverse().join('/'),
-        phases: phases.map((p, i) => ({ ...p, name: p.name.trim(), no: i + 1, trackType: p.trackType as TrackType })),
+        name: name.trim(), type, goal: goal.trim(), startDate: startDate.split('-').reverse().join('/'), endDate: endDate.split('-').reverse().join('/'),
+        phases: [{ ...phase, no: 1, trackType: phase.trackType as TrackType }],
       };
       if (plan) {
         await trainerApi.updatePlan(plan, input, actor);
@@ -115,10 +116,10 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
         title={plan ? `Điều chỉnh giáo án ${plan.id}` : 'Tạo giáo án huấn luyện'}
         sub={plan
           ? 'Sửa được khi giáo án chưa bắt đầu và chưa có buổi nào được Mã phu xác nhận. Không đổi được ngựa.'
-          : 'Mỗi lần lập giáo án chỉ một giai đoạn. Hết giai đoạn thì kết thúc giáo án, rồi lập giáo án mới cho giai đoạn tiếp theo. Ngựa đang bị khóa y tế không thể lập giáo án (BR_01).'}
+          : 'Chọn ngày bắt đầu, ngày kết thúc, tốc độ mục tiêu và quãng đường. Ngựa đang bị khóa y tế không thể lập giáo án (BR_01).'}
       />
       {serverError && <Callout tone="danger" testId="plan-server-error" style={{ marginBottom: 16 }}>{serverError}</Callout>}
-      {plan && plan.phases.length > 1 && <Callout tone="demo" icon="warn" style={{ marginBottom: 16 }}>Giáo án cũ này có {plan.phases.length} giai đoạn. Lưu điều chỉnh sẽ chỉ giữ giai đoạn đầu tiên.</Callout>}
+      {plan && plan.phases.length > 1 && <Callout tone="demo" icon="warn" style={{ marginBottom: 16 }}>Giáo án cũ này có {plan.phases.length} bộ thông số. Lưu điều chỉnh sẽ chỉ giữ bộ đầu tiên.</Callout>}
 
       <div className="ht-cols">
         <div>
@@ -146,6 +147,11 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
                   <input id="start" type="date" className="ht-input" value={startDate} min={MIN_START} onChange={(e) => setStartDate(e.target.value)} />
                   {fieldError(errors.start)}
                 </div>
+                <div className="ht-field">
+                  <label className="ht-label" htmlFor="end">Ngày kết thúc<span className="ht-req">*</span></label>
+                  <input id="end" type="date" className="ht-input" data-testid="plan-end-input" value={endDate} min={startDate || MIN_START} onChange={(e) => setEndDate(e.target.value)} aria-invalid={(tried && !!errors.end) || undefined} />
+                  {fieldError(errors.end)}
+                </div>
               </div>
               {horse && <div style={{ margin: '-4px 0 16px' }}><HorseBadges horse={horse} /></div>}
               {restBlock && <Callout tone="danger" icon="lock" testId="plan-race-rest-block" style={{ marginBottom: 16 }}>{restBlock}</Callout>}
@@ -156,7 +162,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
                 <div className="ht-seg" role="group" aria-label="Loại giáo án">
                   {TYPES.map((t) => <button key={t} type="button" aria-pressed={type === t} onClick={() => applyTemplate(t)}>{t}</button>)}
                 </div>
-                <span className="ht-hint">Đổi loại sẽ nạp giai đoạn mẫu và hướng dẫn cho Mã phu — bạn vẫn sửa được giai đoạn bên dưới.</span>
+                <span className="ht-hint">Đổi loại sẽ nạp thông số mẫu và hướng dẫn cho Mã phu — bạn vẫn sửa được thông số bên dưới.</span>
                 {fieldError(errors.type)}
               </div>
               <div className="ht-field" style={{ marginBottom: 0 }}>
@@ -167,20 +173,17 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
             </div>
           </Panel>
 
-          <Panel title="Giai đoạn" sub="Một giai đoạn: số tuần, cường độ, loại đường tập, số buổi/tuần và ngưỡng nhịp tim (BR_02). Nhiều ngựa dùng chung một đường được, nhưng mỗi đường chỉ một ngựa trong cùng khung giờ buổi tập (kiểm tra khi xếp buổi).">
-            <div className="ht-panel__body" data-testid="plan-single-phase" style={{ display: 'grid', gap: 12 }}>
-              {phases.slice(0, 1).map((p, i) => (
-                <PhaseRow key={i} phase={p} index={i} invalid={tried && !validPhase(p)} canRemove={false}
-                  onChange={(patch) => setPhase(i, patch)} onRemove={() => undefined} />
-              ))}
-              {fieldError(errors.phases)}
+          <Panel title="Thông số tập" sub="Cường độ, loại đường tập, tốc độ mục tiêu, quãng đường và ngưỡng nhịp tim (BR_02). Nhiều ngựa dùng chung một đường được, nhưng mỗi đường chỉ một ngựa trong cùng khung giờ buổi tập (kiểm tra khi xếp buổi).">
+            <div className="ht-panel__body" data-testid="plan-load" style={{ display: 'grid', gap: 12 }}>
+              <PhaseRow phase={phase} invalid={tried && !!phaseError(phase)} onChange={(patch) => setPhase((p) => ({ ...p, ...patch }))} />
+              {fieldError(errors.phase)}
             </div>
           </Panel>
 
           <StaffGuidePanel title="Xem trước hướng dẫn cho Mã phu" type={type} guide={guideOf(type)} testId="plan-guide-preview" />
         </div>
 
-        <div><PlanSummary name={name.trim()} horse={horse} type={type} startDate={startDate} phases={phases} busy={busy} disabled={tried && !valid} block={block} editing={editing} /></div>
+        <div><PlanSummary name={name.trim()} horse={horse} type={type} startDate={startDate} endDate={endDate} phase={phase} busy={busy} disabled={tried && !valid} block={block} editing={editing} /></div>
       </div>
     </form>
   );

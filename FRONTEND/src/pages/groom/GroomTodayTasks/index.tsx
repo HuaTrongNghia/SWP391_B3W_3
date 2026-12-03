@@ -4,6 +4,7 @@ import { DEMO_NOW } from '../../../api/http';
 import { CareTask, groomApi, isFutureDay, TaskType } from '../../../api/groomApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
+import { isIncident } from '../../../api/trainerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, PageHeader, Tabs } from '../../../components/ui/Ht';
 import { PATH, toPath } from '../../../routers/routerPath';
@@ -57,8 +58,8 @@ export const GroomTodayTasks: React.FC = () => {
         <div key={s.id} className="ht-banner" role="alert">
           <Icon name="alarm" />
           <div>
-            <b>Phiên tập <span className="ht-mono">#{s.id}</span> ({s.horseName}) {s.status === 'STOPPED' ? 'đã dừng' : 'đang tạm dừng'} lúc {s.pausedAt} — vượt ngưỡng an toàn.</b>
-            <p>{s.status === 'STOPPED' ? 'Không nhập thêm chỉ số. Đưa ngựa về chuồng và chờ Bác sĩ.' : 'Không tự tiếp tục — chờ HLV trưởng quyết định. Đo nhịp tim hồi phục trong lúc chờ.'}</p>
+            <b>Phiên tập <span className="ht-mono">#{s.id}</span> ({s.horseName}) {s.status === 'STOPPED' ? 'đã dừng' : 'chờ HLV quyết định'} lúc {s.pausedAt}{isIncident(s.pausedReason) ? ' — đã báo sự cố' : ' — nhịp tim hoặc tốc độ ngoài ngưỡng an toàn'}.</b>
+            <p>{s.status === 'STOPPED' ? 'Không nhập thêm chỉ số. Đưa ngựa về chuồng và chờ Bác sĩ.' : 'Chờ HLV trưởng quyết định. Đo nhịp tim hồi phục trong lúc chờ.'}</p>
           </div>
           <Link className="ht-more" to={toPath(PATH.groom.session, { id: s.id })}>Mở phiên <Icon name="arrow" /></Link>
         </div>

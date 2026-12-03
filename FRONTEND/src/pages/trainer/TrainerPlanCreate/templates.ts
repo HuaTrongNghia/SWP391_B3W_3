@@ -3,23 +3,34 @@ import { TRACK_TYPES, type Intensity, type PlanPhase, type TrackType, type Train
 export const TYPES = ['Sức bền', 'Tốc độ', 'Phục hồi', 'Kỹ thuật'] as const;
 export type PlanType = (typeof TYPES)[number];
 export const INTENSITIES: Intensity[] = ['Nhẹ', 'Vừa', 'Cao'];
-export type PhaseDraft = Omit<PlanPhase, 'no' | 'trackType' | 'distanceM' | 'estimated'> & { trackType: TrackType | '' };
+export const MAX_SPEED_KMH = 100;
+export const MAX_DISTANCE_M = 20000;
+export const MAX_PLAN_DAYS = 52 * 7;
+export interface PhaseDraft { intensity: Intensity; trackType: TrackType | ''; targetSpeedKmh: number; distanceM: number; hrLimit: number }
 
-export const TEMPLATES: Record<PlanType, PhaseDraft[]> = {
-  'Sức bền': [{ name: 'Nền thể lực', weeks: 2, intensity: 'Nhẹ', trackType: '', sessionsPerWeek: 4, hrLimit: 160 }],
-  'Tốc độ': [{ name: 'Khởi động tốc độ', weeks: 2, intensity: 'Vừa', trackType: '', sessionsPerWeek: 3, hrLimit: 175 }],
-  'Phục hồi': [{ name: 'Hồi phục nhẹ', weeks: 2, intensity: 'Nhẹ', trackType: '', sessionsPerWeek: 3, hrLimit: 150 }],
-  'Kỹ thuật': [{ name: 'Xuất phát & vào cua', weeks: 2, intensity: 'Vừa', trackType: '', sessionsPerWeek: 3, hrLimit: 170 }],
+export const TEMPLATES: Record<PlanType, PhaseDraft> = {
+  'Sức bền': { intensity: 'Nhẹ', trackType: '', targetSpeedKmh: 25, distanceM: 1600, hrLimit: 160 },
+  'Tốc độ': { intensity: 'Vừa', trackType: '', targetSpeedKmh: 45, distanceM: 1000, hrLimit: 175 },
+  'Phục hồi': { intensity: 'Nhẹ', trackType: '', targetSpeedKmh: 12, distanceM: 800, hrLimit: 150 },
+  'Kỹ thuật': { intensity: 'Vừa', trackType: '', targetSpeedKmh: 30, distanceM: 1200, hrLimit: 170 },
 };
 
-export const validPhase = (p: PhaseDraft) =>
-  !!p.name.trim() && p.weeks >= 1 && p.weeks <= 12 && TRACK_TYPES.includes(p.trackType as TrackType) && p.sessionsPerWeek >= 1 && p.sessionsPerWeek <= 7 && p.hrLimit >= 120 && p.hrLimit <= 200;
+export const phaseError = (p: PhaseDraft) =>
+  !TRACK_TYPES.includes(p.trackType as TrackType) ? 'Chọn loại đường tập'
+    : !(p.targetSpeedKmh > 0 && p.targetSpeedKmh <= MAX_SPEED_KMH) ? `Tốc độ mục tiêu phải lớn hơn 0 và không quá ${MAX_SPEED_KMH} km/h`
+      : !(p.distanceM > 0 && p.distanceM <= MAX_DISTANCE_M) ? `Quãng đường phải lớn hơn 0 và không quá ${MAX_DISTANCE_M} m`
+        : !(p.hrLimit >= 120 && p.hrLimit <= 200) ? 'Ngưỡng nhịp tim từ 120 đến 200 bpm' : '';
 
 export const draftOf = (plan: TrainingPlan): PhaseDraft => {
-  const ph = plan.phases[0];
-  const known = ph && !ph.estimated;
+  const ph: PlanPhase | undefined = plan.phases[0];
   return {
-    name: known ? ph.name : '', weeks: ph?.weeks || 1, intensity: known ? ph.intensity : 'Vừa', trackType: ph?.trackType ?? '',
-    sessionsPerWeek: known ? ph.sessionsPerWeek : 3, hrLimit: ph?.hrLimit ?? 160,
+    intensity: ph?.intensity ?? 'Vừa', trackType: ph?.trackType ?? plan.trackType ?? '',
+    targetSpeedKmh: ph?.targetSpeedKmh ?? 0, distanceM: ph?.distanceM ?? 0, hrLimit: ph?.hrLimit ?? 160,
   };
 };
+
+export const shiftIso = (isoDay: string, days: number) => {
+  const [y, m, d] = isoDay.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+};
+export const planDays = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;

@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { HEALTH_LABEL, Horse, PlanPhase, Reading, type StaffGuide } from '../../api/trainerApi';
+import { HEALTH_LABEL, Horse, Reading, type StaffGuide } from '../../api/trainerApi';
 import { Badge, Callout, Loading, Panel } from '../ui/Ht';
 import { Icon } from '../ui/Icon';
 
@@ -42,15 +42,6 @@ Object.assign(HorseBadges, {
     compact: PropTypes.bool,
   },
 });
-
-export const PhaseBar: React.FC<{ phases: PlanPhase[]; current: number }> = ({ phases, current }) => (
-  <div className="ht-phase-bar" aria-label={`Giai đoạn ${current}/${phases.length}`}>
-    {phases.map((p) => (
-      <span key={p.no} data-state={p.no < current ? 'done' : p.no === current ? 'current' : undefined} title={`GĐ ${p.no} · ${p.name}`} />
-    ))}
-  </div>
-);
-PhaseBar.propTypes = { phases: PropTypes.array.isRequired, current: PropTypes.number.isRequired };
 
 export const LoadState: React.FC<{ loading: boolean; error: string | null; onRetry: () => void }> = ({ loading, error, onRetry }) => (
   <div className="ht ht-page">

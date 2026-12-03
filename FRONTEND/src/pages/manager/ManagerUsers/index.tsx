@@ -22,7 +22,7 @@ export const ManagerUsers: React.FC = () => {
   const toast = useToast();
   const resend = async (u: ManagedUser) => {
     try {
-      toast(await managerApi.resendConfirmation(u, actor) || `Đã gửi lại mail xác nhận cho ${u.email}.`);
+      toast(await managerApi.resendConfirmation(u, actor) || `Đã yêu cầu gửi lại mail tới ${u.email}. Chờ nhân viên xác nhận.`);
     } catch (e) {
       toast((e as ApiError).message ?? 'Không gửi lại được mail xác nhận.');
     }

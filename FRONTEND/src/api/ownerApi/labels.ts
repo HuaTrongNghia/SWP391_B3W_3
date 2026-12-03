@@ -8,6 +8,7 @@ export const HORSE_BREEDS = [
   'Friesian', 'Hanoverian', 'Holsteiner', 'Trakehner', 'Warmblood', 'Morgan', 'Mustang', 'Paint Horse',
   'Percheron', 'Clydesdale', 'Shire', 'Mông Cổ', 'Ngựa bạch Việt Nam', 'Ngựa cỏ Việt Nam', 'Ngựa lai',
 ] as const;
+export const BREED_OTHER = 'Khác';
 export const HEIGHT_MIN_CM = 120;
 export const HEIGHT_MAX_CM = 205;
 const CM_PER_HAND = 10.16;
@@ -70,6 +71,7 @@ export const PAYMENT_LABEL: Record<PaymentStatus, [string, Tone]> = {
   VERIFIED: ['Đã xác minh', 'success'], FAILED: ['Thất bại', 'danger'],
 };
 
+export const PAY_MINUTES = 15;
 export const isFinishedPayment = (p: { status: PaymentStatus }) => p.status === 'VERIFIED' || p.status === 'FAILED';
 export const HISTORY_LABEL: Record<'VERIFIED' | 'FAILED', [string, Tone]> = {
   VERIFIED: ['Thanh toán thành công', 'success'], FAILED: ['Thất bại', 'danger'],

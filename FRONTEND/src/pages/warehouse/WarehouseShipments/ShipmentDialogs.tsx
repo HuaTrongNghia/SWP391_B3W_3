@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DEMO_NOW } from '../../../api/http';
 import { addDays } from '../../../api/vetApi';
-import { ShipmentOrder, StockItem, tracksLots, warehouseApi } from '../../../api/warehouseApi';
+import { ShipmentOrder, StockItem, warehouseApi } from '../../../api/warehouseApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { useFetch } from '../../../hooks/useFetch';
@@ -67,6 +67,7 @@ export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[];
           <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-sup">Nhà cung cấp<span className="ht-req">*</span></label>
             <input id="sh-sup" className="ht-input" list="sh-sups" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
             <datalist id="sh-sups">{supplierNames.map((n) => <option key={n} value={n} />)}</datalist>
+            {liveSuppliers?.find((s) => s.name === supplier)?.address && <span className="ht-hint" data-testid="shipment-supplier-address">Địa chỉ: {liveSuppliers.find((s) => s.name === supplier)?.address}</span>}
           </div>
           <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-eta">Ngày dự kiến về<span className="ht-req">*</span></label>
             <input id="sh-eta" className="ht-input ht-mono" value={eta} onChange={(e) => setEta(e.target.value)} placeholder="dd/mm/yyyy" /></div>
@@ -95,10 +96,10 @@ export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[];
   );
 };
 
-export const ReceiveDialog: React.FC<{ shipment: ShipmentOrder; items: StockItem[]; onClose: () => void; onDone: (notified: string[]) => void }> = ({ shipment: s, items, onClose, onDone }) => {
+export const ReceiveDialog: React.FC<{ shipment: ShipmentOrder; onClose: () => void; onDone: (notified: string[]) => void }> = ({ shipment: s, onClose, onDone }) => {
   const actor = useActor();
   const { busy, error, run } = useAction();
-  const [rows, setRows] = useState(s.lines.map((l) => ({ itemId: l.itemId, received: String(l.qty), lot: '', expiry: '' })));
+  const [rows, setRows] = useState(s.lines.map((l) => ({ itemId: l.itemId, received: String(l.qty) })));
   const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const save = async () => {
     let notified: string[] = [];
@@ -106,22 +107,18 @@ export const ReceiveDialog: React.FC<{ shipment: ShipmentOrder; items: StockItem
     if (ok) onDone(notified);
   };
   return (
-    <Dialog open onClose={onClose} icon="box" tone="brand" width={680} busy={busy} busyLabel="Đang nhập kho…" title={`Nhận hàng · ${s.id}`}
+    <Dialog open onClose={onClose} icon="box" tone="brand" width={680} busy={busy} busyLabel="Đang nhập kho…" testId="shipment-receive-dialog" title={`Nhận hàng · ${s.id}`}
       sub="Đối chiếu hàng thực nhận. Nếu lô hàng phục vụ phác đồ, hệ thống giữ hàng và báo bác sĩ rà soát lại trước khi cấp phát." confirmLabel="Xác nhận nhập kho" onConfirm={save}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <table className="ht-proto-items">
-        <thead><tr><th>Mặt hàng</th><th className="num">Đặt</th><th className="num">Thực nhận</th><th>HSD (mm/yyyy)</th></tr></thead>
+        <thead><tr><th>Mặt hàng</th><th className="num">Đặt</th><th className="num">Thực nhận</th></tr></thead>
         <tbody>
-          {s.lines.map((l, i) => {
-            const lots = tracksLots(items.find((x) => x.id === l.itemId) ?? { category: '' });
-            return (
+          {s.lines.map((l, i) => (
               <tr key={l.itemId}>
                 <td><b>{l.name}</b></td><td className="num">{l.qty} {l.unit}</td>
                 <td className="num"><input className="ht-input" type="number" min={0} value={rows[i].received} onChange={(e) => set(i, { received: e.target.value })} aria-label={`Thực nhận ${l.name}`} /></td>
-                <td>{lots ? <input className="ht-input ht-mono" style={{ width: 100, textAlign: 'left' }} value={rows[i].expiry} placeholder="mm/yyyy" onChange={(e) => set(i, { expiry: e.target.value })} aria-label={`Hạn dùng ${l.name}`} /> : <span style={{ color: 'var(--muted)' }}>—</span>}</td>
               </tr>
-            );
-          })}
+          ))}
         </tbody>
       </table>
     </Dialog>

@@ -6,7 +6,8 @@ import { useFetch } from '../../../hooks/useFetch';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { BackButton, Badge, Callout, money, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { SESSION_LABEL } from '../../../api/trainerApi';
-import { HorseBadges, LoadState, PhaseBar } from '../../../components/trainer/TrainerParts';
+import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
+import { HorsePhotoEditor } from '../../../features/horse-photo';
 import { HealthTab } from './HealthTab';
 import { PerformanceTab } from './PerformanceTab';
 
@@ -39,9 +40,8 @@ export const OwnerHorseDetail: React.FC = () => {
               <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
                 {plan ? (
                   <>
-                    <div><b>{plan.name}</b> {plan.status === 'COMPLETED' && <Badge tone="success" plain>Đã hoàn thành</Badge>}<div style={{ fontSize: 13, color: 'var(--muted)' }}>{plan.goal} · bắt đầu {plan.startDate} · HLV {plan.createdBy}</div></div>
+                    <div><b>{plan.name}</b> {plan.status === 'COMPLETED' && <Badge tone="success" plain>Đã hoàn thành</Badge>}<div style={{ fontSize: 13, color: 'var(--muted)' }}>{plan.goal} · bắt đầu {plan.startDate}{plan.endDate ? ` · kết thúc ${plan.endDate}` : ''} · HLV {plan.createdBy}</div></div>
                     {plan.pausedReason && <Callout tone="demo" icon="alarm" testId="plan-delay">{plan.pausedReason}</Callout>}
-                    <PhaseBar phases={plan.phases} current={plan.status === 'COMPLETED' ? plan.phases.length : plan.currentPhase} />
                   </>
                 ) : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có giáo án đang chạy.</p>}
                 {h.trainingLocked && <Callout tone="danger" icon="lock">Bác sĩ thú y tạm khóa huấn luyện — xem tab Sức khỏe.</Callout>}
@@ -71,9 +71,11 @@ export const OwnerHorseDetail: React.FC = () => {
           </div>
           <div>
             <Panel as="h3" title="Thông tin ngựa">
-              <div className="ht-panel__body">
+              <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
+                <HorsePhotoEditor horse={h} onChanged={reload} />
                 <dl className="ht-kv">
                   <dt>Giống</dt><dd>{h.breed}</dd><dt>Giới tính</dt><dd>{h.sex === '♂' ? 'Đực' : 'Cái'}</dd><dt>Tuổi</dt><dd>{h.age}</dd>
+                  <dt>Màu lông</dt><dd data-testid="horse-color">{h.color || 'Chưa cập nhật'}</dd>
                   <dt>Chiều cao</dt><dd data-testid="owner-horse-height">{h.heightCm ? `${Number(h.heightCm).toLocaleString("vi-VN")} cm` : "—"}</dd>
                   <dt>Cân nặng</dt><dd data-testid="owner-horse-weight">{h.weightKg ? `${Number(h.weightKg).toLocaleString("vi-VN")} kg` : "—"}</dd>
                   <dt>Chuồng</dt><dd>{h.stall}</dd><dt>Chủ sở hữu</dt><dd>{h.owner}</dd>

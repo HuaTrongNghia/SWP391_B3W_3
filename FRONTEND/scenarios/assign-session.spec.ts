@@ -12,6 +12,9 @@ test('session date defaults to today and past days cannot be picked', async ({ p
   await expect(dateInput).toHaveAttribute('min', '2026-10-03');
   await dateInput.fill('2026-12-24');
   await expect(dialog.getByText('T5')).toBeVisible();
+  await expect(dialog.locator('fieldset')).toContainText('Nhịp tim (bpm)');
+  await expect(dialog.locator('fieldset')).not.toContainText('Quãng đường');
+  await expect(dialog.locator('fieldset')).not.toContainText('Đường tập');
   await page.getByTestId('dialog-cancel').click();
   await expect(dialog).toBeHidden();
 });

@@ -23,7 +23,6 @@ export const PLAN_LABEL: Record<PlanStatus, [string, 'success' | 'warning' | 'ne
 export const horseZone = (h: Horse, stalls: Stall[]) =>
   stalls.find((st) => st.id === h.stall)?.zone ?? `Khu ${h.stall.split('-')[0]}`;
 
-export const horseInitials = (name: string) => name.slice(0, 2).toUpperCase();
 
 export const trainingBlock = (h: Pick<Horse, 'trainingLocked' | 'lock' | 'health'>): string | null =>
   h.trainingLocked ? `Đang khóa huấn luyện bởi BS ${h.lock?.by ?? ''} — ${h.lock?.reason ?? 'lý do y tế'} (BR_01).` : null;
@@ -84,7 +83,18 @@ export const guideOf = (type?: string | null) => (type ? PLAN_GUIDE[type.trim()]
 export const planAdjustable = (plan: Pick<TrainingPlan, 'id' | 'status'>, sessions: TrainingSession[]) =>
   plan.status === 'PLANNED' && sessions.filter((s) => s.planId === plan.id).every((s) => s.cancelled || (s.status === 'SCHEDULED' && !s.confirmed));
 
-export const PHASE_UNKNOWN = 'Server chưa lưu cường độ / đường tập của giai đoạn';
-export const phaseLoad = (ph: PlanPhase) => (ph.estimated ? PHASE_UNKNOWN : `${ph.intensity} · ${trackLabel(ph.trackType) || (ph.distanceM ? `${ph.distanceM} m` : 'chưa có đường tập')} · ${ph.sessionsPerWeek} buổi/tuần`);
+export const isIncident = (reason?: string | null) => /báo sự cố|(^|\| )Groom .+ báo /i.test(reason ?? '');
+
+export const HR_MIN = 60;
+export const HR_MAX = 240;
+export const HR_TOLERANCE = 5;
+export const hrAlert = (hr: number, limit: number) =>
+  hr < HR_MIN - HR_TOLERANCE ? 'Dưới ngưỡng' : hr > limit || hr > HR_MAX + HR_TOLERANCE ? 'Vượt ngưỡng' : '';
+
+export const PHASE_UNKNOWN = 'Server chưa lưu cường độ / đường tập của giáo án';
+export const phaseSpeed = (ph: PlanPhase) => (ph.targetSpeedKmh ? `${ph.targetSpeedKmh} km/h` : 'Chưa cập nhật');
+export const phaseDistance = (ph: PlanPhase) => (ph.distanceM ? `${ph.distanceM} m` : 'Chưa cập nhật');
+export const phaseLoad = (ph: PlanPhase) => (ph.estimated ? PHASE_UNKNOWN
+  : [ph.intensity, trackLabel(ph.trackType) || 'chưa có đường tập', ph.targetSpeedKmh && `${ph.targetSpeedKmh} km/h`, ph.distanceM && `${ph.distanceM} m`].filter(Boolean).join(' · '));
 export const phaseHr = (ph: PlanPhase) => `≤ ${ph.hrLimit} bpm${ph.estimated ? ' (ngưỡng mặc định server)' : ''}`;
 export const OPEN_PLAN: PlanStatus[] = ['PLANNED', 'ACTIVE', 'PAUSED'];

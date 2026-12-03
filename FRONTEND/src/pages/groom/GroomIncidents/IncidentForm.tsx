@@ -5,6 +5,7 @@ import type { Severity } from '../../../api/vetApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Icon } from '../../../components/ui/Icon';
+import { useIncidentRouting } from './useIncidentRouting';
 import { Callout, ReasonField, Segmented, useToast } from '../../../components/ui/Ht';
 
 const TYPES = ['Mất ăn', 'Đau bụng', 'Sốt', 'Đi khập khiễng', 'Vết thương ngoài da', 'Móng chân'];
@@ -17,17 +18,20 @@ export const IncidentForm: React.FC<{ horses: Horse[]; initialHorse: string; onD
   const [type, setType] = useState('');
   const [severity, setSeverity] = useState<Severity>('MEDIUM');
   const [note, setNote] = useState('');
-  const [notifyTrainer, setNotifyTrainer] = useState(true);
+  const route = useIncidentRouting(horseId);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     let msg = '';
     const ok = await run(async () => {
       if (!horseId) throw new Error('Chọn ngựa gặp sự cố.');
-      const r = await groomApi.reportIncident({ horseId, type, severity, note, photo: null, notifyTrainer }, actor);
-      msg = `Đã gửi ca ${r.vetCase.id} cho Bác sĩ thú y${r.paused ? ` · phiên ${r.paused} đã tạm dừng` : ''}.`;
+      const r = await groomApi.reportIncident({ horseId, type, severity, note }, actor);
+      msg = r.recipientRole === 'Trainer'
+        ? `Đã gửi sự cố cho HLV trưởng${r.trainingSessionId ? ` · phiên #${r.trainingSessionId} chờ HLV quyết định` : ''}.`
+        : `Đã gửi cho Bác sĩ thú y${r.vetCase ? ` — ca ${r.vetCase.id}` : ''}.`;
     });
     if (ok) { toast(msg); setType(''); setNote(''); }
+    route.refresh();
   };
 
   return (
@@ -35,7 +39,7 @@ export const IncidentForm: React.FC<{ horses: Horse[]; initialHorse: string; onD
       {error && <Callout tone="danger">{error}</Callout>}
       <div className="ht-field" style={{ margin: 0 }}>
         <label className="ht-label" htmlFor="ic-horse">Ngựa<span className="ht-req">*</span></label>
-        <select id="ic-horse" className="ht-input" value={horseId} onChange={(e) => setHorseId(e.target.value)}>
+        <select id="ic-horse" data-testid="incident-horse-select" className="ht-input" value={horseId} onChange={(e) => setHorseId(e.target.value)}>
           <option value="">— Chọn ngựa trong khu của bạn —</option>
           {horses.map((h) => <option key={h.id} value={h.id}>{h.name} · {h.stall}</option>)}
         </select>
@@ -52,11 +56,19 @@ export const IncidentForm: React.FC<{ horses: Horse[]; initialHorse: string; onD
         <Segmented<Severity> label="Mức độ" value={severity} onChange={setSeverity} items={[{ value: 'LOW', label: 'Thấp' }, { value: 'MEDIUM', label: 'Trung bình' }, { value: 'HIGH', label: 'Cao' }]} />
       </div>
       <ReasonField id="ic-note" label="Mô tả dấu hiệu" value={note} onChange={setNote} placeholder="VD: Bỏ ăn sáng, nằm lăn nhiều lần, toát mồ hôi vùng cổ." minHeight={80} />
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
-        <input type="checkbox" checked={notifyTrainer} onChange={(e) => setNotifyTrainer(e.target.checked)} style={{ marginTop: 3 }} />
-        <span>Báo HLV trưởng — nếu ngựa đang trong phiên tập, phiên sẽ <b>tạm dừng</b> chờ HLV quyết định.</span>
-      </label>
-      <button type="submit" className="ht-btn ht-btn--primary" disabled={busy}><Icon name="send" size={16} />{busy ? 'Đang gửi…' : 'Gửi Bác sĩ thú y'}</button>
+      {route.routing && (
+        <Callout tone="info" testId="incident-routing">
+          {route.routing.recipientRole === 'Trainer'
+            ? <>Ngựa đang trong phiên <span className="ht-mono">#{route.routing.trainingSessionId}</span>. Báo cáo gửi cho HLV trưởng và phiên tạm dừng chờ HLV quyết định.</>
+            : 'Ngựa không trong phiên tập. Báo cáo gửi thẳng cho bác sĩ thú y.'}
+        </Callout>
+      )}
+      {route.error && (
+        <Callout tone="danger" testId="incident-routing-error">
+          {route.error} <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="incident-routing-retry" onClick={route.refresh}>Thử lại</button>
+        </Callout>
+      )}
+      <button type="submit" className="ht-btn ht-btn--primary" data-testid="incident-submit" disabled={busy || route.loading}><Icon name="send" size={16} />{busy ? 'Đang gửi…' : route.loading ? 'Đang kiểm tra nơi nhận…' : route.routing?.submitLabel ?? 'Gửi báo cáo'}</button>
     </form>
   );
 };

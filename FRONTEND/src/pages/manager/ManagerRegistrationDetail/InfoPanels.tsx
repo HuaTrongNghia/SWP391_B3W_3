@@ -2,12 +2,16 @@ import React, { useState } from 'react';
 import { managerApi, type Registration } from '../../../api/managerApi';
 import type { ApiError } from '../../../api/http';
 import { Icon } from '../../../components/ui/Icon';
+import { HorsePhoto } from '../../../features/horse-photo';
 import { Badge, Callout, Panel, Timeline, TimelineItem } from '../../../components/ui/Ht';
 
 const twoCols: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' };
 
 export const HorseInfo: React.FC<{ reg: Registration }> = ({ reg: d }) => (
   <Panel title="Thông tin ngựa" right={<Badge tone="neutral" plain>Khai báo bởi chủ ngựa</Badge>}>
+    <div className="ht-panel__body" style={{ paddingBottom: 0 }}>
+      <HorsePhoto horse={{ id: String(d.beId ?? d.id), ...d.horse }} size={88} testId="registration-photo" />
+    </div>
     <div className="ht-panel__body" style={twoCols}>
       <dl className="ht-kv">
         <dt>Tên ngựa</dt><dd>{d.horse.name}</dd>

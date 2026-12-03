@@ -1,6 +1,7 @@
 import { be, beData } from './beClient';
 import type { InvoiceStatus } from './managerApi';
 import type { InvoiceLine, LineKind, OwnerInvoice, Payment, PaymentStatus } from './ownerApi/types';
+import { PAY_MINUTES } from './ownerApi/labels';
 
 type Money = number | string | null | undefined;
 
@@ -53,9 +54,14 @@ const mapLine = (l: BeInvoiceLine, billingMonth?: string | null): InvoiceLine =>
   label: l.description || l.categoryLabel || l.category, kind: LINE_KIND[l.category] ?? 'STABLE', period: period(billingMonth), amount: num(l.amount),
 });
 
+const refExpiry = (ref?: string | null) => {
+  const m = ref?.match(/-(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+  return m ? new Date(Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+07:00`) + PAY_MINUTES * 60000).toISOString() : undefined;
+};
+
 export const mapTransaction = (t: BeTransaction, owner: string, horse: string): Payment => ({
   id: t.transactionRef || `TXN-${t.transactionId}`, invoiceId: t.invoiceCode ?? `INV-${t.invoiceId}`, owner, horse, amount: num(t.amount), method: 'VNPay',
-  status: TRANSACTION_STATUS[t.status] ?? 'PENDING_VERIFY', createdAt: stamp(t.createdAt), verifiedAt: t.verifiedAt ? stamp(t.verifiedAt) : null,
+  status: TRANSACTION_STATUS[t.status] ?? 'PENDING_VERIFY', createdAt: stamp(t.createdAt), verifiedAt: t.verifiedAt ? stamp(t.verifiedAt) : null, expireAt: refExpiry(t.transactionRef),
   bankRef: t.gatewayTransId ?? null, note: t.notes ?? '',
 });
 
@@ -103,7 +109,7 @@ export const loadPayments = async (role?: string) => {
 export const financeBe = {
   suspendOwner: (ownerId: number, reason: string) => be.put(`/billing/owners/${ownerId}/suspend`, { reason }),
   reactivateOwner: (ownerId: number) => be.put(`/billing/owners/${ownerId}/reactivate`),
-  startVnPay: (invoiceId: number) => beData<{ paymentUrl: string; txnRef: string; transactionId: number }>(be.post(`/owner/invoices/${invoiceId}/vnpay`)),
+  startVnPay: (invoiceId: number) => beData<{ paymentUrl: string; txnRef: string; transactionId: number; amount?: number; expireAt?: string }>(be.post(`/owner/invoices/${invoiceId}/vnpay`)),
 
   async report() {
     const r = await beData<BeReport>(be.get('/reports/finance'));

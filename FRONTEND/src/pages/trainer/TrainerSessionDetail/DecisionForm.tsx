@@ -39,7 +39,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
           </button>
           <button type="button" className="ht-choice" aria-pressed={choice === 'adjust'} disabled={!canContinue} onClick={() => pick('adjust')}>
             <b><Icon name="calendar" />Điều chỉnh giáo án & tiếp tục</b>
-            <small>{canContinue ? 'Giảm cường độ / quãng đường của giai đoạn hiện tại rồi cho phép Mã phu tiếp tục.' : lock ?? `Nhịp tim hồi phục ${recovered ? `${recovered.hr} bpm` : 'chưa đo'} — chưa về dưới ${s.thresholds.hr}.`}</small>
+            <small>{canContinue ? 'Giảm cường độ / quãng đường của giáo án rồi cho phép Mã phu tiếp tục.' : lock ?? `Nhịp tim hồi phục ${recovered ? `${recovered.hr} bpm` : 'chưa đo'} — chưa về dưới ${s.thresholds.hr}.`}</small>
           </button>
         </div>
 

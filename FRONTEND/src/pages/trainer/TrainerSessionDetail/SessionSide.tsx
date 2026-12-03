@@ -1,9 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Horse, horseInitials, TrainingPlan, TrainingSession } from '../../../api/trainerApi';
+import { Horse, TrainingPlan, TrainingSession } from '../../../api/trainerApi';
 import { Badge, Callout, Panel } from '../../../components/ui/Ht';
 import { HorseBadges } from '../../../components/trainer/TrainerParts';
 import { USE_BACKEND } from '../../../api/beClient';
+import { HorsePhoto } from '../../../features/horse-photo';
 
 export const DecisionRecord: React.FC<{ decision: NonNullable<TrainingSession['decision']> }> = ({ decision: d }) => (
   <Panel title="Quyết định đã ghi nhận" right={<Badge tone={d.type === 'STOP_VET' ? 'danger' : 'info'}>{d.type === 'STOP_VET' ? 'Dừng & gửi BS' : 'Điều chỉnh & tiếp tục'}</Badge>}>
@@ -23,7 +24,7 @@ export const SessionSide: React.FC<{ session: TrainingSession; horse: Horse; pla
     <Panel as="h3">
       <div className="ht-panel__body" style={{ paddingTop: 20 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
-          <i className="ht-avatar ht-avatar--xl">{horseInitials(horse.name)}</i>
+          <HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />
           <div><Link className="strong" style={{ fontWeight: 600 }} to={`/trainer/horses/${horse.id}`}>{horse.name}</Link><div style={{ fontSize: 13, color: 'var(--muted)' }}>{horse.breed} · {horse.sex} {horse.age} tuổi</div></div>
         </div>
         <HorseBadges horse={horse} />

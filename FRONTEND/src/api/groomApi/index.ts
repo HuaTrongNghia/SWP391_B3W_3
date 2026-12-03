@@ -6,7 +6,7 @@ import { groomSupplyBe } from '../beActions';
 
 export * from './types';
 export { completeWindow, isFutureDay, lateBy } from './tasksApi';
-export { CANCELLABLE } from './reportsApi';
+export { CANCELLABLE, type IncidentRouting } from './reportsApi';
 
 const base = { ...tasksApi, ...sessionsApi, ...reportsApi };
 export const groomApi: typeof base = USE_BACKEND ? { ...base, ...groomSupplyBe } : base;

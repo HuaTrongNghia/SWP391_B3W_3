@@ -9,18 +9,38 @@ const fillPlan = async (page: Page, horseId: string, name: string) => {
   await page.locator('#goal').fill('Chuẩn bị mùa giải');
 };
 
-test('a plan cannot be saved without a track, and the distance field is gone', async ({ page }) => {
+test('a plan needs a track, an end date, a speed and a distance; phase, week and frequency fields are gone', async ({ page }) => {
   await signIn(page, 'HeadTrainer', TRAINER);
   await fillPlan(page, 'h-arrow', 'Giáo án chọn đường');
-  await expect(page.getByText('Quãng đường (m)')).toHaveCount(0);
+  for (const gone of ['Giai đoạn 1', 'Số tuần', 'Buổi/tuần']) await expect(page.getByText(gone)).toHaveCount(0);
+  await page.getByTestId('plan-end-input').fill('2026-10-20');
+  await page.getByTestId('plan-speed-input').fill('25.5');
+  await page.getByTestId('plan-distance-input').fill('1500');
+  await expect(page.getByTestId('plan-summary-end')).toHaveText('20/10/2026');
+  await expect(page.getByTestId('plan-summary-speed')).toHaveText('25.5 km/h');
+  await expect(page.getByTestId('plan-summary-distance')).toHaveText('1500 m');
   await page.getByTestId('plan-save').click();
-  await expect(page.getByTestId('plan-single-phase')).toContainText('Chọn loại đường tập');
+  await expect(page.getByTestId('plan-load')).toContainText('Chọn loại đường tập');
   await expect(page).toHaveURL(/plans\/new/);
   await page.getByTestId('plan-track-select').selectOption('TURF');
+  await page.getByTestId('plan-speed-input').fill('0');
+  await expect(page.getByTestId('plan-load')).toContainText('Tốc độ mục tiêu phải lớn hơn 0');
+  await page.getByTestId('plan-speed-input').fill('25.5');
+  await page.getByTestId('plan-end-input').fill('2026-10-01');
+  await expect(page.getByText('Ngày kết thúc phải từ ngày bắt đầu trở đi')).toBeVisible();
+  await page.getByTestId('plan-end-input').fill('2026-10-20');
   await expect(page.getByTestId('plan-summary-track')).toHaveText('Đường cỏ');
   await page.getByTestId('plan-save').click();
   await expect(page).toHaveURL(/\/trainer\/plans$/);
   await expect(page.getByTestId('toast')).toContainText('Giáo án chọn đường');
+  await page.getByRole('tab', { name: /Chưa bắt đầu/ }).click();
+  const row = page.locator('tr', { hasText: 'Giáo án chọn đường' });
+  await expect(row).toContainText('20/10/2026');
+  await expect(row).toContainText('25.5 km/h · 1500 m');
+  await row.locator('[data-testid^="edit-plan-"]').click();
+  await expect(page.getByTestId('plan-speed-input')).toHaveValue('25.5');
+  await expect(page.getByTestId('plan-distance-input')).toHaveValue('1500');
+  await expect(page.getByTestId('plan-end-input')).toHaveValue('2026-10-20');
 });
 
 for (const [track, label] of [['SYNTHETIC', 'Cỏ nhân tạo'], ['DIRT', 'Đường đất'], ['TURF', 'Đường cỏ']] as const) {

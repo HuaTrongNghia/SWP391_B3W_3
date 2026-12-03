@@ -5,7 +5,7 @@ import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, StatCard, Tabs } from '../../../components/ui/Ht';
-import { LoadState, PhaseBar } from '../../../components/trainer/TrainerParts';
+import { LoadState } from '../../../components/trainer/TrainerParts';
 import { CancelPlanDialog, ResumePlanDialog } from './PlanActionDialogs';
 
 type Filter = 'planned' | 'running' | 'paused' | 'history';
@@ -30,7 +30,7 @@ export const TrainerPlans: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         title="Giáo án huấn luyện"
-        sub="Mỗi giáo án là một giai đoạn: cường độ, loại đường tập, số buổi và ngưỡng nhịp tim."
+        sub="Mỗi giáo án có ngày bắt đầu, ngày kết thúc, cường độ, loại đường tập, tốc độ, quãng đường và ngưỡng nhịp tim."
         actions={<Link className="ht-btn ht-btn--primary" to="/trainer/plans/new"><Icon name="calendar" />Tạo giáo án</Link>}
       />
 
@@ -51,17 +51,17 @@ export const TrainerPlans: React.FC = () => {
         <div>
           <Panel>
             <table className="ht-table">
-              <thead><tr><th>Mã</th><th>Ngựa</th><th>Tên giáo án</th><th>Tiến độ</th><th>Giai đoạn hiện tại</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+              <thead><tr><th>Mã</th><th>Ngựa</th><th>Tên giáo án</th><th>Thời gian</th><th>Thông số tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
               <tbody>
                 {list.map((p) => {
                   const ph = p.phases.find((x) => x.no === p.currentPhase);
                   return (
                     <tr key={p.id}>
                       <td className="id">{p.id}</td>
-                      <td><Link className="strong" to={`/trainer/horses/${p.horseId}`}>{p.horseName}</Link><span className="sub">từ <span className="ht-mono">{p.startDate}</span></span></td>
+                      <td><Link className="strong" to={`/trainer/horses/${p.horseId}`}>{p.horseName}</Link></td>
                       <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
-                      <td style={{ minWidth: 140 }}><PhaseBar phases={p.phases} current={p.currentPhase} /><span className="sub">GĐ {p.currentPhase}/{p.phases.length} · tuần {p.week}</span></td>
-                      <td>{ph ? <>{ph.name}<span className="sub">{phaseLoad(ph)} · {phaseHr(ph)}</span></> : '—'}</td>
+                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>{p.startDate}<span className="sub">{p.endDate ? `→ ${p.endDate}` : 'chưa có ngày kết thúc'}</span></td>
+                      <td>{ph ? <>{phaseLoad(ph)}<span className="sub">{phaseHr(ph)}</span></> : '—'}</td>
                       <td><Badge tone={PLAN_LABEL[p.status][1]}>{PLAN_LABEL[p.status][0]}</Badge>{p.pausedReason && <span className="sub" style={{ maxWidth: 220 }}>{p.pausedReason}</span>}</td>
                       <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                         {p.status === 'PAUSED' && !/ca khám|khóa|bác sĩ|chờ bs|ca c-/i.test(p.pausedReason ?? '') && (

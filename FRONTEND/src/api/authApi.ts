@@ -222,11 +222,20 @@ export const authApi = {
     return fromProfile(profile);
   },
 
-  async updateAvatar(file: File): Promise<AuthUser> {
-    if (!USE_BACKEND) throw new Error('Chỉ đổi ảnh khi chạy với server.');
+  async updateAvatar(file: File, userId: string): Promise<AuthUser> {
+    if (!USE_BACKEND) {
+      const avatarUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+        reader.readAsDataURL(file);
+      });
+      const { data } = await http.patch<UserRecord>(`/users/${userId}`, { avatarUrl });
+      return toAuthUser(data);
+    }
     const form = new FormData();
     form.append('file', file);
-    const profile = await beData<BeProfile>(be.post('/account/avatar', form));
+    const profile = await beData<BeProfile>(be.post('/account/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 }));
     return fromProfile(profile);
   },
 };

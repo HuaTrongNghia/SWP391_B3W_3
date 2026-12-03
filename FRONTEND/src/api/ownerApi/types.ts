@@ -18,6 +18,7 @@ export type PaymentStatus = 'INIT' | 'PROCESSING' | 'PENDING_VERIFY' | 'VERIFIED
 export interface Payment {
   id: string; invoiceId: string; owner: string; horse: string; amount: number; method: 'VNPay';
   status: PaymentStatus; createdAt: string; verifiedAt: string | null; bankRef: string | null; note: string;
+  expireAt?: string; paymentUrl?: string;
   breakdown?: { base: number; penalty: number; reactivationFee: number };
 }
 
@@ -26,7 +27,7 @@ export type RaceResult = NonNullable<Horse['raceResults']>[number];
 export interface NewRegistration {
   name: string; breed: string; sex: '♂' | '♀'; age: number; color: string; height: string; weight: number;
   passport: string; healthCert: string;
-  phone: string;
+  phone: string; breedOther: boolean; photo: File | null;
   files: { ownership: UploadedDoc | null; health: UploadedDoc | null };
 }
 export interface UploadedDoc { name: string; size: number; type: string; file?: File }

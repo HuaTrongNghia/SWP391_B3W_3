@@ -4,7 +4,7 @@ import { useActor } from '../../auth/AuthContext';
 import { useAction } from '../../hooks/useAction';
 import { Callout, Dialog } from '../../components/ui/Ht';
 import { Icon } from '../../components/ui/Icon';
-import { MAX_PRIZE_RANKS, MIN_DAYS_BEFORE_RACE, MIN_DEADLINE_GAP_DAYS, MIN_PRIZE_RANKS, shiftDay, validateTournament, withPrizeRanks } from './logic';
+import { MAX_PRIZE_RANKS, MIN_DAYS_BEFORE_RACE, MIN_DEADLINE_GAP_DAYS, MIN_PRIZE_RANKS, MIN_PRIZE_VND, MIN_SLOTS, shiftDay, validateTournament, withPrizeRanks } from './logic';
 import { todayIso, tournamentApi } from './tournamentApi';
 import type { Prize, RaceTournament, TournamentDraft } from './types';
 
@@ -67,7 +67,7 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
   const num = (key: 'distanceM' | 'slots', label: string) => (
     <div className="ht-field">
       <label className="ht-label" htmlFor={`tf-${key}`}>{label}<span className="ht-req">*</span></label>
-      <input id={`tf-${key}`} data-testid={`tournament-${key}`} type="number" min={0} className="ht-input" value={Number.isFinite(d[key]) ? d[key] : ''} onChange={(e) => set({ [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) })} onDoubleClick={selectAll} aria-invalid={bad(key)} />
+      <input id={`tf-${key}`} data-testid={`tournament-${key}`} type="number" min={key === 'slots' ? MIN_SLOTS : 0} className="ht-input" value={Number.isFinite(d[key]) ? d[key] : ''} onChange={(e) => set({ [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) })} onDoubleClick={selectAll} aria-invalid={bad(key)} />
       {err(key)}
     </div>
   );
@@ -138,7 +138,7 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
         </div>
         <div className="ht-field">
           <span className="ht-label">Giải thưởng (VND)<span className="ht-req">*</span></span>
-          <span className="ht-hint" style={{ display: 'block', marginBottom: 8 }}>Mặc định hạng 1–{MIN_PRIZE_RANKS}; thêm được tới hạng {MAX_PRIZE_RANKS} nếu giải có.</span>
+          <span className="ht-hint" style={{ display: 'block', marginBottom: 8 }}>Mặc định hạng 1–{MIN_PRIZE_RANKS}; thêm được tới hạng {MAX_PRIZE_RANKS} nếu giải có. Mỗi hạng tối thiểu {MIN_PRIZE_VND.toLocaleString('vi-VN')} VND.</span>
           {d.prizes.map((p, i) => {
             const removable = i === d.prizes.length - 1 && d.prizes.length > MIN_PRIZE_RANKS;
             return (

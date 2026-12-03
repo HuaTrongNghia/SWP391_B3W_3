@@ -104,23 +104,19 @@ export const shipmentsApi = {
     return data;
   },
 
-  async receive(s: ShipmentOrder, input: { itemId: string; received: number; lot: string; expiry: string }[], actor: Actor) {
+  async receive(s: ShipmentOrder, input: { itemId: string; received: number }[], actor: Actor) {
     if (!OPEN_SHIPMENT.includes(s.status)) throw new Error('Lô hàng đã đóng.');
     let items = await get<StockItem[]>('/inventory');
     const lines = s.lines.map((l) => {
       const r = input.find((x) => x.itemId === l.itemId);
       const qty = r?.received ?? 0;
       if (!Number.isInteger(qty) || qty < 0) throw new Error(`${l.name}: số lượng nhận phải là số nguyên ≥ 0.`);
-      const it = items.find((i) => i.id === l.itemId) as StockItem;
-      if (qty > 0 && tracksLots(it)) {
-        if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(r?.expiry ?? "")) throw new Error(`${l.name}: hạn dùng theo dạng mm/yyyy.`);
-      }
-      return { ...l, received: qty, lot: r?.lot.trim() || null, expiry: r?.expiry.trim() || null };
+      return { ...l, received: qty, lot: null, expiry: null };
     });
     if (lines.every((l) => !l.received)) throw new Error('Chưa nhập số lượng thực nhận.');
     for (const l of lines.filter((x) => x.received)) {
       const it = items.find((i) => i.id === l.itemId) as StockItem;
-      await moveStock(it, 'RECEIVE', l.received as number, { ref: s.id, lot: l.lot ?? undefined, expiry: l.expiry ?? undefined, note: `Nhận từ ${s.supplier}${l.received !== l.qty ? ` (đặt ${l.qty}, nhận ${l.received})` : ''}` }, actor);
+      await moveStock(it, 'RECEIVE', l.received as number, { ref: s.id, note: `Nhận từ ${s.supplier}${l.received !== l.qty ? ` (đặt ${l.qty}, nhận ${l.received})` : ''}` }, actor);
     }
     const partial = lines.some((l) => (l.received ?? 0) < l.qty);
     const isLate = late(now().slice(0, 5) + '/2026', s.requiredBy);

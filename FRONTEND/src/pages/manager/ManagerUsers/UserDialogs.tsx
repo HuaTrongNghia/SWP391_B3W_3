@@ -78,7 +78,7 @@ export const ChangeEmailDialog: React.FC<{ user: ManagedUser; onClose: () => voi
   const save = async () => {
     let message = '';
     if (await run(async () => { message = await managerApi.changeStaffEmail(user, email, actor); })) {
-      toast(message || `Đã đổi email của ${user.fullName}.`);
+      toast(message || `Đã đổi email của ${user.fullName}. Chờ nhân viên xác nhận.`);
       onDone(email.trim());
     }
   };

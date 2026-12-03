@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { guideOf, Horse, PLAN_LABEL, planTrack, PROPOSAL_LABEL, phaseHr, phaseLoad, RaceProposal, trackLabel, Tournament, TrainingPlan, TrainingSession, Vaccination } from '../../../api/trainerApi';
+import { guideOf, Horse, PLAN_LABEL, planTrack, PROPOSAL_LABEL, phaseDistance, phaseHr, phaseLoad, phaseSpeed, RaceProposal, trackLabel, Tournament, TrainingPlan, TrainingSession, Vaccination } from '../../../api/trainerApi';
 import type { FeedRequest } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, Timeline } from '../../../components/ui/Ht';
-import { HorseBadges, PhaseBar, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
+import { HorseBadges, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
 import { InjuryMap } from '../../../components/vet/InjuryMap';
 import { SessionTable } from './SessionTable';
 import { USE_BACKEND } from '../../../api/beClient';
@@ -25,17 +25,17 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
               <div style={{ display: 'grid', gap: 12 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                   <span><b>{plan.name}</b> · <span className="ht-mono">{plan.id}</span> · {plan.type} · {plan.goal}</span>
-                  <span style={{ fontSize: 13, color: 'var(--muted)' }}>GĐ {plan.currentPhase}/{plan.phases.length} · tuần {plan.week}/{phase.weeks}</span>
+                  <span style={{ fontSize: 13, color: 'var(--muted)' }}><span className="ht-mono">{plan.startDate}</span>{plan.endDate && <> → <span className="ht-mono">{plan.endDate}</span></>}</span>
                 </div>
-                <PhaseBar phases={plan.phases} current={plan.currentPhase} />
                 <dl className="ht-kv">
-                  <dt>Giai đoạn</dt><dd>{phase.name}</dd>
+                  <dt>Tốc độ mục tiêu</dt><dd>{phaseSpeed(phase)}</dd>
+                  <dt>Quãng đường</dt><dd>{phaseDistance(phase)}</dd>
                   <dt>Cường độ</dt><dd>{phaseLoad(phase)}</dd>
                   <dt>Ngưỡng nhịp tim</dt><dd className="ht-mono">{phaseHr(phase)}</dd>
                 </dl>
                 {plan.pausedReason && <Callout tone="demo" icon="warn">{plan.pausedReason}</Callout>}
               </div>
-            ) : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có giáo án. {block ?? 'Bấm “Tạo giáo án” để lập một giai đoạn.'}</p>}
+            ) : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có giáo án. {block ?? 'Bấm “Tạo giáo án” để bắt đầu.'}</p>}
           </div>
         </Panel>
         {plan && <StaffGuidePanel type={plan.type} track={trackLabel(planTrack(plan))} guide={plan.staffGuide ?? guideOf(plan.type)} testId="horse-plan-guide" />}
@@ -115,14 +115,14 @@ export const TrainingTab: React.FC<{ history: TrainingSession[]; plans: Training
     <div style={{ height: 24 }} />
     <Panel title="Các giáo án">
       <table className="ht-table">
-        <thead><tr><th>Mã</th><th>Loại · mục tiêu</th><th>Tiến độ</th><th>Bắt đầu</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th>Mã</th><th>Loại · mục tiêu</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead>
         <tbody>
           {plans.map((p) => (
             <tr key={p.id}>
               <td className="id">{p.id}</td>
               <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
-              <td style={{ minWidth: 140 }}><PhaseBar phases={p.phases} current={p.currentPhase} /><span className="sub">GĐ {p.currentPhase}/{p.phases.length}</span></td>
               <td className="mono">{p.startDate}</td>
+              <td className="mono">{p.endDate ?? '—'}</td>
               <td><Badge tone={PLAN_LABEL[p.status][1]}>{PLAN_LABEL[p.status][0]}</Badge></td>
             </tr>
           ))}

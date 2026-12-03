@@ -29,6 +29,14 @@ export const NotificationBell: React.FC = () => {
     return () => window.clearInterval(t);
   }, [refreshCount]);
 
+  useEffect(() => {
+    if (!USE_BACKEND || !open) return;
+    const t = window.setInterval(() => {
+      notificationApi.list(0, 20).then((page) => setItems(page.content ?? []), () => {});
+    }, POLL_MS);
+    return () => window.clearInterval(t);
+  }, [open]);
+
   const openPanel = async () => {
     const next = !open;
     setOpen(next);
