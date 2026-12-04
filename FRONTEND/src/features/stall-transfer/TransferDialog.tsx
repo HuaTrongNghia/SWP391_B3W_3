@@ -29,7 +29,7 @@ export const TransferDialog: React.FC<{ current: StallRow; stalls: StallRow[]; g
 
   return (
     <Dialog open onClose={onClose} icon="stable" tone="brand" width={560} busy={busy} busyLabel="Đang chuyển…" testId="stall-transfer-dialog"
-      title={`Chuyển chuồng · ${current.horse}`} sub={`Đang ở ${current.id} (${current.zone}). Chuồng cũ sẽ chuyển sang “Cần dọn”, việc chưa xong được giao cho Mã phu tiếp nhận.`}
+      title={`Chuyển chuồng · ${current.horse}`} sub={`Đang ở ${current.id} (${current.zone}). Chuồng cũ chuyển sang “Cần dọn” và Mã phu khu cũ được giao việc dọn. Việc chăm sóc chưa xong được giao cho Mã phu tiếp nhận.`}
       confirmLabel="Chuyển chuồng" onConfirm={confirm}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>

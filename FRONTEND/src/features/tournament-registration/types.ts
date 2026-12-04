@@ -4,7 +4,7 @@ export interface Prize { rank: number; amount: number }
 
 export interface RaceTournament {
   id: string; beId?: number; name: string; organizer: string; location: string;
-  raceDate: string; registrationDeadline: string; distanceM: number; entryFee: number; slots: number;
+  raceDate: string; registrationDeadline: string; distanceM: number; entryFee: number; minSlots: number; slots: number;
   minAgeYears: number | null; maxAgeYears: number | null; minWeightKg: number | null; maxWeightKg: number | null;
   allowedBreeds: string[]; prizes: Prize[]; status: TournamentStatus; note?: string;
   canFinish?: boolean; canRecordResults?: boolean; raceEnded?: boolean; isFinished?: boolean;
@@ -14,7 +14,9 @@ export type TournamentDraft = Omit<RaceTournament, 'id' | 'beId' | 'status'>;
 
 export type EntryStatus =
   | 'WAITLISTED' | 'WAITING_TRAINER' | 'WAITING_VET_EXAM' | 'WAITING_PAYMENT' | 'REGISTERED' | 'RESULT_RECORDED'
-  | 'TRAINER_REJECTED' | 'TRAINER_EXPIRED' | 'VET_FAILED' | 'VET_EXPIRED' | 'PAYMENT_EXPIRED' | 'CANCELLED' | 'INELIGIBLE' | 'NO_SLOT';
+  | 'OWNER_REVIEW' | 'OWNER_EXPIRED' | 'TRAINER_REJECTED' | 'TRAINER_EXPIRED' | 'VET_FAILED' | 'VET_EXPIRED' | 'PAYMENT_EXPIRED' | 'CANCELLED' | 'INELIGIBLE' | 'NO_SLOT';
+
+export type OwnerAction = 'KEEP' | 'CHANGE' | 'CANCEL';
 
 export type RejectCode = 'NOT_FIT' | 'INJURY_RISK' | 'POOR_FORM' | 'TRAINING_PLAN' | 'DISTANCE_MISMATCH' | 'OTHER';
 
@@ -34,6 +36,8 @@ export interface RaceEntry {
   invoiceId: string | null;
   complaint: Complaint | null;
   canComplain?: boolean;
+  ownerDecisionActions?: OwnerAction[];
+  replacesEntryId?: string | null;
   result: null | { rank: number; finishTime: string; prize: number };
   history: EntryHistory[];
 }

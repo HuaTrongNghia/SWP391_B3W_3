@@ -1,12 +1,14 @@
 import { HORSE_BREEDS } from '../../api/ownerApi/labels';
-import type { EntryHistory, EntryStatus, Prize, RaceEntry, RaceTournament, TournamentDraft } from './types';
+import type { EntryHistory, EntryStatus, OwnerAction, Prize, RaceEntry, RaceTournament, TournamentDraft } from './types';
+import { nameProblem, normalizeName } from '../name-rules';
 
-export const HOLD_DAYS: Partial<Record<EntryStatus, number>> = { WAITING_TRAINER: 2, WAITING_VET_EXAM: 3, WAITING_PAYMENT: 2 };
-export const EXPIRED_STATUS: Partial<Record<EntryStatus, EntryStatus>> = { WAITING_TRAINER: 'TRAINER_EXPIRED', WAITING_VET_EXAM: 'VET_EXPIRED', WAITING_PAYMENT: 'PAYMENT_EXPIRED' };
-export const HOLDING: EntryStatus[] = ['WAITING_TRAINER', 'WAITING_VET_EXAM', 'WAITING_PAYMENT', 'REGISTERED', 'RESULT_RECORDED'];
+export const HOLD_DAYS: Partial<Record<EntryStatus, number>> = { WAITING_TRAINER: 2, OWNER_REVIEW: 2, WAITING_VET_EXAM: 3, WAITING_PAYMENT: 2 };
+export const EXPIRED_STATUS: Partial<Record<EntryStatus, EntryStatus>> = { WAITING_TRAINER: 'TRAINER_EXPIRED', OWNER_REVIEW: 'OWNER_EXPIRED', WAITING_VET_EXAM: 'VET_EXPIRED', WAITING_PAYMENT: 'PAYMENT_EXPIRED' };
+export const HOLDING: EntryStatus[] = ['WAITING_TRAINER', 'OWNER_REVIEW', 'WAITING_VET_EXAM', 'WAITING_PAYMENT', 'REGISTERED', 'RESULT_RECORDED'];
 export const ACTIVE: EntryStatus[] = ['WAITLISTED', ...HOLDING];
 export const TRAINER_CONFIRMED: EntryStatus[] = ['WAITING_VET_EXAM', 'WAITING_PAYMENT', 'REGISTERED'];
 export const CANCELLABLE: EntryStatus[] = ['WAITLISTED', 'WAITING_TRAINER', 'WAITING_VET_EXAM', 'WAITING_PAYMENT'];
+export const OWNER_ACTIONS: OwnerAction[] = ['KEEP', 'CHANGE', 'CANCEL'];
 export const PRE_RACE_REST_DAYS = 7;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -128,31 +130,48 @@ export const shiftDay = (isoDay: string, days: number) => toIsoDay(addDays(parse
 
 const missing = (v: number | null) => v == null || Number.isNaN(v);
 
-export const MIN_PRIZE_RANKS = 3;
+export const MIN_PRIZE_RANKS = 1;
+export const DEFAULT_PRIZE_RANKS = 3;
 export const MAX_PRIZE_RANKS = 5;
 export const withPrizeRanks = (prizes: Prize[]): Prize[] => {
   const sorted = [...prizes].sort((a, b) => a.rank - b.rank).slice(0, MAX_PRIZE_RANKS);
-  const count = Math.max(MIN_PRIZE_RANKS, sorted.length);
-  return Array.from({ length: count }, (_, i) => ({ rank: i + 1, amount: sorted.find((p) => p.rank === i + 1)?.amount ?? Number.NaN }));
+  if (!sorted.length) return Array.from({ length: DEFAULT_PRIZE_RANKS }, (_, i) => ({ rank: i + 1, amount: Number.NaN }));
+  return sorted.map((p) => ({ rank: p.rank, amount: p.amount }));
 };
-export const MIN_PRIZE_VND = 5000000;
+export const PRIZE_FEE_MULTIPLIER = 5;
 export const MIN_SLOTS = 3;
-export const MAX_SLOTS = 50;
+export const MAX_SLOTS = 500;
+export const DEFAULT_MIN_SLOTS = 3;
+export const MAX_FEE_VND = 9999999999;
+export const MAX_PRIZE_VND = 9000000000000000;
+export const minPrizeFor = (entryFee: number) => (Number.isFinite(entryFee) && entryFee > 0 ? entryFee * PRIZE_FEE_MULTIPLIER : 0);
+export const prizeProblem = (prizes: Prize[], entryFee: number, slots: number): string | null => {
+  if (prizes.length < MIN_PRIZE_RANKS || prizes.length > MAX_PRIZE_RANKS) return `Giải thưởng có từ ${MIN_PRIZE_RANKS} đến ${MAX_PRIZE_RANKS} hạng`;
+  if (prizes.some((p) => !(p.amount > 0))) return 'Nhập tiền thưởng (VND) lớn hơn 0 cho mỗi hạng';
+  if (prizes.some((p) => p.amount > MAX_PRIZE_VND)) return 'Tiền thưởng quá lớn';
+  if (new Set(prizes.map((p) => p.rank)).size !== prizes.length) return 'Hai khoản thưởng không được trùng hạng';
+  if (Number.isInteger(slots) && prizes.length > slots) return `Số hạng thưởng không vượt số suất tối đa (${slots})`;
+  const floor = minPrizeFor(entryFee);
+  if (floor && prizes.some((p) => p.amount < floor)) return `Mỗi khoản thưởng ít nhất gấp ${PRIZE_FEE_MULTIPLIER} lần lệ phí (${floor.toLocaleString('vi-VN')} VND)`;
+  const sorted = [...prizes].sort((a, b) => a.rank - b.rank);
+  if (sorted.some((p, i) => i > 0 && p.amount >= sorted[i - 1].amount)) return 'Hạng sau phải có tiền thưởng thấp hơn hạng trước';
+  return null;
+};
 export const MIN_WEIGHT_KG = 50;
 export const MAX_WEIGHT_KG = 1500;
 
-const hasLetter = (v: string) => /\p{L}/u.test(v);
 
 export const validateTournament = (d: TournamentDraft, todayIso: string, original?: Pick<TournamentDraft, 'raceDate' | 'registrationDeadline'>) => {
   const errors: Partial<Record<keyof TournamentDraft, string>> = {};
   const earliestRace = shiftDay(todayIso, MIN_DAYS_BEFORE_RACE);
   const datesUnchanged = !!original && original.raceDate === d.raceDate && original.registrationDeadline === d.registrationDeadline;
-  if (d.name.trim().length < 5) errors.name = 'Tên giải ít nhất 5 ký tự';
-  else if (!hasLetter(d.name)) errors.name = 'Tên giải không được chỉ gồm số';
-  if (d.organizer.trim().length < 2) errors.organizer = 'Nhập ban tổ chức';
-  else if (!hasLetter(d.organizer)) errors.organizer = 'Ban tổ chức không được chỉ gồm số';
-  if (d.location.trim().length < 2) errors.location = 'Nhập địa điểm';
-  else if (!hasLetter(d.location)) errors.location = 'Địa điểm không được chỉ gồm số';
+  const nameError = nameProblem(d.name, 'Tên giải', 150);
+  if (nameError) errors.name = nameError;
+  else if (normalizeName(d.name).length < 5) errors.name = 'Tên giải ít nhất 5 ký tự';
+  const organizerError = nameProblem(d.organizer, 'Ban tổ chức', 150);
+  if (organizerError) errors.organizer = organizerError;
+  const locationError = nameProblem(d.location, 'Địa điểm', 100);
+  if (locationError) errors.location = locationError;
   if (!d.raceDate) errors.raceDate = 'Chọn ngày thi đấu';
   else if (!datesUnchanged && d.raceDate < earliestRace) errors.raceDate = `Ngày thi đấu phải sau hôm nay ít nhất ${MIN_DAYS_BEFORE_RACE} ngày (từ ${fmtDate(earliestRace)})`;
   if (!d.registrationDeadline) errors.registrationDeadline = 'Chọn hạn đăng ký';
@@ -160,7 +179,10 @@ export const validateTournament = (d: TournamentDraft, todayIso: string, origina
   else if (!datesUnchanged && d.raceDate && d.registrationDeadline > shiftDay(d.raceDate, -MIN_DEADLINE_GAP_DAYS)) errors.registrationDeadline = `Hạn đăng ký phải trước ngày thi đấu ít nhất ${MIN_DEADLINE_GAP_DAYS} ngày (chậm nhất ${fmtDate(shiftDay(d.raceDate, -MIN_DEADLINE_GAP_DAYS))})`;
   if (!(d.distanceM >= 200 && d.distanceM <= 5000)) errors.distanceM = 'Cự ly 200–5000 m';
   if (missing(d.entryFee) || d.entryFee < 0) errors.entryFee = 'Nhập lệ phí (VND), không âm';
-  if (!(Number.isInteger(d.slots) && d.slots >= MIN_SLOTS && d.slots <= MAX_SLOTS)) errors.slots = `Số suất từ ${MIN_SLOTS} đến ${MAX_SLOTS}`;
+  else if (d.entryFee > MAX_FEE_VND) errors.entryFee = 'Lệ phí tối đa 10 chữ số';
+  if (!(Number.isInteger(d.minSlots) && d.minSlots >= MIN_SLOTS && d.minSlots <= MAX_SLOTS)) errors.minSlots = `Số suất tối thiểu từ ${MIN_SLOTS} đến ${MAX_SLOTS}`;
+  if (!(Number.isInteger(d.slots) && d.slots >= MIN_SLOTS && d.slots <= MAX_SLOTS)) errors.slots = `Số suất tối đa từ ${MIN_SLOTS} đến ${MAX_SLOTS}`;
+  else if (Number.isInteger(d.minSlots) && d.slots < d.minSlots) errors.slots = 'Số suất tối đa phải lớn hơn hoặc bằng số suất tối thiểu';
   if (missing(d.minAgeYears)) errors.minAgeYears = 'Nhập tuổi tối thiểu';
   else if (!(Number.isInteger(d.minAgeYears) && (d.minAgeYears as number) >= 1 && (d.minAgeYears as number) <= 40)) errors.minAgeYears = 'Tuổi 1–40';
   if (missing(d.maxAgeYears)) errors.maxAgeYears = 'Nhập tuổi tối đa';
@@ -172,10 +194,8 @@ export const validateTournament = (d: TournamentDraft, todayIso: string, origina
   else if (!((d.maxWeightKg as number) >= MIN_WEIGHT_KG && (d.maxWeightKg as number) <= MAX_WEIGHT_KG)) errors.maxWeightKg = `Cân nặng ${MIN_WEIGHT_KG}–${MAX_WEIGHT_KG} kg`;
   else if (!missing(d.minWeightKg) && (d.minWeightKg as number) > (d.maxWeightKg as number)) errors.maxWeightKg = 'Cân nặng tối đa phải ≥ tối thiểu';
   if (d.allowedBreeds.length === 0) errors.allowedBreeds = 'Chọn ít nhất một giống được nhận';
-  if (d.prizes.length < MIN_PRIZE_RANKS || d.prizes.length > MAX_PRIZE_RANKS) errors.prizes = `Giải thưởng gồm hạng 1–${MIN_PRIZE_RANKS}, tối đa đến hạng ${MAX_PRIZE_RANKS}`;
-  else if (d.prizes.some((p, i) => p.rank !== i + 1)) errors.prizes = 'Thứ hạng giải thưởng phải liên tiếp từ hạng 1';
-  else if (d.prizes.some((p) => !(p.amount > 0))) errors.prizes = 'Nhập tiền thưởng (VND) cho mỗi hạng';
-  else if (d.prizes.some((p) => p.amount < MIN_PRIZE_VND)) errors.prizes = `Mỗi hạng thưởng tối thiểu ${MIN_PRIZE_VND.toLocaleString('vi-VN')} VND`;
+  const prizeError = prizeProblem(d.prizes, d.entryFee, d.slots);
+  if (prizeError) errors.prizes = prizeError;
   return errors;
 };
 

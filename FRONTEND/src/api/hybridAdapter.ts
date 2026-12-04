@@ -30,7 +30,7 @@ const ddmmyyyy = (iso?: string | null) => {
 const hhmm = (iso?: string | null) => (iso && iso.length > 15 ? iso.slice(11, 16) : '—');
 const stamp = (iso?: string | null) => (iso ? `${ddmmyyyy(iso)} ${hhmm(iso)}` : '—');
 const CARE_SLA_MINUTES = 45;
-interface SessionReading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean }
+interface SessionReading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null }
 const sessionNotes = (row: Row | undefined) => {
   const readings = (row?.readings as SessionReading[] | undefined) ?? [];
   if (!readings.length) return 'Hoàn thành phiên';
@@ -48,12 +48,15 @@ const readingsFromNotes = (notes: string | null | undefined, time: string): Sess
   const speed = notes?.match(/Tốc độ max ([\d.]+) km\/h/);
   return [{ t: time, hr: Number(hr[1]), speed: speed ? Number(speed[1]) : 0 }];
 };
-interface BeReading { time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null; segmentNo?: number | null; segmentStartM?: number | string | null; segmentEndM?: number | string | null; thresholdExceeded?: boolean | null }
+interface BeReading { time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null; segmentNo?: number | null; segmentStartM?: number | string | null; segmentEndM?: number | string | null; thresholdExceeded?: boolean | null; alertReasons?: string[] | null; minHeartRate?: number | null; maxHeartRate?: number | null }
 interface BeSegment { segmentNo: number; fromM: number | string; toM: number | string; recorded: boolean }
-interface BeMonitor { totalDistanceM?: number | string | null; targetSpeedKmh?: number | string | null; segments?: BeSegment[] | null; monitoringStatus?: string | null; notes?: string | null; sessionDate: string; maxHeartRate?: number | null; maxSpeedKmh?: number | string | null; startedAt?: string | null; pausedAt?: string | null; pausedReason?: string | null; readings?: BeReading[] | null; recovery?: BeReading[] | null; vetCaseCode?: string | null; status?: string }
+interface BeMonitor { totalDistanceM?: number | string | null; targetSpeedKmh?: number | string | null; segments?: BeSegment[] | null; monitoringStatus?: string | null; notes?: string | null; sessionDate: string; minHeartRate?: number | null; maxHeartRate?: number | null; maxSpeedKmh?: number | string | null; startedAt?: string | null; pausedAt?: string | null; pausedReason?: string | null; readings?: BeReading[] | null; recovery?: BeReading[] | null; vetCaseCode?: string | null; status?: string }
 const toReadings = (rows?: BeReading[] | null): SessionReading[] => (rows ?? []).map((r) => ({ t: r.time || hhmm(r.recordedAt), hr: r.heartRate, speed: Number(r.speedKmh ?? 0),
   ...(r.segmentNo != null ? { segmentNo: r.segmentNo, segmentStartM: Number(r.segmentStartM ?? 0), segmentEndM: Number(r.segmentEndM ?? 0) } : {}),
   ...(r.thresholdExceeded != null ? { exceeded: r.thresholdExceeded } : {}),
+  ...(r.alertReasons != null ? { alertReasons: r.alertReasons } : {}),
+  ...(r.minHeartRate != null ? { hrMin: r.minHeartRate } : {}),
+  ...(r.maxHeartRate != null ? { hrMax: r.maxHeartRate } : {}),
 }));
 const INTENSITY_VI: Record<string, string> = { LOW: 'Nhẹ', MEDIUM: 'Vừa', HIGH: 'Cao', 'Nhẹ': 'Nhẹ', 'Vừa': 'Vừa', 'Cao': 'Cao' };
 const decisionFrom = (s: BeMonitor) => {
@@ -68,14 +71,15 @@ const decisionFrom = (s: BeMonitor) => {
     const distanceM = Number(part.match(/cự ly (\d+) m/)?.[1]) || undefined;
     const targetSpeedKmh = Number(part.match(/tốc độ mục tiêu ([\d.]+) km/)?.[1]) || undefined;
     const hrLimit = Number(part.match(/-> (\d+) bpm/)?.[1]) || undefined;
+    const hrMin = Number(part.match(/ngưỡng dưới (\d+)/)?.[1]) || undefined;
     const by = part.match(/^HLV (.+?) cho tập tiếp/)?.[1] ?? 'HLV';
     const note = part.includes(': ') ? part.slice(part.indexOf(': ') + 2) : '';
-    return { type: 'ADJUST_CONTINUE', by, at: '', note, adjustment: { intensity: INTENSITY_VI[intensity ?? ''], distanceM, targetSpeedKmh, hrLimit } };
+    return { type: 'ADJUST_CONTINUE', by, at: '', note, adjustment: { intensity: INTENSITY_VI[intensity ?? ''], distanceM, targetSpeedKmh, hrMin, hrLimit } };
   }
   return null;
 };
 const monitor = (s: BeMonitor) => ({
-  thresholds: { hr: s.maxHeartRate ?? 180, speed: Number(s.maxSpeedKmh ?? 60) },
+  thresholds: { hr: s.maxHeartRate ?? 180, hrMin: s.minHeartRate ?? null, speed: Number(s.maxSpeedKmh ?? 60) },
   readings: s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
   recovery: toReadings(s.recovery),
   totalDistanceM: s.totalDistanceM == null ? null : Number(s.totalDistanceM), targetSpeedKmh: s.targetSpeedKmh == null ? null : Number(s.targetSpeedKmh),
@@ -136,12 +140,12 @@ const injuriesOf = async (horseId: string) => {
   }));
 };
 interface BeStall { stallId: number; stallCode: string; barnZone: string; cleanStatus: string; currentHorseId: number | null; horseName: string | null }
-interface BePhase { phaseNo: number; intensity: string; trackType?: string | null; targetSpeedKmh?: number | string | null; distanceM?: number | null; maxHeartRate?: number | null; current?: boolean | null }
+interface BePhase { phaseNo: number; intensity: string; trackType?: string | null; targetSpeedKmh?: number | string | null; distanceM?: number | null; minHeartRate?: number | null; maxHeartRate?: number | null; current?: boolean | null }
 interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate: string; status: string; progress: number; type?: string | null; goal?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null;
   trackType?: string | null; canAdjust?: boolean | null; canCancel?: boolean | null; canForceCancel?: boolean | null }
 const INTENSITY: Record<string, string> = { LOW: 'Nhẹ', LIGHT: 'Nhẹ', MEDIUM: 'Vừa', MODERATE: 'Vừa', HIGH: 'Cao', 'NHẸ': 'Nhẹ', 'VỪA': 'Vừa', CAO: 'Cao' };
 const toPhases = (phases: BePhase[] | null | undefined) => phases?.length
-  ? phases.map((ph) => ({ no: ph.phaseNo, intensity: INTENSITY[(ph.intensity ?? '').toUpperCase()] ?? ph.intensity, trackType: ph.trackType ?? null, targetSpeedKmh: Number(ph.targetSpeedKmh) || undefined, distanceM: Number(ph.distanceM) || undefined, hrLimit: ph.maxHeartRate ?? SERVER_DEFAULT_MAX_HR }))
+  ? phases.map((ph) => ({ no: ph.phaseNo, intensity: INTENSITY[(ph.intensity ?? '').toUpperCase()] ?? ph.intensity, trackType: ph.trackType ?? null, targetSpeedKmh: Number(ph.targetSpeedKmh) || undefined, distanceM: Number(ph.distanceM) || undefined, ...(ph.minHeartRate != null ? { hrMin: ph.minHeartRate } : {}), hrLimit: ph.maxHeartRate ?? SERVER_DEFAULT_MAX_HR }))
   : [unknownPhase()];
 const currentPhaseOf = (phases: BePhase[] | null | undefined) => phases?.find((ph) => ph.current)?.phaseNo ?? 1;
 const phaseTrack = (phases?: BePhase[] | null) => (phases?.find((ph) => ph.current) ?? phases?.[0])?.trackType ?? null;

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { DEMO_NOW } from '../../../api/http';
 import { USE_BACKEND } from '../../../api/beClient';
 import { groomApi } from '../../../api/groomApi';
-import { adjustmentText, guideOf, HR_MIN, HR_TOLERANCE, hrAlert, planTrack, SESSION_LABEL, trackLabel, type Reading } from '../../../api/trainerApi';
+import { adjustmentText, guideOf, HR_TOLERANCE, hrAlert, hrRangeText, minHrOf, planTrack, readingIssue, SESSION_LABEL, trackLabel, type Reading } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { useFetch } from '../../../hooks/useFetch';
@@ -29,12 +29,9 @@ export const GroomSessionRun: React.FC = () => {
   const segmented = isSegmented(s);
   const segment = nextSegment(s);
   const complete = !segmented || allSegmentsRecorded(s);
-  const issue = (r: Reading) => {
-    const heart = hrAlert(r.hr, s.thresholds.hr);
-    if (heart === 'Dưới ngưỡng') return heart;
-    return (r.exceeded ?? (!!heart || r.speed > s.thresholds.speed)) ? 'Vượt ngưỡng' : '';
-  };
-  const low = !!last && hrAlert(last.hr, s.thresholds.hr) === 'Dưới ngưỡng';
+  const minHr = minHrOf(s.thresholds);
+  const issue = (r: Reading) => readingIssue(r, s.thresholds);
+  const low = !!last && (last.alertReasons ? last.alertReasons.includes('HEART_RATE_LOW') : hrAlert(last.hr, s.thresholds.hr, minHr) === 'Dưới ngưỡng');
   const planType = s.planType ?? plan.type;
   const track = trackLabel(s.trackType ?? planTrack(plan)) || s.track;
 
@@ -58,7 +55,7 @@ export const GroomSessionRun: React.FC = () => {
       )}
       {running && low && (
         <Callout tone="danger" icon="warn" testId="session-low-hr" title="Nhịp tim thấp bất thường" style={{ marginBottom: 16 }}>
-          Lần đo {last.t}: {last.hr} bpm, thấp hơn ngưỡng {HR_MIN} bpm. Cho ngựa dừng lại và bấm “Báo sự cố cho ngựa này”.
+          Lần đo {last.t}: {last.hr} bpm, thấp hơn ngưỡng dưới {minHr} bpm. Cho ngựa dừng lại và bấm “Báo sự cố cho ngựa này”.
         </Callout>
       )}
       {s.status === 'STOPPED' && (
@@ -76,15 +73,15 @@ export const GroomSessionRun: React.FC = () => {
       <div className="ht-cols">
         <div>
           <SegmentTrack session={s} />
-          <Panel title="Diễn biến nhịp tim" sub={`Ngưỡng an toàn: ${HR_MIN}–${s.thresholds.hr} bpm · ${s.thresholds.speed} km/h`}
+          <Panel title="Diễn biến nhịp tim" sub={`Ngưỡng an toàn: ${hrRangeText(s.thresholds)} · ${s.thresholds.speed} km/h`}
             right={last ? <span className="ht-mono" style={{ fontSize: 13 }}>Lần cuối {last.t}: <b>{last.hr}</b> bpm · {last.speed} km/h</span> : undefined}>
             <div className="ht-panel__body">
-              {s.readings.length ? <HrChart readings={s.readings} recovery={s.recovery} limit={s.thresholds.hr} /> : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có lần đo nào.</p>}
+              {s.readings.length ? <HrChart readings={s.readings} recovery={s.recovery} limit={s.thresholds.hr} floor={minHr} /> : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có lần đo nào.</p>}
             </div>
           </Panel>
 
           {running && (!segmented || segment) && (
-            <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${HR_MIN - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
+            <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
               <div className="ht-panel__body">
                 {segmented && segment
                   ? <SegmentReadingForm key={segment.segmentNo} segment={segment} busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), `Đã ghi đoạn ${v.segmentNo}.`)} />
@@ -112,7 +109,7 @@ export const GroomSessionRun: React.FC = () => {
                     </tr>
                   ))}
                   {(s.recovery ?? []).map((r, i) => (
-                    <tr key={`h${i}`}><td className="ht-mono">{r.t}</td><td className="ht-mono">{r.hr} bpm</td><td>—</td><td><Badge tone={r.exceeded ? 'danger' : 'info'} plain>{r.exceeded ? 'Đo hồi phục: còn vượt ngưỡng' : 'Đo hồi phục'}</Badge></td></tr>
+                    <tr key={`h${i}`}><td className="ht-mono">{r.t}</td><td className="ht-mono">{r.hr} bpm</td><td>—</td><td><Badge tone={issue(r) ? 'danger' : 'info'} plain>{issue(r) ? `Đo hồi phục: ${issue(r)}` : 'Đo hồi phục'}</Badge></td></tr>
                   ))}
                   {!s.readings.length && <tr><td colSpan={4} className="ht-empty">Chưa có số liệu.</td></tr>}
                 </tbody>

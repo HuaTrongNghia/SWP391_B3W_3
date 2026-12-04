@@ -1,5 +1,5 @@
 import React from 'react';
-import { CareTask, completeWindow, lateBy } from '../../../api/groomApi';
+import { CareTask, completeWindow, lateBy, taskTarget } from '../../../api/groomApi';
 import type { VetHorse } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout } from '../../../components/ui/Ht';
@@ -23,10 +23,10 @@ export const TaskCard: React.FC<{ task: CareTask; horse?: VetHorse; onDone: (t: 
     <article className="ht-task" data-state={state} data-testid={`task-${t.id}`}>
       {locked
         ? <span className="ht-task__check" aria-hidden="true" style={{ opacity: 0.35, cursor: 'not-allowed' }} />
-        : <button type="button" className="ht-task__check" role="checkbox" aria-checked={t.status === 'DONE'} aria-label={`Hoàn thành ${t.title} ${t.horse ?? ''}`} data-testid={`task-done-${t.id}`}
+        : <button type="button" className="ht-task__check" role="checkbox" aria-checked={t.status === 'DONE'} aria-label={`Hoàn thành ${t.title} ${taskTarget(t)}`} data-testid={`task-done-${t.id}`}
           onClick={() => t.status !== 'DONE' && onDone(t)}>{t.status === 'DONE' && <Icon name="check" size={14} />}</button>}
       <div>
-        <h3 className="ht-task__title">{t.title} <span>— {t.horse ?? ''}{t.stall ? ` · ${t.stall}` : ''}</span></h3>
+        <h3 className="ht-task__title">{t.title} <span data-testid={`task-target-${t.id}`}>— {taskTarget(t)}</span></h3>
         <div className="ht-task__meta">
           <span><Icon name="calendar" size={13} /> <span className="ht-mono">{t.time}</span></span>
           {upcoming

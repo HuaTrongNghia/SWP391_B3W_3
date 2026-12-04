@@ -963,3 +963,24 @@ BE cần chạy `app_notifications.sql` và `training_distance_segments.sql` tr�
 
 - Nhãn Vượt ngưỡng / Hồi phục lấy từ `monitoringStatus`. FE không tự chia đoạn khi nối BE.
 - Đã thử nội dung gửi đi với máy chủ giả; chưa thử với BE thật.
+
+## 50. Quy tắc giải đấu, nhịp tim, phân công và dọn chuồng (BE `6353e32`, 04/12/2026)
+
+BE cần chạy lần lượt `tournament_rules.sql`, `training_heart_rate_ranges.sql`, `race_owner_review.sql`, `trainer_assignment_immediate.sql`, `automatic_stall_cleaning.sql` trước. FE và BE phải lên cùng lúc.
+
+| Chức năng | API |
+|---|---|
+| Giải đấu có số suất tối thiểu | `POST /tournaments`, `PUT /tournaments/{id}` thêm `minSlots` (3..500, ≤ `slots`) |
+| Ngưỡng nhịp tim dưới | `minHeartRate` trong `phases[]` của giáo án và trong `PUT /training-sessions/{id}/resume`; số đo trả `minHeartRate`, `maxHeartRate`, `alertReasons` |
+| Phân công HLV | `PUT/DELETE /horses/{id}/assign-trainer` có hiệu lực ngay; danh sách chờ xác nhận chỉ còn khu của Mã phu |
+| Chủ ngựa quyết định | `PUT /race-proposals/{id}/owner-decision` `{ action: KEEP \| CHANGE \| CANCEL, horseId? }`; CHANGE trả đề xuất mới |
+| Dọn chuồng tự động | Chuyển chuồng tạo việc `CLEAN` cho Mã phu khu cũ; hoàn thành qua `PUT /care-tasks/{id}/complete` |
+
+- Tên giải, ban tổ chức, địa điểm, nhà cung cấp kiểm tra cùng luật với BE (`src/features/name-rules`). Lỗi 400 của BE vẫn hiện nguyên văn.
+- Bảng thưởng: mỗi khoản ≥ 5 lần lệ phí, hạng sau thấp hơn hạng trước, số hạng ≤ số suất tối đa. Công bố giải cũng kiểm tra lại.
+- Cảnh báo thấp khi nhịp tim < ngưỡng dưới − 5; cao khi > ngưỡng trên. Lý do cảnh báo lấy từ `alertReasons`. Bản ghi cũ không có thì FE tự tính.
+- HLV từ chối đề xuất thi đấu thì đề xuất sang `OWNER_REVIEW`, vẫn giữ suất; quá hạn là `OWNER_EXPIRED`.
+- Giao việc không còn loại “Dọn chuồng”. FE không còn tự đổi chuồng sang Sạch từ việc cũ, chỉ đọc `cleanStatus` của BE.
+- Nhà cung cấp đã không có email từ trước, không cần sửa thêm.
+- Đã chạy kịch bản dữ liệu mẫu; chưa thử với BE thật.
+

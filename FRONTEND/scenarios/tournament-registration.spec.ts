@@ -17,7 +17,7 @@ test('owner sees eligibility reasons, proposes one horse and holds a slot', asyn
   await expect(page.getByTestId('entry-cancel-btn')).toBeVisible();
 });
 
-test('trainer rejection needs a reason and frees the slot for the waitlist head', async ({ page }) => {
+test('trainer rejection needs a reason and keeps the slot while the owner decides', async ({ page }) => {
   await signIn(page, 'HeadTrainer', 'Trần Đức Hùng');
   await page.getByTestId('nav-trainer-race-confirmations').click();
   await page.getByTestId('trainer-reject-DK-0001').click();
@@ -32,9 +32,9 @@ test('trainer rejection needs a reason and frees the slot for the waitlist head'
   await page.getByTestId('logout-btn').click();
   await signIn(page, 'ClubManager');
   await page.goto('/manager/tournaments/GD-0001');
-  await expect(page.getByTestId('held-table')).toContainText('Blaze');
-  await expect(page.getByTestId('entry-row-DK-0005')).toContainText('Chờ HLV xác nhận');
-  await expect(page.getByTestId('waitlist-table')).not.toContainText('Blaze');
+  await expect(page.getByTestId('entry-row-DK-0001')).toContainText('Chờ chủ ngựa quyết định');
+  await expect(page.getByTestId('held-table')).toContainText('Flash');
+  await expect(page.getByTestId('waitlist-table')).toContainText('Blaze');
 });
 
 test('vet pass issues the entry fee invoice for the owner', async ({ page }) => {
@@ -90,19 +90,23 @@ test('manager imports an external tournament with complete data, VND fee and dat
   await expect(dialog).toContainText('Nhập cân nặng tối đa');
   await expect(dialog).toContainText('Chọn ít nhất một giống');
 
-  await page.getByTestId('tournament-name').fill('12345');
+  await page.getByTestId('tournament-name').fill('Giải 00whdf');
   await page.getByTestId('tournament-organizer').fill('999');
   await page.getByTestId('tournament-location').fill('2026');
   await page.getByTestId('tournament-slots').fill('2');
   await page.getByTestId('tournament-prize-amount-0').fill('1000000');
   await page.getByTestId('tournament-prize-amount-1').fill('1000000');
   await page.getByTestId('tournament-prize-amount-2').fill('1000000');
-  await expect(dialog).toContainText('Tên giải không được chỉ gồm số');
-  await expect(dialog).toContainText('Ban tổ chức không được chỉ gồm số');
-  await expect(dialog).toContainText('Địa điểm không được chỉ gồm số');
-  await expect(dialog).toContainText('Số suất từ 3 đến 50');
-  await expect(dialog).toContainText('Mỗi hạng thưởng tối thiểu 5.000.000 VND');
+  await expect(dialog).toContainText('Tên giải không có từ bắt đầu bằng số dính liền chữ');
+  await expect(dialog).toContainText('Ban tổ chức phải có chữ, không chỉ gồm số');
+  await expect(dialog).toContainText('Địa điểm phải có chữ, không chỉ gồm số');
+  await expect(dialog).toContainText('Số suất tối đa từ 3 đến 500');
+  await expect(dialog).toContainText('Số hạng thưởng không vượt số suất tối đa (2)');
+  await page.getByTestId('tournament-minSlots').fill('4');
   await page.getByTestId('tournament-slots').fill('3');
+  await expect(dialog).toContainText('Số suất tối đa phải lớn hơn hoặc bằng số suất tối thiểu');
+  await page.getByTestId('tournament-slots').fill('10');
+  await expect(dialog).toContainText('Hạng sau phải có tiền thưởng thấp hơn hạng trước');
   await page.getByTestId('tournament-name').fill('Giải thử nghiệm mùa đông');
   await page.getByTestId('tournament-organizer').fill('CLB Đua ngựa HCM');
   await page.getByTestId('tournament-location').fill('Trường đua Đại Nam');
@@ -114,10 +118,10 @@ test('manager imports an external tournament with complete data, VND fee and dat
   await page.getByTestId('tournament-registrationDeadline').fill('2026-12-10');
 
   const fee = page.getByTestId('tournament-entryFee');
-  await fee.fill('5.000.000');
-  await expect(fee).toHaveValue('5.000.000');
+  await fee.fill('2.000.000');
+  await expect(fee).toHaveValue('2.000.000');
   await fee.dblclick();
-  expect(await fee.evaluate((el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!)).toBe('5.000.000'.length);
+  expect(await fee.evaluate((el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!)).toBe('2.000.000'.length);
 
   await page.getByTestId('tournament-minAgeYears').fill('3');
   await page.getByTestId('tournament-maxAgeYears').fill('8');
@@ -128,12 +132,14 @@ test('manager imports an external tournament with complete data, VND fee and dat
   await expect(page.getByTestId('tournament-prize-amount-0')).toHaveValue('50.000.000');
   await expect(page.getByTestId('tournament-prize-rank-2')).toHaveText('Hạng 3');
   await page.getByTestId('tournament-prize-amount-1').fill('30000000');
-  await page.getByTestId('tournament-prize-amount-2').fill('10000000');
+  await page.getByTestId('tournament-prize-amount-2').fill('9000000');
+  await expect(dialog).toContainText('Mỗi khoản thưởng ít nhất gấp 5 lần lệ phí (10.000.000 VND)');
+  await page.getByTestId('tournament-prize-amount-2').fill('15000000');
   await page.getByTestId('tournament-prize-add').click();
   await page.getByTestId('tournament-prize-add').click();
   await expect(page.getByTestId('tournament-prize-add')).toHaveCount(0);
   await page.getByTestId('tournament-prize-remove-4').click();
-  await page.getByTestId('tournament-prize-amount-3').fill('5000000');
+  await page.getByTestId('tournament-prize-amount-3').fill('12000000');
   await expect(page.getByTestId('tournament-prize-remove-2')).toHaveCount(0);
   await dialog.getByTestId('dialog-confirm').click();
   await expect(dialog).toHaveCount(0);

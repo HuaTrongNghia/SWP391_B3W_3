@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CareTask, groomApi } from '../../../api/groomApi';
+import { CareTask, groomApi, taskTarget } from '../../../api/groomApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog } from '../../../components/ui/Ht';
@@ -15,7 +15,7 @@ export const CompleteTaskDialog: React.FC<{ task: CareTask; onClose: () => void;
   };
   return (
     <Dialog open onClose={onClose} icon="check" tone="brand" busy={busy} busyLabel="Đang lưu…" width={520}
-      title={`Hoàn thành · ${t.title}`} sub={`${t.horse ?? ''}${t.stall ? ` · ${t.stall}` : ''} · bắt đầu ${t.time} · SLA ${t.sla}`}
+      title={`Hoàn thành · ${t.title}`} sub={`${taskTarget(t)} · bắt đầu ${t.time} · SLA ${t.sla}`}
       confirmLabel="Xác nhận hoàn thành" onConfirm={save}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       {late && <Callout tone="demo" icon="alarm" style={{ marginBottom: 14 }}>Việc này đã quá SLA 45 phút — ghi lý do; hệ thống báo Quản lý CLB (BR_05).</Callout>}

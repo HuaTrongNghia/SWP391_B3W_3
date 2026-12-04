@@ -24,3 +24,24 @@ test('the manager moves a horse to a clean empty stall and the old stall needs c
   await page.getByRole('button', { name: /B-06/ }).click();
   await expect(page.getByTestId('care-history')).toBeVisible();
 });
+
+test('moving a horse gives the old zone groom a cleaning job for the empty stall', async ({ page }) => {
+  await signIn(page, 'ClubManager');
+  await page.getByTestId('nav-manager-stable').click();
+  await page.getByTestId('stall-A-01').click();
+  await page.getByTestId('stall-transfer-btn').click();
+  await expect(page.getByTestId('stall-transfer-dialog')).toContainText('Mã phu khu cũ được giao việc dọn');
+  await page.getByTestId('stall-transfer-target').selectOption('B-06');
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('stall-A-01')).toContainText('Cần dọn');
+
+  await page.getByTestId('user-menu-btn').click();
+  await page.getByTestId('logout-btn').click();
+  await signIn(page, 'Groom', 'Phạm Văn Toàn');
+  await expect(page.getByTestId('task-target-TK-0325')).toHaveText('— Chuồng A-01');
+  await page.getByTestId('task-done-TK-0325').click();
+  await page.getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('task-done-TK-0325')).toHaveAttribute('aria-checked', 'true');
+  await page.goto('/groom/stable');
+  await expect(page.getByRole('button', { name: /A-01/ })).toContainText('Sạch');
+});

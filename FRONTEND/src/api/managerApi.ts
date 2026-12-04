@@ -67,7 +67,7 @@ export interface StaffInput {
 export const BE_STAFF_ROLE: Partial<Record<StaffRole, string>> = { HeadTrainer: 'Trainer', Veterinarian: 'Veterinarian', Groom: 'Groom', WarehouseManager: 'Warehouse Manager' };
 export interface AssignedStall { id: string; zone: string; horseId: string | null; horse: string | null; status: string; groom: string }
 export const MAX_TRAINER_HORSES = 5;
-export interface AssignedHorse { id: string; name: string; owner: string; stall: string; health: string; trainerId?: string; trainerName?: string | null; pendingNote?: string; pendingTrainerId?: string; pendingRelease?: boolean; openPlanName?: string | null; canChangeTrainer?: boolean }
+export interface AssignedHorse { id: string; name: string; owner: string; stall: string; health: string; trainerId?: string; trainerName?: string | null;  openPlanName?: string | null; canChangeTrainer?: boolean }
 export interface RoleCheck { level: 'pass' | 'warn' | 'fail'; text: string }
 
 export type AuditArea = 'reg' | 'med' | 'train' | 'fin' | 'acct';
@@ -435,16 +435,11 @@ export const managerApi = {
       .map((u) => ({ id: u.id, name: u.fullname, role: u.role, zones: u.role === 'HeadTrainer' ? zonesOfTrainer(u.id) : u.zones ?? [] }));
     if (USE_BACKEND) {
       const pending = await assignmentApi.pending();
-      const horsesPending = horses.map((h) => {
-        const req = pending.find((r) => r.horseId === Number(h.id) && (r.requestType === 'TRAINER_HORSE' || r.requestType === 'TRAINER_RELEASE'));
-        if (!req) return h;
-        return { ...h, pendingNote: `Chờ xác nhận: ${assignmentText(req)}`, pendingTrainerId: req.requestType === 'TRAINER_HORSE' ? String(req.targetUserId) : undefined, pendingRelease: req.requestType === 'TRAINER_RELEASE' };
-      });
       const groomsPending = staffZones.map((s) => {
         const req = pending.find((r) => r.requestType === 'GROOM_ZONE' && String(r.targetUserId) === s.id);
         return req ? { ...s, pendingNote: `Chờ xác nhận: ${assignmentText(req)}` } : s;
       });
-      return { grooms: groomsPending, stalls, horses: horsesPending };
+      return { grooms: groomsPending, stalls, horses };
     }
     const allAssignments = [
       ...grooms.map((g) => ({ ...g, role: g.role ?? 'Groom' as const })),
@@ -484,8 +479,8 @@ export const managerApi = {
     if (user.role !== 'HeadTrainer') throw new Error('Chỉ có thể phân công cho HLV trưởng.');
     const assignments = await managerApi.getGroomAssignments();
     const selected = new Set(horseIds);
-    const dropped = assignments.horses.filter((h) => h.trainerId === user.id && !selected.has(h.id) && !h.pendingRelease);
-    const added = assignments.horses.filter((h) => selected.has(h.id) && h.trainerId !== user.id && h.pendingTrainerId !== user.id);
+    const dropped = assignments.horses.filter((h) => h.trainerId === user.id && !selected.has(h.id));
+    const added = assignments.horses.filter((h) => selected.has(h.id) && h.trainerId !== user.id);
     const limit = user.horseLimit ?? MAX_TRAINER_HORSES;
     if (added.length && horseIds.length > limit) throw new Error(`Mỗi HLV chỉ phụ trách tối đa ${limit} ngựa.`);
     if (USE_BACKEND) {
@@ -506,7 +501,7 @@ export const managerApi = {
       } catch (e) {
         const reason = (e as Error).message;
         const unsent = queue.slice(sent.length).map((x) => x.name);
-        throw new Error(sent.length ? `Đã gửi yêu cầu cho: ${sent.join(', ')}. Chưa gửi: ${unsent.join(', ')}. Lý do: ${reason}` : reason);
+        throw new Error(sent.length ? `Đã cập nhật phân công: ${sent.join(', ')}. Chưa cập nhật: ${unsent.join(', ')}. Lý do: ${reason}` : reason);
       } finally {
         invalidate('horses', 'auditLogs');
       }

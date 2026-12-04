@@ -21,7 +21,7 @@ const bePlanBody = (horseId: string, name: string, input: PlanInput) => ({
   horseId: Number(horseId), planName: name, startDate: iso(dmyToDate(input.startDate)), endDate: iso(dmyToDate(input.endDate)),
   goal: input.goal.trim().slice(0, 500) || undefined, type: input.type.slice(0, 50),
   phases: input.phases.map((ph) => ({
-    intensity: BE_INTENSITY[ph.intensity], trackType: ph.trackType, targetSpeedKmh: ph.targetSpeedKmh, distanceM: ph.distanceM, maxHeartRate: ph.hrLimit,
+    intensity: BE_INTENSITY[ph.intensity], trackType: ph.trackType, targetSpeedKmh: ph.targetSpeedKmh, distanceM: ph.distanceM, minHeartRate: ph.hrMin, maxHeartRate: ph.hrLimit,
   })),
 });
 

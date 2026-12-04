@@ -1,5 +1,5 @@
 import React from 'react';
-import { TrainingSession } from '../../../api/trainerApi';
+import { minHrOf, TrainingSession } from '../../../api/trainerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Panel } from '../../../components/ui/Ht';
 import { HrChart } from '../../../components/trainer/TrainerParts';
@@ -30,10 +30,10 @@ export const MetricsPanel: React.FC<{ session: TrainingSession }> = ({ session: 
               <span className="ht-chart-legend">
                 <span><i style={{ borderColor: 'var(--danger)' }} />Trong phiên</span>
                 {s.recovery?.length ? <span><i style={{ borderColor: 'var(--primary-light)', borderTopStyle: 'dashed' }} />Hồi phục</span> : null}
-                <span><i style={{ borderColor: 'var(--warning)', borderTopStyle: 'dashed' }} />Ngưỡng</span>
+                <span><i style={{ borderColor: 'var(--warning)', borderTopStyle: 'dashed' }} />Ngưỡng dưới / trên</span>
               </span>
             </div>
-            <HrChart readings={s.readings} recovery={s.recovery} limit={s.thresholds.hr} />
+            <HrChart readings={s.readings} recovery={s.recovery} limit={s.thresholds.hr} floor={minHrOf(s.thresholds)} />
           </div>
         ) : <p style={{ margin: 0, color: 'var(--muted)' }}>Phiên chưa có số liệu đo.</p>}
       </div>

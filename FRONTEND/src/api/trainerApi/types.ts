@@ -15,7 +15,7 @@ export interface Horse {
 export type Intensity = 'Nhẹ' | 'Vừa' | 'Cao';
 export type TrackType = 'SYNTHETIC' | 'DIRT' | 'TURF';
 export interface StaffGuide { summary: string; steps: string[] }
-export interface PlanPhase { no: number; name?: string; intensity: Intensity; trackType?: TrackType | null; targetSpeedKmh?: number; distanceM?: number; hrLimit: number; estimated?: boolean }
+export interface PlanPhase { no: number; name?: string; intensity: Intensity; trackType?: TrackType | null; targetSpeedKmh?: number; distanceM?: number; hrMin?: number; hrLimit: number; estimated?: boolean }
 export type PlanStatus = 'PLANNED' | 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'REPLACED' | 'CANCELLED';
 export interface TrainingPlan {
   id: string; horseId: string; horseName: string;
@@ -29,13 +29,13 @@ export interface TrainingPlan {
 export type SessionStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'PAUSED_PENDING_TRAINER' | 'RESUMED' | 'STOPPED' | 'COMPLETED';
 export type MonitoringStatus = 'NO_READINGS' | 'NORMAL' | 'EXCEEDED' | 'RECOVERED';
 export interface Segment { segmentNo: number; fromM: number; toM: number; recorded: boolean }
-export interface Adjustment { intensity?: Intensity; distanceM?: number; targetSpeedKmh?: number; hrLimit?: number }
-export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean }
+export interface Adjustment { intensity?: Intensity; distanceM?: number; targetSpeedKmh?: number; hrMin?: number; hrLimit?: number }
+export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null }
 export interface TrainingSession {
   id: string; horseId: string; horseName: string; planId: string; phaseNo: number; label: string;
   date: string; time: string; groom: string; track: string; status: SessionStatus; confirmed?: boolean; cancelled?: boolean;
   planType?: string | null; trackType?: TrackType | null; staffGuide?: StaffGuide | null; canForceClose?: boolean;
-  thresholds: { hr: number; speed: number };
+  thresholds: { hr: number; hrMin?: number | null; speed: number };
   readings: Reading[]; recovery?: Reading[];
   pausedAt?: string; pausedReason?: string;
   totalDistanceM?: number | null; targetSpeedKmh?: number | null; segments?: Segment[]; monitoringStatus?: MonitoringStatus | null;
@@ -56,6 +56,7 @@ export type ProposalStatus =
   | 'PROPOSED' | 'WAITING_VET_EXAM' | 'VET_FAILED' | 'WAITING_OWNER' | 'OWNER_DECLINED'
   | 'READY_TO_SUBMIT' | 'SUBMITTED' | 'REJECTED_BY_ORGANIZER' | 'RESULT_RECORDED'
   | 'WAITLISTED' | 'WAITING_TRAINER' | 'WAITING_PAYMENT' | 'REGISTERED' | 'TRAINER_REJECTED' | 'TRAINER_EXPIRED'
+  | 'OWNER_REVIEW' | 'OWNER_EXPIRED'
   | 'VET_EXPIRED' | 'PAYMENT_EXPIRED' | 'CANCELLED' | 'INELIGIBLE' | 'NO_SLOT';
 export interface RaceProposal {
   id: string; beId?: number; horseId: string; horseName: string; owner: string; tournamentId: string; status: ProposalStatus; examDeadline?: string | null;

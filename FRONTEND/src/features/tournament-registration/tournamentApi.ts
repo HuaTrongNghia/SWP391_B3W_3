@@ -3,9 +3,10 @@ import { USE_BACKEND, be, beData } from '../../api/beClient';
 import { addAudit, type Actor } from '../../api/managerApi';
 import {
   ACTIVE, CANCELLABLE, HOLDING, TRAINER_CONFIRMED, eligibilityReasons, endOfDay, fmtDate, formScore, holdingCount, prizeFor, registrationOpen,
-  stageDeadline, sweepTournament, toIsoDay, toIsoMinute, validateTournament, waitlist, type HorseFacts,
+  DEFAULT_MIN_SLOTS, OWNER_ACTIONS, prizeProblem, stageDeadline, sweepTournament, toIsoDay, toIsoMinute, validateTournament, waitlist, type HorseFacts,
 } from './logic';
-import type { Dossier, EntryHistory, EntryStatus, OwnerTournament, RaceEntry, RaceTournament, RejectCode, TournamentDraft } from './types';
+import type { Dossier, EntryHistory, EntryStatus, OwnerAction, OwnerTournament, RaceEntry, RaceTournament, RejectCode, TournamentDraft } from './types';
+import { normalizeName } from '../name-rules';
 
 interface HorseRow {
   id: string; name: string; breed: string; sex?: string; age: number; owner: string; trainerId?: string; weightKg?: number | null;
@@ -45,6 +46,7 @@ const mapBeTournament = (t: Record<string, unknown>): RaceTournament => ({
   id: String(t.tournamentId ?? t.id), beId: Number(t.tournamentId ?? t.id), name: String(t.name ?? ''), organizer: String(t.organizer ?? '—'),
   location: String(t.location ?? '—'), raceDate: String(t.raceDate ?? '').slice(0, 10), registrationDeadline: String(t.registrationDeadline ?? '').slice(0, 10),
   distanceM: Number(t.distanceM ?? 0), entryFee: Number(t.entryFee ?? 0), slots: Number(t.slots ?? 0),
+  minSlots: Math.min(Number(t.minSlots ?? DEFAULT_MIN_SLOTS), Number(t.slots ?? DEFAULT_MIN_SLOTS)),
   minAgeYears: (t.minAgeYears as number | null) ?? null, maxAgeYears: (t.maxAgeYears as number | null) ?? null,
   minWeightKg: (t.minWeightKg as number | null) ?? null, maxWeightKg: (t.maxWeightKg as number | null) ?? null,
   allowedBreeds: (t.allowedBreeds as string[] | null) ?? [],
@@ -86,6 +88,8 @@ const mapBeEntry = (p: Record<string, unknown>): RaceEntry => ({
   invoiceId: p.invoiceId == null ? null : String(p.invoiceCode ?? `INV-${p.invoiceId}`),
   complaint: p.complaintStatus ? { reason: String(p.complaintNote ?? ''), at: minute(p.complaintAt), status: COMPLAINT_STATUS[String(p.complaintStatus)] ?? 'OPEN', decidedAt: minute(p.complaintDecidedAt) || undefined, decisionNote: (p.complaintDecisionNote as string | null) ?? undefined } : null,
   canComplain: (p.canComplain as boolean | null) ?? undefined,
+  ownerDecisionActions: (p.ownerDecisionActions as OwnerAction[] | null) ?? [],
+  replacesEntryId: p.replacesEntryId == null ? null : String(p.replacesEntryId),
   result: p.rank == null ? null : { rank: Number(p.rank), finishTime: raceTime(p.finishTimeSeconds), prize: Number(p.prizeAmount ?? 0) },
   history: beHistory(p),
 });
@@ -128,7 +132,7 @@ const syncMock = async () => {
     rows = rows.map((e) => byId.get(e.id) ?? e);
   }
   await Promise.all(rows.filter((e, i) => changed.has(e.id) || e.queuePosition !== entries[i]?.queuePosition).map((e) => http.put(`${E}/${e.id}`, e)));
-  return { tournaments: tournaments.map(withMockFlags), entries: rows };
+  return { tournaments: tournaments.map(withMockFlags), entries: rows.map((e) => ({ ...e, ownerDecisionActions: e.status === 'OWNER_REVIEW' ? OWNER_ACTIONS : [] })) };
 };
 
 const withMockFlags = (t: RaceTournament): RaceTournament => {
@@ -142,7 +146,7 @@ const withMockFlags = (t: RaceTournament): RaceTournament => {
   };
 };
 
-const FINISH_OPEN: EntryStatus[] = ['WAITLISTED', 'WAITING_TRAINER', 'WAITING_VET_EXAM', 'WAITING_PAYMENT'];
+const FINISH_OPEN: EntryStatus[] = ['WAITLISTED', 'WAITING_TRAINER', 'OWNER_REVIEW', 'WAITING_VET_EXAM', 'WAITING_PAYMENT'];
 const FINISH_REASON = 'Quản lý CLB đã kết thúc giải khi đề xuất chưa hoàn tất đăng ký';
 const RESULTS_REASON = 'Quản lý CLB đã nhập kết quả giải khi đề xuất chưa hoàn tất đăng ký';
 
@@ -203,7 +207,7 @@ export const tournamentApi = {
     const errors = validateTournament(draft, todayIso(), existing);
     const first = Object.values(errors)[0];
     if (first) throw new Error(first);
-    const body = { ...draft, name: draft.name.trim(), organizer: draft.organizer.trim(), location: draft.location.trim(), note: draft.note?.trim() || undefined };
+    const body = { ...draft, name: normalizeName(draft.name), organizer: normalizeName(draft.organizer), location: normalizeName(draft.location), note: draft.note?.trim() || undefined };
     if (USE_BACKEND) {
       const { note, ...rest } = body;
       const payload = { ...rest, entryConditions: note };
@@ -225,6 +229,8 @@ export const tournamentApi = {
   async publish(t: RaceTournament, actor: Actor) {
     if (t.status !== 'DRAFT') throw new Error('Chỉ công bố giải đang ở bản nháp.');
     if (t.registrationDeadline < todayIso()) throw new Error('Hạn đăng ký đã qua, sửa lại trước khi công bố.');
+    const prizeError = prizeProblem(t.prizes, t.entryFee, t.slots);
+    if (prizeError) throw new Error(`Giải chưa đạt quy định thưởng: ${prizeError}. Sửa giải trước khi công bố.`);
     if (USE_BACKEND) { await be.put(`/tournaments/${ref(t)}/publish`); return; }
     await http.patch(`${T}/${t.id}`, { status: 'PUBLISHED' });
     await addAudit(actor, { action: 'PUBLISH_TOURNAMENT', label: 'Công bố giải đấu', object: `${t.id} · ${t.name}`, area: 'train', from: 'DRAFT', to: 'PUBLISHED' });
@@ -373,6 +379,47 @@ export const tournamentApi = {
     await resweep(e.tournamentId);
   },
 
+  async ownerDecide(e: RaceEntry, action: OwnerAction, actor: Actor, horseId?: string): Promise<RaceEntry | null> {
+    if (e.status !== 'OWNER_REVIEW') throw new Error('Đề xuất này không còn chờ bạn quyết định.');
+    if (action === 'CHANGE' && !horseId) throw new Error('Chọn ngựa thay thế.');
+    if (USE_BACKEND) {
+      const body = action === 'CHANGE' ? { action, horseId: Number(horseId) || horseId } : { action };
+      const raw = await beData<Record<string, unknown> | null>(be.put(`/race-proposals/${ref(e)}/owner-decision`, body));
+      return raw ? mapBeEntry(raw) : null;
+    }
+    if (e.owner !== actor.name) throw new Error('Chỉ chủ ngựa của đề xuất được quyết định.');
+    const now = clockNow();
+    if (e.stageDeadline && e.stageDeadline < toIsoMinute(now)) throw new Error('Đã quá hạn quyết định.');
+    const t = await get<RaceTournament>(`${T}/${e.tournamentId}`);
+    if (action === 'KEEP') {
+      await save(e, { status: 'WAITING_VET_EXAM', stageDeadline: stageDeadline('WAITING_VET_EXAM', now, t.registrationDeadline), history: entry(e, actor.name, 'giữ ngựa này dù HLV từ chối · chuyển bác sĩ khám', 'warning') });
+      await addAudit(actor, { action: 'OWNER_KEEP_RACE', label: 'Chủ ngựa giữ đề xuất', object: `${e.id} · ${e.horseName}`, area: 'train', from: 'OWNER_REVIEW', to: 'WAITING_VET_EXAM' });
+      return null;
+    }
+    if (action === 'CANCEL') {
+      await save(e, { status: 'CANCELLED', stageDeadline: null, queuePosition: null, history: entry(e, actor.name, 'chủ ngựa hủy đề xuất · trả suất', 'warning') });
+      await resweep(e.tournamentId);
+      return null;
+    }
+    const [{ entries, tournaments }, horses] = await Promise.all([syncMock(), facts()]);
+    const h = horses.find((x) => x.row.id === horseId);
+    if (!h || h.row.owner !== actor.name) throw new Error('Chỉ đổi sang ngựa của bạn.');
+    if (h.row.id === e.horseId) throw new Error('Chọn ngựa khác với ngựa hiện tại.');
+    const reasons = eligibilityReasons(h.facts, t, busyDatesFor(h.row.id, entries, tournaments, t.id));
+    if (reasons.length) throw new Error(`${h.row.name} không đủ điều kiện: ${reasons.join('; ')}.`);
+    const id = nextId(entries.map((x) => x.id), 'DK-');
+    await save(e, { status: 'CANCELLED', stageDeadline: null, queuePosition: null, history: entry(e, actor.name, `đổi sang ngựa ${h.row.name} · đề xuất mới ${id}`, 'info') });
+    const row: RaceEntry = {
+      id, tournamentId: t.id, horseId: h.row.id, horseName: h.row.name, owner: actor.name, trainerId: h.row.trainerId, status: 'WAITING_TRAINER', createdAt: toIsoMinute(now),
+      stageDeadline: stageDeadline('WAITING_TRAINER', now, t.registrationDeadline), queuePosition: null, replacesEntryId: e.id,
+      trainerDecision: null, vetResult: null, invoiceId: null, complaint: null, result: null,
+      history: [{ at: toIsoMinute(now), who: actor.name, text: `thay cho đề xuất ${e.id} (${e.horseName}) · nhận lại suất, chờ HLV xác nhận` }],
+    };
+    await http.post(E, row);
+    await addAudit(actor, { action: 'OWNER_CHANGE_RACE_HORSE', label: 'Chủ ngựa đổi ngựa thi đấu', object: `${e.id} → ${id}`, area: 'train', from: e.horseName, to: h.row.name });
+    return row;
+  },
+
   async complain(e: RaceEntry, reason: string, actor: Actor) {
     if (e.status !== 'TRAINER_REJECTED') throw new Error('Chỉ khiếu nại khi HLV từ chối.');
     if (e.complaint) throw new Error('Đề xuất này đã có khiếu nại.');
@@ -424,10 +471,9 @@ export const tournamentApi = {
     if (approve) {
       await save(e, { status: 'WAITING_VET_EXAM', trainerDecision, stageDeadline: stageDeadline('WAITING_VET_EXAM', now, t.registrationDeadline), history: entry(e, `HLV ${actor.name}`, 'xác nhận ngựa sẵn sàng · chuyển bác sĩ khám', 'success') });
     } else {
-      await save(e, { status: 'TRAINER_REJECTED', trainerDecision, stageDeadline: null, history: entry(e, `HLV ${actor.name}`, `từ chối: ${note.trim()}`, 'danger') });
-      await resweep(e.tournamentId);
+      await save(e, { status: 'OWNER_REVIEW', trainerDecision, stageDeadline: stageDeadline('OWNER_REVIEW', now, t.registrationDeadline), history: entry(e, `HLV ${actor.name}`, `từ chối: ${note.trim()} · giữ suất, chờ chủ ngựa quyết định`, 'danger') });
     }
-    await addAudit(actor, { action: approve ? 'TRAINER_APPROVE_RACE' : 'TRAINER_REJECT_RACE', label: 'HLV xác nhận đề xuất thi đấu', object: `${e.id} · ${e.horseName}`, area: 'train', from: 'WAITING_TRAINER', to: approve ? 'WAITING_VET_EXAM' : 'TRAINER_REJECTED', reason: note.trim() || undefined });
+    await addAudit(actor, { action: approve ? 'TRAINER_APPROVE_RACE' : 'TRAINER_REJECT_RACE', label: 'HLV xác nhận đề xuất thi đấu', object: `${e.id} · ${e.horseName}`, area: 'train', from: 'WAITING_TRAINER', to: approve ? 'WAITING_VET_EXAM' : 'OWNER_REVIEW', reason: note.trim() || undefined });
   },
 
   async raceDatesOf(horseId: string) {

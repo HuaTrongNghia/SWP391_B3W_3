@@ -4,18 +4,18 @@ import { useActor } from '../../auth/AuthContext';
 import { useAction } from '../../hooks/useAction';
 import { Callout, Dialog } from '../../components/ui/Ht';
 import { Icon } from '../../components/ui/Icon';
-import { MAX_PRIZE_RANKS, MIN_DAYS_BEFORE_RACE, MIN_DEADLINE_GAP_DAYS, MIN_PRIZE_RANKS, MIN_PRIZE_VND, MIN_SLOTS, shiftDay, validateTournament, withPrizeRanks } from './logic';
+import { DEFAULT_MIN_SLOTS, MAX_PRIZE_RANKS, MIN_DAYS_BEFORE_RACE, MIN_DEADLINE_GAP_DAYS, MIN_PRIZE_RANKS, MIN_SLOTS, PRIZE_FEE_MULTIPLIER, minPrizeFor, shiftDay, validateTournament, withPrizeRanks } from './logic';
 import { todayIso, tournamentApi } from './tournamentApi';
 import type { Prize, RaceTournament, TournamentDraft } from './types';
 
 const EMPTY: TournamentDraft = {
-  name: '', organizer: '', location: '', raceDate: '', registrationDeadline: '', distanceM: 1200, entryFee: Number.NaN, slots: 8,
+  name: '', organizer: '', location: '', raceDate: '', registrationDeadline: '', distanceM: 1200, entryFee: Number.NaN, minSlots: DEFAULT_MIN_SLOTS, slots: 8,
   minAgeYears: null, maxAgeYears: null, minWeightKg: null, maxWeightKg: null, allowedBreeds: [], prizes: withPrizeRanks([]), note: '',
 };
 
 const fromTournament = (t: RaceTournament): TournamentDraft => ({
   name: t.name, organizer: t.organizer, location: t.location, raceDate: t.raceDate, registrationDeadline: t.registrationDeadline,
-  distanceM: t.distanceM, entryFee: t.entryFee, slots: t.slots, minAgeYears: t.minAgeYears, maxAgeYears: t.maxAgeYears,
+  distanceM: t.distanceM, entryFee: t.entryFee, minSlots: t.minSlots ?? DEFAULT_MIN_SLOTS, slots: t.slots, minAgeYears: t.minAgeYears, maxAgeYears: t.maxAgeYears,
   minWeightKg: t.minWeightKg, maxWeightKg: t.maxWeightKg, allowedBreeds: [...t.allowedBreeds], prizes: withPrizeRanks(t.prizes), note: t.note ?? '',
 });
 
@@ -48,6 +48,7 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
   const allBreeds = HORSE_BREEDS.every((b) => d.allowedBreeds.includes(b));
   const err = (k: keyof TournamentDraft) => tried && errors[k] && <div className="ht-error"><Icon name="alert" /><span>{errors[k]}</span></div>;
   const bad = (k: keyof TournamentDraft) => (tried && !!errors[k]) || undefined;
+  const nextRank = d.prizes.reduce((m, p) => Math.max(m, p.rank), 0) + 1;
   const earliestRace = shiftDay(today, MIN_DAYS_BEFORE_RACE);
   const latestDeadline = d.raceDate ? shiftDay(d.raceDate, -MIN_DEADLINE_GAP_DAYS) : undefined;
 
@@ -64,10 +65,10 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
       {err(key)}
     </div>
   );
-  const num = (key: 'distanceM' | 'slots', label: string) => (
+  const num = (key: 'distanceM' | 'minSlots' | 'slots', label: string) => (
     <div className="ht-field">
       <label className="ht-label" htmlFor={`tf-${key}`}>{label}<span className="ht-req">*</span></label>
-      <input id={`tf-${key}`} data-testid={`tournament-${key}`} type="number" min={key === 'slots' ? MIN_SLOTS : 0} className="ht-input" value={Number.isFinite(d[key]) ? d[key] : ''} onChange={(e) => set({ [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) })} onDoubleClick={selectAll} aria-invalid={bad(key)} />
+      <input id={`tf-${key}`} data-testid={`tournament-${key}`} type="number" min={key === 'distanceM' ? 0 : MIN_SLOTS} className="ht-input" value={Number.isFinite(d[key]) ? d[key] : ''} onChange={(e) => set({ [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) })} onDoubleClick={selectAll} aria-invalid={bad(key)} />
       {err(key)}
     </div>
   );
@@ -106,9 +107,10 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
             {err('registrationDeadline')}
           </div>
         </div>
+        {num('distanceM', 'Cự ly (m)')}
         <div className="ht-grid-2">
-          {num('distanceM', 'Cự ly (m)')}
-          {num('slots', 'Số suất')}
+          {num('minSlots', 'Số suất tối thiểu')}
+          {num('slots', 'Số suất tối đa')}
         </div>
         <div className="ht-field">
           <label className="ht-label" htmlFor="tf-entryFee">Lệ phí (VND)<span className="ht-req">*</span></label>
@@ -138,7 +140,7 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
         </div>
         <div className="ht-field">
           <span className="ht-label">Giải thưởng (VND)<span className="ht-req">*</span></span>
-          <span className="ht-hint" style={{ display: 'block', marginBottom: 8 }}>Mặc định hạng 1–{MIN_PRIZE_RANKS}; thêm được tới hạng {MAX_PRIZE_RANKS} nếu giải có. Mỗi hạng tối thiểu {MIN_PRIZE_VND.toLocaleString('vi-VN')} VND.</span>
+          <span className="ht-hint" style={{ display: 'block', marginBottom: 8 }}>Có từ {MIN_PRIZE_RANKS} đến {MAX_PRIZE_RANKS} hạng, không nhiều hơn số suất tối đa. Hạng sau thưởng thấp hơn hạng trước. Mỗi khoản ít nhất gấp {PRIZE_FEE_MULTIPLIER} lần lệ phí{minPrizeFor(d.entryFee) ? ` (${minPrizeFor(d.entryFee).toLocaleString('vi-VN')} VND)` : ''}.</span>
           {d.prizes.map((p, i) => {
             const removable = i === d.prizes.length - 1 && d.prizes.length > MIN_PRIZE_RANKS;
             return (
@@ -150,7 +152,7 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
             );
           })}
           {d.prizes.length < MAX_PRIZE_RANKS && (
-            <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid="tournament-prize-add" onClick={() => set({ prizes: [...d.prizes, { rank: d.prizes.length + 1, amount: Number.NaN }] })}><Icon name="check" />Thêm hạng {d.prizes.length + 1}</button>
+            <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid="tournament-prize-add" onClick={() => set({ prizes: [...d.prizes, { rank: nextRank, amount: Number.NaN }] })}><Icon name="check" />Thêm hạng {nextRank}</button>
           )}
           {err('prizes')}
         </div>

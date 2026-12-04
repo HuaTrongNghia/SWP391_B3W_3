@@ -40,10 +40,10 @@ test('a heart rate below the safe range is flagged like one above it', async ({ 
   await page.locator('#rd-sp').fill('20');
   await page.getByRole('button', { name: 'Ghi chỉ số' }).click();
   await expect(page.locator('td', { hasText: '55 bpm' })).toBeVisible();
-  await expect(page.getByText('Dưới ngưỡng')).toHaveCount(0);
+  await expect(page.getByText('Nhịp tim thấp', { exact: true })).toHaveCount(0);
   await page.locator('#rd-hr').fill('54');
   await page.locator('#rd-sp').fill('20');
   await page.getByRole('button', { name: 'Ghi chỉ số' }).click();
-  await expect(page.getByText('Dưới ngưỡng')).toBeVisible();
-  await expect(page.getByTestId('session-paused-reason')).toContainText('thấp hơn ngưỡng 60');
+  await expect(page.getByText('Nhịp tim thấp', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('session-paused-reason')).toContainText('thấp hơn ngưỡng dưới 60');
 });

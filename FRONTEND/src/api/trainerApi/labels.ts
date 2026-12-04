@@ -1,4 +1,4 @@
-import type { Adjustment, HealthStatus, Horse, Intensity, PlanStatus, SessionStatus, ProposalStatus, Stall, PlanPhase, StaffGuide, TrackType, TrainingPlan, TrainingSession } from './types';
+import type { Adjustment, HealthStatus, Horse, Intensity, PlanStatus, SessionStatus, ProposalStatus, Stall, PlanPhase, Reading, StaffGuide, TrackType, TrainingPlan, TrainingSession } from './types';
 
 export const HEALTH_LABEL: Record<HealthStatus, [string, 'success' | 'warning' | 'danger' | 'purple']> = {
   HEALTHY: ['Khỏe mạnh', 'success'], WATCH: ['Theo dõi', 'warning'], INJURED: ['Chấn thương', 'danger'], QUARANTINE: ['Cách ly', 'purple'],
@@ -13,6 +13,7 @@ export const PROPOSAL_LABEL: Record<ProposalStatus, [string, 'success' | 'warnin
   SUBMITTED: ['Đã gửi BTC', 'info'], REJECTED_BY_ORGANIZER: ['BTC từ chối', 'danger'], RESULT_RECORDED: ['Đã có kết quả', 'success'],
   WAITLISTED: ['Đang chờ suất', 'neutral'], WAITING_TRAINER: ['Chờ HLV xác nhận', 'warning'], WAITING_PAYMENT: ['Chờ nộp lệ phí', 'brand'],
   REGISTERED: ['Đã đăng ký', 'success'], TRAINER_REJECTED: ['HLV từ chối', 'danger'], TRAINER_EXPIRED: ['HLV quá hạn', 'danger'],
+  OWNER_REVIEW: ['Chờ chủ ngựa quyết định', 'warning'], OWNER_EXPIRED: ['Quá hạn quyết định', 'danger'],
   VET_EXPIRED: ['Quá hạn khám', 'danger'], PAYMENT_EXPIRED: ['Quá hạn lệ phí', 'danger'], CANCELLED: ['Đã hủy', 'neutral'],
   INELIGIBLE: ['Không đủ điều kiện', 'neutral'], NO_SLOT: ['Hết suất', 'neutral'],
 };
@@ -92,17 +93,27 @@ export const planAdjustable = (plan: Pick<TrainingPlan, 'id' | 'status'>, sessio
 export const isIncident = (reason?: string | null) => /báo sự cố|(^|\| )Groom .+ báo /i.test(reason ?? '');
 
 export const HR_MIN = 60;
-export const HR_MAX = 240;
 export const HR_TOLERANCE = 5;
-export const hrAlert = (hr: number, limit: number) =>
-  hr < HR_MIN - HR_TOLERANCE ? 'Dưới ngưỡng' : hr > limit || hr > HR_MAX + HR_TOLERANCE ? 'Vượt ngưỡng' : '';
+export const defaultMinHr = (maxHr: number) => Math.min(HR_MIN, maxHr - 1);
+export const minHrOf = (thresholds: { hr: number; hrMin?: number | null }) => thresholds.hrMin ?? defaultMinHr(thresholds.hr);
+export const hrAlert = (hr: number, limit: number, minHr = defaultMinHr(limit)) =>
+  hr < minHr - HR_TOLERANCE ? 'Dưới ngưỡng' : hr > limit ? 'Vượt ngưỡng' : '';
+export const ALERT_REASON_LABEL: Record<string, string> = { HEART_RATE_LOW: 'Nhịp tim thấp', HEART_RATE_HIGH: 'Nhịp tim cao', SPEED_HIGH: 'Tốc độ cao' };
+export const readingIssue = (r: Reading, thresholds: { hr: number; hrMin?: number | null; speed: number }) => {
+  if (r.alertReasons) return r.alertReasons.map((code) => ALERT_REASON_LABEL[code] ?? code).join(' · ');
+  const heart = hrAlert(r.hr, r.hrMax ?? thresholds.hr, r.hrMin ?? minHrOf(thresholds));
+  if (heart === 'Dưới ngưỡng') return 'Nhịp tim thấp';
+  if (r.exceeded != null) return r.exceeded ? 'Vượt ngưỡng' : '';
+  return heart || r.speed > thresholds.speed ? 'Vượt ngưỡng' : '';
+};
+export const hrRangeText = (thresholds: { hr: number; hrMin?: number | null }) => `${minHrOf(thresholds)}–${thresholds.hr} bpm`;
 
-export const adjustmentText = (a: Adjustment) => [a.intensity && `cường độ ${a.intensity}`, a.distanceM && `cự ly ${a.distanceM} m`, a.targetSpeedKmh && `tốc độ mục tiêu ${a.targetSpeedKmh} km/h`, a.hrLimit && `ngưỡng nhịp tim ${a.hrLimit} bpm`].filter(Boolean).join(' · ');
+export const adjustmentText = (a: Adjustment) => [a.intensity && `cường độ ${a.intensity}`, a.distanceM && `cự ly ${a.distanceM} m`, a.targetSpeedKmh && `tốc độ mục tiêu ${a.targetSpeedKmh} km/h`, a.hrMin && `ngưỡng nhịp tim dưới ${a.hrMin} bpm`, a.hrLimit && `ngưỡng nhịp tim trên ${a.hrLimit} bpm`].filter(Boolean).join(' · ');
 
 export const PHASE_UNKNOWN = 'Server chưa lưu cường độ / đường tập của giáo án';
 export const phaseSpeed = (ph: PlanPhase) => (ph.targetSpeedKmh ? `${ph.targetSpeedKmh} km/h` : 'Chưa cập nhật');
 export const phaseDistance = (ph: PlanPhase) => (ph.distanceM ? `${ph.distanceM} m` : 'Chưa cập nhật');
 export const phaseLoad = (ph: PlanPhase) => (ph.estimated ? PHASE_UNKNOWN
   : [ph.intensity, trackLabel(ph.trackType) || 'chưa có đường tập', ph.targetSpeedKmh && `${ph.targetSpeedKmh} km/h`, ph.distanceM && `${ph.distanceM} m`].filter(Boolean).join(' · '));
-export const phaseHr = (ph: PlanPhase) => `≤ ${ph.hrLimit} bpm${ph.estimated ? ' (ngưỡng mặc định server)' : ''}`;
+export const phaseHr = (ph: PlanPhase) => `${ph.hrMin ?? defaultMinHr(ph.hrLimit)}–${ph.hrLimit} bpm${ph.estimated ? ' (ngưỡng mặc định server)' : ''}`;
 export const OPEN_PLAN: PlanStatus[] = ['PLANNED', 'ACTIVE', 'PAUSED'];

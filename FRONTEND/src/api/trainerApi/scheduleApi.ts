@@ -65,7 +65,7 @@ export const scheduleApi = {
     const session: TrainingSession = {
       id: nextId(all.map((s) => s.id), 'S-'), horseId: horse.id, horseName: horse.name, planId: plan.id, phaseNo: phase.no,
       label: `${plan.type} · P${phase.no}`, date: input.date, time: input.time, groom: input.groom, track: input.track,
-      status: 'SCHEDULED', thresholds: { hr: phase.hrLimit, speed: 60 }, readings: [], metrics: input.metrics, decision: null, evaluation: null,
+      status: 'SCHEDULED', thresholds: { hr: phase.hrLimit, hrMin: phase.hrMin ?? null, speed: 60 }, readings: [], metrics: input.metrics, decision: null, evaluation: null,
     };
     const { data } = await http.post<TrainingSession>('/trainingSessions', session);
     await withLiveStatus([plan], [...all, data]);

@@ -12,8 +12,11 @@ import { REJECT_CODE_LABEL, STAGE_HINT } from './labels';
 import { CANCELLABLE, fmtDate, fmtDateTime } from './logic';
 import { Deadline, EntryBadge, EntryTimeline, TournamentFacts } from './parts';
 import { DossierDialog } from './DossierDialog';
+import { OwnerDecision } from './OwnerDecision';
 import { tournamentApi } from './tournamentApi';
 import type { RaceEntry } from './types';
+
+const LINK_BUTTON: React.CSSProperties = { background: 'none', border: 0, padding: 0, cursor: 'pointer', font: 'inherit' };
 
 export const OwnerEntries: React.FC = () => {
   const actor = useActor();
@@ -34,6 +37,8 @@ export const OwnerEntries: React.FC = () => {
   const t = cur ? tour(cur.tournamentId) : undefined;
   const invoiceById = new Map<string, OwnerInvoice>(data.invoices.map((invoice) => [invoice.id, invoice]));
   const entryInvoice = cur?.invoiceId ? invoiceById.get(cur.invoiceId) : undefined;
+  const replaced = cur?.replacesEntryId ? data.entries.find((e) => e.id === cur.replacesEntryId || String(e.beId) === cur.replacesEntryId) : undefined;
+  const replacement = cur ? data.entries.find((e) => e.replacesEntryId && (e.replacesEntryId === cur.id || e.replacesEntryId === String(cur.beId))) : undefined;
   const doCancel = async () => {
     if (!cancelling) return;
     if (await act.run(() => tournamentApi.cancel(cancelling, actor), `Đã hủy đề xuất ${cancelling.id} và trả suất.`)) { setCancelling(null); reload(); }
@@ -60,6 +65,7 @@ export const OwnerEntries: React.FC = () => {
                       <EntryBadge status={e.status} statusLabel={e.statusLabel} />
                       {e.status === 'WAITLISTED' && e.queuePosition && <span className="sub">Vị trí chờ #{e.queuePosition}</span>}
                       {e.status === 'WAITING_TRAINER' && e.stageDeadline && <span className="sub">Giữ suất · hạn HLV <Deadline entry={e} testId={`owner-entry-deadline-${e.id}`} /></span>}
+                      {e.status === 'OWNER_REVIEW' && e.stageDeadline && <span className="sub">Giữ suất · hạn bạn quyết định <Deadline entry={e} testId={`owner-entry-deadline-${e.id}`} /></span>}
                     </td>
                   </tr>
                 ))}
@@ -72,7 +78,12 @@ export const OwnerEntries: React.FC = () => {
           <div>
             <Panel title={<>{cur.horseName} · <span className="ht-mono">{cur.id}</span></>} right={<EntryBadge status={cur.status} statusLabel={cur.statusLabel} />} sub={`Đề xuất lúc ${fmtDateTime(cur.createdAt)}`}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }} data-testid="owner-entry-detail">
-                {cur.stageDeadline && (
+                {cur.status === 'OWNER_REVIEW' && <OwnerDecision entry={cur} onDone={(next) => { if (next) setSel(next.id); reload(); }} />}
+                {cur.replacesEntryId && (
+                  <Callout tone="info" testId="owner-entry-replaces">Thay cho đề xuất <button type="button" className="ht-link" style={LINK_BUTTON} data-testid="owner-entry-replaces-link" onClick={() => setSel(replaced?.id ?? cur.replacesEntryId ?? null)}>{replaced?.id ?? cur.replacesEntryId}</button>{replaced ? ` (${replaced.horseName})` : ''}.</Callout>
+                )}
+                {replacement && <Callout tone="info" testId="owner-entry-replaced-by">Đã đổi sang ngựa {replacement.horseName} · đề xuất <button type="button" className="ht-link" style={LINK_BUTTON} data-testid="owner-entry-replaced-by-link" onClick={() => setSel(replacement.id)}>{replacement.id}</button>.</Callout>}
+                {cur.stageDeadline && cur.status !== 'OWNER_REVIEW' && (
                   <Callout tone="demo" icon="clock" title="Hạn bước hiện tại">
                     <Deadline entry={cur} testId="owner-entry-deadline" />
                     {STAGE_HINT[cur.status] && <div style={{ marginTop: 4 }}>{STAGE_HINT[cur.status]}</div>}

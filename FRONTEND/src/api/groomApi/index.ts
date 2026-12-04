@@ -5,7 +5,7 @@ import { USE_BACKEND } from '../beClient';
 import { groomSupplyBe } from '../beActions';
 
 export * from './types';
-export { completeWindow, isFutureDay, lateBy } from './tasksApi';
+export { completeWindow, isFutureDay, lateBy, taskTarget } from './tasksApi';
 export { CANCELLABLE, type IncidentRouting } from './reportsApi';
 
 const base = { ...tasksApi, ...sessionsApi, ...reportsApi };

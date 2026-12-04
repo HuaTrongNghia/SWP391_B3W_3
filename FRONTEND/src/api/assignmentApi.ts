@@ -2,7 +2,7 @@ import { be, beData, USE_BACKEND, type ApiResponse } from './beClient';
 
 export interface AssignmentRequest {
   requestId: number;
-  requestType: 'TRAINER_HORSE' | 'TRAINER_RELEASE' | 'GROOM_ZONE';
+  requestType: string;
   targetUserId: number;
   targetName?: string | null;
   horseId?: number | null;
@@ -12,20 +12,16 @@ export interface AssignmentRequest {
   previousZone?: string | null;
 }
 
+const onlyGroomZones = (rows: AssignmentRequest[] | null) => (rows ?? []).filter((r) => r.requestType === 'GROOM_ZONE');
+
 export const assignmentApi = {
-  mine: () => (USE_BACKEND ? beData(be.get<ApiResponse<AssignmentRequest[]>>('/assignments/mine')) : Promise.resolve([] as AssignmentRequest[])),
-  pending: () => beData(be.get<ApiResponse<AssignmentRequest[]>>('/assignments/pending')).catch(() => [] as AssignmentRequest[]),
+  mine: () => (USE_BACKEND ? beData(be.get<ApiResponse<AssignmentRequest[]>>('/assignments/mine')).then(onlyGroomZones) : Promise.resolve([] as AssignmentRequest[])),
+  pending: () => beData(be.get<ApiResponse<AssignmentRequest[]>>('/assignments/pending')).then(onlyGroomZones).catch(() => [] as AssignmentRequest[]),
   accept: (id: number) => be.put(`/assignments/${id}/accept`),
   reject: (id: number, reason: string) => be.put(`/assignments/${id}/reject`, { reason }),
 };
 
 export const assignmentText = (r: AssignmentRequest) => {
-  if (r.requestType === 'TRAINER_HORSE') {
-    return r.previousName
-      ? `Nhận ngựa ${r.horseName} (đang do ${r.previousName} phụ trách). Bạn xác nhận thì phân công mới có hiệu lực.`
-      : `Nhận phụ trách ngựa ${r.horseName}.`;
-  }
-  if (r.requestType === 'TRAINER_RELEASE') return `Bỏ phân công khỏi ngựa ${r.horseName}. Bạn vẫn phụ trách nếu từ chối.`;
   if (r.barnZone) return `Nhận khu ${r.barnZone}${r.previousZone ? ` (hiện tại: ${r.previousZone})` : ''}.`;
   return `Bỏ khu chăm sóc${r.previousZone ? ` ${r.previousZone}` : ''}.`;
 };

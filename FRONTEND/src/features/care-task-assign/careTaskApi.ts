@@ -10,17 +10,17 @@ export interface AssignedTask {
 }
 
 export const TASK_TYPES: [string, string][] = [
-  ['CLEAN', 'Dọn chuồng'], ['GROOM', 'Chải lông / tắm'], ['WALK', 'Dắt đi bộ'],
+  ['GROOM', 'Chải lông / tắm'], ['WALK', 'Dắt đi bộ'],
   ['COOL', 'Chườm / ngâm lạnh'], ['HOOF', 'Chăm sóc móng'], ['OTHER', 'Khác'],
 ];
-export const TASK_LABEL: Record<string, string> = { ...Object.fromEntries(TASK_TYPES), FEED: 'Cho ăn', MEDICATION: 'Cho thuốc' };
+export const TASK_LABEL: Record<string, string> = { ...Object.fromEntries(TASK_TYPES), CLEAN: 'Dọn chuồng', FEED: 'Cho ăn', MEDICATION: 'Cho thuốc' };
 
 export const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export const emptyDraft = (): CareTaskDraft => ({ groomId: '', taskType: 'CLEAN', title: '', date: todayIso(), time: '', instructions: '' });
+export const emptyDraft = (): CareTaskDraft => ({ groomId: '', taskType: 'GROOM', title: '', date: todayIso(), time: '', instructions: '' });
 
 export const validateDraft = (d: CareTaskDraft) => {
   if (!d.groomId) return 'Chọn Mã phu thực hiện.';

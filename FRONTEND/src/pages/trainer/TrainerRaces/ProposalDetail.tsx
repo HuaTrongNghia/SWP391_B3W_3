@@ -11,7 +11,7 @@ const STEPS = ['Chủ ngựa đề xuất', 'HLV xác nhận', 'Khám trước g
 const FINAL = STEPS.length;
 const STEP_OF: Partial<Record<ProposalStatus, { at: number; failed?: boolean }>> = {
   PROPOSED: { at: 0 }, WAITLISTED: { at: 0 },
-  WAITING_TRAINER: { at: 1 }, WAITING_OWNER: { at: 1 }, TRAINER_REJECTED: { at: 1, failed: true }, TRAINER_EXPIRED: { at: 1, failed: true }, OWNER_DECLINED: { at: 1, failed: true },
+  WAITING_TRAINER: { at: 1 }, WAITING_OWNER: { at: 1 }, TRAINER_REJECTED: { at: 1, failed: true }, TRAINER_EXPIRED: { at: 1, failed: true }, OWNER_DECLINED: { at: 1, failed: true }, OWNER_REVIEW: { at: 1 }, OWNER_EXPIRED: { at: 1, failed: true },
   WAITING_VET_EXAM: { at: 2 }, VET_FAILED: { at: 2, failed: true }, VET_EXPIRED: { at: 2, failed: true },
   WAITING_PAYMENT: { at: 3 }, PAYMENT_EXPIRED: { at: 3, failed: true }, READY_TO_SUBMIT: { at: 3 },
   REGISTERED: { at: 4 }, SUBMITTED: { at: 4 }, REJECTED_BY_ORGANIZER: { at: 4, failed: true },
@@ -26,6 +26,8 @@ const NOTE: Partial<Record<ProposalStatus, { tone: 'info' | 'danger' | 'success'
   WAITLISTED: { tone: 'info', text: 'Giải đã hết suất, đề xuất đang ở hàng chờ. Khi có suất trống, đề xuất sẽ chuyển sang chờ HLV xác nhận.' },
   WAITING_TRAINER: { tone: 'info', text: 'Chủ ngựa đã chọn ngựa tham gia. HLV cần xác nhận Sẵn sàng hoặc Từ chối trong 2 ngày.' },
   TRAINER_REJECTED: { tone: 'danger', text: 'HLV đã từ chối. Chủ ngựa có thể gửi khiếu nại; nếu Quản lý CLB chấp nhận, đề xuất chuyển sang Bác sĩ khám trước giải.' },
+  OWNER_REVIEW: { tone: 'info', text: 'HLV đã từ chối. Suất vẫn được giữ trong khi chủ ngựa chọn giữ ngựa này, đổi ngựa khác hoặc hủy. Ý kiến của HLV vẫn được lưu.' },
+  OWNER_EXPIRED: { tone: 'danger', text: 'Chủ ngựa không quyết định trong hạn, đề xuất đã đóng và suất được trả lại.' },
   TRAINER_EXPIRED: { tone: 'danger', text: 'HLV không xác nhận trong hạn, đề xuất đã đóng và suất được trả lại.' },
   WAITING_VET_EXAM: { tone: 'info', text: 'HLV đã xác nhận sẵn sàng. Đang chờ Bác sĩ thú y khám trước giải.' },
   VET_FAILED: { tone: 'danger', text: 'Bác sĩ đánh giá không đạt, hồ sơ dừng. Chủ ngựa có thể chọn ngựa khác để thi đấu.' },

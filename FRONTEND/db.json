@@ -2943,7 +2943,7 @@
       "breed": "Thoroughbred",
       "sex": "♂",
       "age": 3,
-      "weightKg": 410,
+      "weightKg": 430,
       "owner": "Đỗ Minh Quân",
       "stall": "B-05",
       "trainerId": "11",
@@ -4184,7 +4184,13 @@
       "registrationDeadline": "2026-11-25",
       "distanceM": 1000,
       "entryFee": 0,
+      "minSlots": 3,
       "slots": 6,
+      "prizes": [
+        { "rank": 1, "amount": 10000000 },
+        { "rank": 2, "amount": 7000000 },
+        { "rank": 3, "amount": 5000000 }
+      ],
       "status": "DRAFT",
       "note": "Chờ chốt nhà tài trợ trước khi công bố."
     },

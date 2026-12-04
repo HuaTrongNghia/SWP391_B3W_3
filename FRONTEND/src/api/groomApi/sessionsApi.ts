@@ -3,7 +3,7 @@ import { USE_BACKEND, be } from '../beClient';
 import { invalidate } from '../hybridAdapter';
 import { addAudit, type Actor } from '../managerApi';
 import type { Horse, TrainingPlan, TrainingSession } from '../trainerApi';
-import { HR_MIN, hrAlert } from '../trainerApi/labels';
+import { hrAlert, minHrOf } from '../trainerApi/labels';
 import { mockMonitoring, mockSegments } from '../../features/session-segments/mockSegments';
 import { allSegmentsRecorded, isSegmented, nextSegment } from '../../features/session-segments/segments';
 import { get, me, toMin } from './shared';
@@ -62,7 +62,7 @@ export const sessionsApi = {
     if (segmented && (!segment || segment.segmentNo !== input.segmentNo)) throw new Error('Nhập đúng đoạn tiếp theo (1–3), không lặp hoặc bỏ qua đoạn.');
     const t = segmented ? DEMO_NOW.time : input.t ?? '';
     if (!isTime(t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
-    if (!Number.isInteger(input.hr) || input.hr < 20 || input.hr > 260) throw new Error('Nhịp tim phải là số nguyên 20–260 bpm.');
+    if (!Number.isInteger(input.hr) || input.hr < 1 || input.hr > 300) throw new Error('Nhịp tim phải là số nguyên 1–300 bpm.');
     if (!(input.speed >= 0 && input.speed <= 100)) throw new Error('Tốc độ phải trong khoảng 0–100 km/h.');
     const last = s.readings[s.readings.length - 1];
     if (!segmented && last && toMin(t) < toMin(last.t)) throw new Error(`Thời điểm đo phải sau lần đo trước (${last.t}).`);
@@ -71,17 +71,19 @@ export const sessionsApi = {
       const session = await reload(s.id);
       return { session, paused: session.status === 'PAUSED_PENDING_TRAINER' };
     }
-    const hrIssue = hrAlert(input.hr, s.thresholds.hr);
+    const hrMin = minHrOf(s.thresholds);
+    const hrIssue = hrAlert(input.hr, s.thresholds.hr, hrMin);
     const overSpeed = input.speed > s.thresholds.speed;
     const exceeded = !!hrIssue || overSpeed;
-    const placed = segmented && segment ? { segmentNo: segment.segmentNo, segmentStartM: segment.fromM, segmentEndM: segment.toM, exceeded } : {};
-    const readings = [...s.readings, { t, hr: input.hr, speed: input.speed, ...placed }];
+    const placed = segmented && segment ? { segmentNo: segment.segmentNo, segmentStartM: segment.fromM, segmentEndM: segment.toM } : {};
+    const alertReasons = [hrIssue === 'Dưới ngưỡng' && 'HEART_RATE_LOW', hrIssue === 'Vượt ngưỡng' && 'HEART_RATE_HIGH', overSpeed && 'SPEED_HIGH'].filter((x): x is string => !!x);
+    const readings = [...s.readings, { t, hr: input.hr, speed: input.speed, ...placed, exceeded, alertReasons, hrMin, hrMax: s.thresholds.hr }];
     const tracking = segmented ? { segments: mockSegments(s.totalDistanceM ?? 0, readings), monitoringStatus: mockMonitoring(exceeded, false) } : {};
     if (!hrIssue && !overSpeed) {
       const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { readings, ...tracking });
       return { session: data, paused: false };
     }
-    const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng ${HR_MIN}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
+    const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng dưới ${hrMin}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
       readings, ...tracking, status: 'PAUSED_PENDING_TRAINER', pausedAt: t, pausedReason: reason.charAt(0).toUpperCase() + reason.slice(1), recovery: [],
@@ -96,13 +98,15 @@ export const sessionsApi = {
     const segmented = isSegmented(s);
     const t = segmented ? DEMO_NOW.time : input.t ?? '';
     if (!isTime(t)) throw new Error('Thời điểm đo theo dạng HH:mm.');
-    if (!Number.isInteger(input.hr) || input.hr < 20 || input.hr > 260) throw new Error('Nhịp tim phải là số nguyên 20–260 bpm.');
+    if (!Number.isInteger(input.hr) || input.hr < 1 || input.hr > 300) throw new Error('Nhịp tim phải là số nguyên 1–300 bpm.');
     if (USE_BACKEND) {
       await be.post(`/training-sessions/${s.id}/recovery`, { ...(segmented ? {} : { time: t }), heartRate: input.hr });
       return reload(s.id);
     }
-    const recovery = [...(s.recovery ?? []), { t, hr: input.hr, speed: 0, exceeded: input.hr >= s.thresholds.hr }];
-    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { recovery, ...(segmented ? { monitoringStatus: mockMonitoring(input.hr >= s.thresholds.hr, true) } : {}) });
+    const recoveryIssue = hrAlert(input.hr, s.thresholds.hr, minHrOf(s.thresholds));
+    const recoveryReasons = recoveryIssue === 'Dưới ngưỡng' ? ['HEART_RATE_LOW'] : recoveryIssue ? ['HEART_RATE_HIGH'] : [];
+    const recovery = [...(s.recovery ?? []), { t, hr: input.hr, speed: 0, exceeded: !!recoveryIssue, alertReasons: recoveryReasons, hrMin: minHrOf(s.thresholds), hrMax: s.thresholds.hr }];
+    const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { recovery, ...(segmented ? { monitoringStatus: mockMonitoring(!!recoveryIssue, true) } : {}) });
     await addAudit(actor, { action: 'RECOVERY_READING', label: 'Đo nhịp tim hồi phục', object: `${s.id} · ${s.horseName}`, area: 'train', to: `${input.hr} bpm lúc ${t}` });
     return data;
   },

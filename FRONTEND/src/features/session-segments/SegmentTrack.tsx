@@ -1,5 +1,5 @@
 import React from 'react';
-import type { TrainingSession } from '../../api/trainerApi';
+import { readingIssue, type TrainingSession } from '../../api/trainerApi';
 import { Badge, Panel } from '../../components/ui/Ht';
 import { isSegmented, metres, nextSegment, segmentRange } from './segments';
 
@@ -13,11 +13,12 @@ export const SegmentTrack: React.FC<{ session: TrainingSession }> = ({ session: 
         {(s.segments ?? []).map((x) => {
           const reading = s.readings.find((r) => r.segmentNo === x.segmentNo);
           const current = open && next?.segmentNo === x.segmentNo;
+          const issue = reading ? readingIssue(reading, s.thresholds) : '';
           return (
             <li key={x.segmentNo} data-testid={`segment-${x.segmentNo}`} style={{ border: `1px solid ${current ? 'var(--primary-light)' : 'var(--border)'}`, borderRadius: 'var(--radius-md)', padding: 12, display: 'grid', gap: 4, fontSize: 13, alignContent: 'start' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                 <b>Đoạn {x.segmentNo}</b>
-                <Badge tone={x.recorded ? (reading?.exceeded ? 'danger' : 'success') : current ? 'info' : 'neutral'} plain>{x.recorded ? (reading?.exceeded ? 'Vượt ngưỡng' : 'Đã đo') : current ? 'Đang chờ đo' : 'Chưa đo'}</Badge>
+                <Badge tone={x.recorded ? (issue ? 'danger' : 'success') : current ? 'info' : 'neutral'} plain>{x.recorded ? (issue || 'Đã đo') : current ? 'Đang chờ đo' : 'Chưa đo'}</Badge>
               </span>
               <span className="ht-mono">{segmentRange(x)}</span>
               {reading && <span>{reading.hr} bpm · {reading.speed} km/h</span>}

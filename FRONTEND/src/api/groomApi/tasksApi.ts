@@ -19,6 +19,7 @@ export const completeWindow = (t: CareTask) => {
   if (isFutureDay(t.date)) return { open: false, from };
   return { open: dayKey(t.date) < dayKey(DEMO_NOW.date) || toMin(t.time) - EARLY_COMPLETE_MINUTES <= toMin(DEMO_NOW.time), from };
 };
+export const taskTarget = (t: Pick<CareTask, 'horse' | 'stall'>) => (t.horse ? `${t.horse}${t.stall && t.stall !== '—' ? ` · ${t.stall}` : ''}` : `Chuồng ${t.stall ?? '—'}`);
 export const lateBy = (t: CareTask) => (t.lateMinutes != null ? Math.max(0, t.lateMinutes - SLA_MINUTES) : Math.max(0, toMin(t.doneAt ?? DEMO_NOW.time) - toMin(t.sla)));
 const lateText = (m: number) => (m >= 60 ? `+${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `+${m} phút`);
 
@@ -38,7 +39,7 @@ export const tasksApi = {
     const doneAt = DEMO_NOW.time;
     const late = Math.max(0, toMin(doneAt) - toMin(t.sla));
     const { data } = await http.patch<CareTask>(`/tasks/${t.id}`, { status: 'DONE', doneAt, note: input.note.trim(), photo: input.photo });
-    if (t.type === 'CLEAN' && t.stall) {
+    if (t.type === 'CLEAN' && t.stall && !USE_BACKEND) {
       const stall = await get<Stall>(`/stalls/${t.stall}`);
       if (stall.groom === actor.name && stall.status !== 'MAINTENANCE') {
         await http.patch<Stall>(`/stalls/${t.stall}`, { status: 'CLEAN' });
@@ -55,7 +56,7 @@ export const tasksApi = {
     }
     if (late > 0 && !USE_BACKEND) {
       const dash = await get<{ lateTasks: { title: string; groom: string; due: string; late: string; doneAt?: string }[] }>('/dashboard');
-      await http.patch('/dashboard', { lateTasks: [{ title: `${t.title} — ${t.horse ?? t.stall}`, groom: t.groom, due: t.time, late: lateText(late), doneAt }, ...dash.lateTasks] });
+      await http.patch('/dashboard', { lateTasks: [{ title: `${t.title} — ${taskTarget(t)}`, groom: t.groom, due: t.time, late: lateText(late), doneAt }, ...dash.lateTasks] });
     }
     await addAudit(actor, { action: late ? 'TASK_DONE_LATE' : 'TASK_DONE', label: late ? 'Hoàn thành việc trễ SLA' : 'Hoàn thành công việc', object: `${t.id} · ${t.title} ${t.horse ?? ''}`, area: 'train', to: `xong ${doneAt}${late ? ` · trễ ${late} phút (BR_05)` : ''}`, reason: input.note.trim() || undefined });
     return { task: data, late };
@@ -65,27 +66,8 @@ export const tasksApi = {
     const g = await me(actor);
     const [stalls, horses, tasks, feeds] = await Promise.all([get<Stall[]>('/stalls'), get<VetHorse[]>('/horses'), get<CareTask[]>('/tasks', { date: DEMO_NOW.date }), get<FeedRequest[]>('/feedRequests')]);
     const assignedStalls = stalls.filter((s) => g.zones.includes(s.zone) && s.groom === g.name);
-    const latestCleanByStall = new Map<string, CareTask>();
-    tasks
-      .filter((t) => t.groom === g.name && t.type === 'CLEAN' && t.stall)
-      .forEach((t) => {
-        const stallId = t.stall as string;
-        const previous = latestCleanByStall.get(stallId);
-        if (!previous || t.time.localeCompare(previous.time) > 0) latestCleanByStall.set(stallId, t);
-      });
-    const cleanedStalls = new Set(
-      [...latestCleanByStall.entries()]
-        .filter(([, t]) => t.status === 'DONE')
-        .map(([stallId]) => stallId),
-    );
-    await Promise.all(
-      assignedStalls
-        .filter((s) => cleanedStalls.has(s.id) && s.status !== 'CLEAN' && s.status !== 'MAINTENANCE')
-        .map((s) => http.patch<Stall>(`/stalls/${s.id}`, { status: 'CLEAN' })),
-    );
-    const syncedStalls = assignedStalls.map((s) => cleanedStalls.has(s.id) && s.status !== 'MAINTENANCE' ? { ...s, status: 'CLEAN' as const } : s);
     const assignedHorseIds = new Set(assignedStalls.map((s) => s.horseId).filter(Boolean));
-    return { groom: g, stalls: syncedStalls, horses: horses.filter((h) => assignedHorseIds.has(h.id)), tasks: tasks.filter((t) => t.groom === g.name), feeds };
+    return { groom: g, stalls: assignedStalls, horses: horses.filter((h) => assignedHorseIds.has(h.id)), tasks: tasks.filter((t) => t.groom === g.name), feeds };
   },
 
   async requestFeed(horse: VetHorse, input: { item: string; reason: string }, actor: Actor) {

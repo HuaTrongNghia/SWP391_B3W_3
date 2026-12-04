@@ -25,9 +25,7 @@ export const TrainerHorsesDialog: React.FC<{ user: ManagedUser; stalls: Assigned
   };
   const summary = zones.map((z) => [z, horses.filter((h) => zoneOf(h) === z && horseIds.includes(h.id)).length] as const).filter(([, n]) => n > 0);
   const save = async () => {
-    const done = USE_BACKEND
-      ? `Đã gửi yêu cầu. ${user.fullName} cần xác nhận trước khi phân công có hiệu lực.`
-      : `Đã phân công ${horseIds.length} ngựa cho ${user.fullName}.`;
+    const done = `Đã phân công ${horseIds.length} ngựa cho ${user.fullName}. Phân công có hiệu lực ngay.`;
     if (await run(() => managerApi.assignTrainer(user, horseIds, actor), done)) onDone();
     else onReload?.();
   };
@@ -55,7 +53,6 @@ export const TrainerHorsesDialog: React.FC<{ user: ManagedUser; stalls: Assigned
                     <b>{h.name}</b> · {h.stall}
                     {other && <span style={{ display: 'block', fontSize: 12, color: 'var(--muted)' }}>Đang do {other} phụ trách</span>}
                     {h.openPlanName && <span data-testid={`trainer-open-plan-${h.id}`} style={{ display: 'block', fontSize: 12, color: 'var(--warning-ink, var(--muted))' }}>Đang có giáo án mở: {h.openPlanName}</span>}
-                    {h.pendingNote && <span data-testid={`trainer-pending-${h.id}`} style={{ display: 'block', fontSize: 12, color: 'var(--warning-ink, var(--muted))' }}>{h.pendingNote}</span>}
                   </span>
                 </label>
               );
@@ -67,7 +64,7 @@ export const TrainerHorsesDialog: React.FC<{ user: ManagedUser; stalls: Assigned
       <Callout tone="info" style={{ marginTop: 6 }}>
         {summary.length ? `Đã chọn ${horseIds.length} ngựa: ${summary.map(([z, n]) => `${z} ${n}`).join(' · ')}.` : 'Chưa chọn ngựa nào.'}
         {' '}Chỉ chuyển HLV khi ngựa không còn giáo án đang mở (chưa bắt đầu, đang chạy hoặc tạm dừng). Phác đồ điều trị và thực đơn dinh dưỡng vẫn theo ngựa.
-        {USE_BACKEND && ' Phân công chỉ có hiệu lực sau khi HLV xác nhận. Cả hai HLV đều nhận email.'}
+        {USE_BACKEND && ' Phân công có hiệu lực ngay. HLV cũ và HLV mới đều nhận thông báo.'}
       </Callout>
     </Dialog>
   );

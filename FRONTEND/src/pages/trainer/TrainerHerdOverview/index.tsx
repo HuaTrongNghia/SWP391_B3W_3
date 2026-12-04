@@ -7,7 +7,6 @@ import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, Tabs, Timeline } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { useDebounce } from '../../../hooks/useDebounce';
-import { PendingAssignments } from '../../../features/assignment-confirm/PendingAssignments';
 import { USE_BACKEND } from '../../../api/beClient';
 import { HorsePhoto } from '../../../features/horse-photo';
 
@@ -53,7 +52,6 @@ export const TrainerHerdOverview: React.FC = () => {
           ? `${horses.length} ngựa · ${data.stats.injuredHorses} chấn thương · ${data.stats.totalActivePlans} giáo án đang chạy · ${data.stats.todaysSessions} phiên hôm nay`
           : `${horses.length} ngựa · ${locked.length} đang bị khóa tập · ${running} có giáo án đang chạy`}
       />
-      <PendingAssignments />
 
       {pending.map((s) => (
         <div key={s.id} className="ht-banner" role="alert">

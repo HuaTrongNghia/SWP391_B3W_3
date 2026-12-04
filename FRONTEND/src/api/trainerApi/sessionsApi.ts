@@ -57,9 +57,10 @@ export const sessionsApi = {
       if (allSegmentsRecorded(s)) throw new Error('Đã ghi đủ ba đoạn, không đổi quãng đường phiên này nữa.');
       if (adj.distanceM <= coveredDistance(s)) throw new Error(`Quãng đường mới phải lớn hơn phần đã tập (${coveredDistance(s)} m).`);
     }
-    if (adj.hrLimit && adj.hrLimit > s.thresholds.hr) throw new Error(`Ngưỡng nhịp tim mới không được cao hơn ${s.thresholds.hr} bpm.`);
+    if (adj.hrLimit && adj.hrLimit > s.thresholds.hr) throw new Error(`Ngưỡng nhịp tim trên mới không được cao hơn ${s.thresholds.hr} bpm.`);
+    if (adj.hrMin && adj.hrMin >= (adj.hrLimit ?? s.thresholds.hr)) throw new Error('Ngưỡng nhịp tim dưới phải nhỏ hơn ngưỡng trên.');
     if (USE_BACKEND) {
-      await be.put(`/training-sessions/${s.id}/resume`, { intensity: adj.intensity && INTENSITY_CODE[adj.intensity], distanceM: adj.distanceM, targetSpeedKmh: adj.targetSpeedKmh, maxHeartRate: adj.hrLimit, note: adj.note.trim() });
+      await be.put(`/training-sessions/${s.id}/resume`, { intensity: adj.intensity && INTENSITY_CODE[adj.intensity], distanceM: adj.distanceM, targetSpeedKmh: adj.targetSpeedKmh, minHeartRate: adj.hrMin, maxHeartRate: adj.hrLimit, note: adj.note.trim() });
       invalidate('trainingSessions', 'trainingPlans');
       return get<TrainingSession>(`/trainingSessions/${s.id}`);
     }
@@ -70,7 +71,7 @@ export const sessionsApi = {
     await http.patch(`/trainingPlans/${plan.id}`, { phases });
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
       status: 'RESUMED',
-      thresholds: { ...s.thresholds, hr: adj.hrLimit ?? s.thresholds.hr },
+      thresholds: { ...s.thresholds, hr: adj.hrLimit ?? s.thresholds.hr, hrMin: adj.hrMin ?? s.thresholds.hrMin ?? null },
       ...(adj.targetSpeedKmh ? { targetSpeedKmh: adj.targetSpeedKmh } : {}),
       ...(adj.distanceM && isSegmented(s) ? { totalDistanceM: adj.distanceM, segments: mockSegments(adj.distanceM, s.readings) } : {}),
       decision: { type: 'ADJUST_CONTINUE', by: actor.name, at: DEMO_NOW.time, note: adj.note.trim(), adjustment: applied },
