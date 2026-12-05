@@ -4,6 +4,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, PageHeader, Panel, StatCard } from '../../components/ui/Ht';
 import { LoadState } from '../../components/trainer/TrainerParts';
+import { CreateStallDialog } from '../stall-creation';
 import { TransferDialog } from './TransferDialog';
 import { transferApi, type StallRow } from './transferApi';
 
@@ -15,6 +16,7 @@ export const ManagerStable: React.FC = () => {
   const [zone, setZone] = useState('');
   const [q, setQ] = useState('');
   const [moving, setMoving] = useState<StallRow | null>(null);
+  const [creating, setCreating] = useState(false);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
   const { stalls, grooms } = data;
@@ -26,7 +28,8 @@ export const ManagerStable: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Sơ đồ chuồng" sub="Vị trí ngựa trong chuồng. Chuyển ngựa sang chuồng trống, sạch và bàn giao việc chăm sóc." />
+      <PageHeader title="Sơ đồ chuồng" sub="Vị trí ngựa trong chuồng. Chuyển ngựa sang chuồng trống, sạch và bàn giao việc chăm sóc."
+        actions={<button type="button" className="ht-btn ht-btn--primary" data-testid="stall-create-btn" onClick={() => setCreating(true)}><Icon name="stable" size={16} />Tạo chuồng</button>} />
       <div className="ht-stats">
         <StatCard icon="stable" tone="brand" value={stalls.length} label="Tổng số chuồng" />
         <StatCard icon="check" tone="info" value={stalls.filter((s) => !s.horseId && s.status === 'CLEAN').length} label="Trống và sạch" />
@@ -62,13 +65,14 @@ export const ManagerStable: React.FC = () => {
             <Panel as="h3" title={<>Chuồng <span className="ht-mono">{cur.id}</span></>} right={<Badge tone={STALL[cur.status][1]}>{STALL[cur.status][0]}</Badge>}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 12 }} data-testid="manager-stall-detail">
                 <b style={{ fontSize: 18 }}>{cur.horse ?? 'Chuồng trống'}</b>
-                <dl className="ht-kv"><dt>Khu</dt><dd>{cur.zone}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd></dl>
+                <dl className="ht-kv"><dt>Khu</dt><dd>{cur.zone}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd>{cur.monthlyFee != null && <><dt>Phí lưu chuồng</dt><dd data-testid="manager-stall-fee">{cur.monthlyFee.toLocaleString('vi-VN')} ₫/tháng</dd></>}</dl>
                 {cur.horseId && <button type="button" className="ht-btn ht-btn--primary" data-testid="stall-transfer-btn" onClick={() => setMoving(cur)}><Icon name="arrow" size={16} />Chuyển chuồng</button>}
               </div>
             </Panel>
           </div>
         )}
       </div>
+      {creating && <CreateStallDialog stalls={stalls} onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); setZone(''); setQ(''); setSel(id); reload(); }} />}
       {moving && <TransferDialog current={moving} stalls={stalls} grooms={grooms} onClose={() => setMoving(null)} onDone={(id) => { setMoving(null); setSel(id); reload(); }} />}
     </div>
   );

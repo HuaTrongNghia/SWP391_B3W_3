@@ -4,7 +4,7 @@ import { invalidate } from '../../api/hybridAdapter';
 import { addAudit, type Actor } from '../../api/managerApi';
 import type { Stall } from '../../api/trainerApi';
 
-export type StallRow = Stall & { beId?: number };
+export type StallRow = Stall & { beId?: number; beZone?: string; monthlyFee?: number | null };
 export interface ZoneGroom { id: string; beId?: number; name: string; zones: string[]; emailConfirmed?: boolean }
 export interface TransferInput { stallId: string; groomId: string; note: string }
 export interface TransferResult { oldStallCode: string; newStallCode: string; transferredTaskCount: number }
