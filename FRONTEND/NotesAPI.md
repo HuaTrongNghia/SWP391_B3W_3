@@ -984,3 +984,17 @@ BE cần chạy lần lượt `tournament_rules.sql`, `training_heart_rate_range
 - Nhà cung cấp đã không có email từ trước, không cần sửa thêm.
 - Đã chạy kịch bản dữ liệu mẫu; chưa thử với BE thật.
 
+
+## 51. Quản lý tạo thêm chuồng (tài liệu BE 05/12/2026, code BE chưa push)
+
+| Chức năng | API |
+|---|---|
+| Tạo chuồng | `POST /stalls` `{ stallCode, barnZone, monthlyBaseFee }`, chỉ `Club Manager`; trả 201, `data` gồm `stallId`, `stallCode`, `barnZone`, `cleanStatus`, `monthlyBaseFee`, `capacity`, `currentHorseId` |
+| Danh sách chuồng | `GET /stalls` thêm `monthlyBaseFee` |
+
+- Nút “Tạo chuồng” ở `/manager/stable` (`src/features/stall-creation`). Không gửi ngựa, sức chứa hay trạng thái; chuồng mới trống, sạch.
+- FE kiểm tra trước giống BE: mã chuồng bắt buộc, ≤ 20 ký tự, trim + NFC + viết hoa, không trùng (không phân biệt hoa/thường); khu bắt buộc, ≤ 50 ký tự; không nhận ký tự điều khiển / ký tự ẩn; phí bỏ trống gửi `null`, không âm, ≤ 9999999999.99, tối đa 2 chữ số thập phân.
+- Chọn khu có sẵn thì gửi đúng `barnZone` gốc của BE (không gửi nhãn “Khu …”); nhập khu mới trùng khu cũ khác hoa/thường thì dùng cách viết của khu cũ.
+- Tạo xong tải lại danh sách chuồng và khu, chọn chuồng mới, đóng form. Lỗi 400 / 403 của BE hiện nguyên văn trong form.
+- Chi tiết chuồng hiện phí lưu chuồng khi BE trả `monthlyBaseFee`.
+- Đã chạy kịch bản dữ liệu mẫu; BE chưa có code này trên GitHub nên chưa thử với BE thật.
