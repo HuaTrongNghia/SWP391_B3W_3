@@ -1,4 +1,5 @@
 import { trackLabel } from './trainerApi/labels';
+import { readPlanTimes } from './trainerApi/plansApi';
 import type { AxiosAdapter } from 'axios';
 import { be, type ApiResponse } from './beClient';
 import { loadInvoices, loadPayments, mapInvoice, type BeInvoice } from './beFinance';
@@ -139,7 +140,7 @@ const injuriesOf = async (horseId: string) => {
     vet: i.createdByName ?? 'Bác sĩ thú y', x: i.x ?? 50, y: i.y ?? 50, caseId: i.caseCode ?? undefined,
   }));
 };
-interface BeStall { stallId: number; stallCode: string; barnZone: string; cleanStatus: string; currentHorseId: number | null; horseName: string | null; monthlyBaseFee?: number | string | null }
+interface BeStall { stallId: number; stallCode: string; barnZone: string; cleanStatus: string; currentHorseId: number | null; horseName: string | null }
 interface BePhase { phaseNo: number; intensity: string; trackType?: string | null; targetSpeedKmh?: number | string | null; distanceM?: number | null; minHeartRate?: number | null; maxHeartRate?: number | null; current?: boolean | null }
 interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate: string; status: string; progress: number; type?: string | null; goal?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null;
   trackType?: string | null; canAdjust?: boolean | null; canCancel?: boolean | null; canForceCancel?: boolean | null }
@@ -253,7 +254,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
   async stalls() {
     const [stalls, grooms] = await Promise.all([stallsRaw(), LOADERS.grooms()]);
     return stalls.map((s) => ({
-      id: s.stallCode, beId: s.stallId, zone: zone(s.barnZone), beZone: s.barnZone, monthlyFee: s.monthlyBaseFee == null ? null : Number(s.monthlyBaseFee), horseId: s.currentHorseId ? String(s.currentHorseId) : null, horse: s.horseName,
+      id: s.stallCode, beId: s.stallId, zone: zone(s.barnZone), horseId: s.currentHorseId ? String(s.currentHorseId) : null, horse: s.horseName,
       status: CLEAN[(s.cleanStatus ?? '').toLowerCase()] ?? 'CLEAN',
       groom: (grooms.find((g) => (g.zones as string[]).includes(zone(s.barnZone)))?.name as string) ?? (grooms.length ? 'Chưa phân công' : '—'),
     }));
@@ -273,11 +274,16 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
   async trainingPlans() {
     if (me()?.role === 'HorseOwner') return (await ownerProgress()).map(({ plan }) => plan);
     const [page, horses] = await Promise.all([data<{ content: BePlan[] }>('/training-plans', { page: 0, size: 500 }).catch(() => ({ content: [] })), LOADERS.horses()]);
+    const savedTimes = readPlanTimes();
     return page.content.map((p) => {
       const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 864e5)));
+      const times = savedTimes[String(p.planId)];
       return {
         id: String(p.planId), horseId: (byName(horses, p.horseName)?.id as string) ?? '', horseName: p.horseName, name: p.planName,
-        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}), startDate: ddmmyyyy(p.startDate), endDate: ddmmyyyy(p.endDate), createdBy: '—', staffGuide: p.staffGuide ?? null,
+        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}),
+        startDate: ddmmyyyy(p.startDate), ...(times?.startTime ? { startTime: times.startTime } : {}),
+        endDate: ddmmyyyy(p.endDate), ...(times?.endTime ? { endTime: times.endTime } : {}),
+        createdBy: '—', staffGuide: p.staffGuide ?? null,
         trackType: p.trackType ?? phaseTrack(p.phases), canAdjust: !!p.canAdjust, canCancel: !!p.canCancel, canForceCancel: !!p.canForceCancel,
         phases: toPhases(p.phases),
         currentPhase: currentPhaseOf(p.phases), week: Math.max(1, Math.round((p.progress ?? 0) * weeks / 100)), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',

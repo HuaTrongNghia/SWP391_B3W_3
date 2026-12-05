@@ -35,6 +35,15 @@ export const scheduleApi = {
     if (!plan) throw new Error(`${horse.name} chưa có giáo án — tạo giáo án trước khi xếp lịch.`);
     const day = (d: string) => d.split('/').reverse().join('');
     if (day(input.date) < day(plan.startDate)) throw new Error(`Giáo án “${plan.name}” bắt đầu ngày ${plan.startDate} — không xếp phiên trước ngày này.`);
+    if (day(input.date) === day(plan.startDate) && plan.startTime && input.time < plan.startTime) {
+      throw new Error(`Giáo án “${plan.name}” bắt đầu lúc ${plan.startTime} ngày ${plan.startDate} — không xếp phiên trước giờ này.`);
+    }
+    if (plan.endDate && day(input.date) > day(plan.endDate)) {
+      throw new Error(`Giáo án “${plan.name}” kết thúc ngày ${plan.endDate} — không xếp phiên sau ngày này.`);
+    }
+    if (plan.endDate && day(input.date) === day(plan.endDate) && plan.endTime && input.time > plan.endTime) {
+      throw new Error(`Giáo án “${plan.name}” kết thúc lúc ${plan.endTime} ngày ${plan.endDate} — không xếp phiên sau giờ này.`);
+    }
     if (USE_BACKEND) {
       assertBePlan(plan.id);
       if (!input.groomId) throw new Error('Chọn Mã phu thực hiện.');
