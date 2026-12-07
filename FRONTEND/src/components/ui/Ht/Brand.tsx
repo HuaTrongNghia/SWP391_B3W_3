@@ -6,7 +6,7 @@ import { Icon } from '../Icon';
 export const BrandMark: React.FC = () => (
   <img
     className="ht-brand__mark"
-    src="/horsetrack-icon.png"
+    src="/horsetrack-icon.png?v=2"
     alt=""
     style={{ objectFit: 'contain', background: 'transparent', padding: 0 }}
   />
