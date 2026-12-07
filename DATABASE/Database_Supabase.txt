@@ -1,0 +1,2689 @@
+USE [EquineCareDB]
+GO
+/****** Object:  Table [dbo].[App_Notifications]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[App_Notifications](
+	[notification_id] [bigint] IDENTITY(1,1) NOT NULL,
+	[user_id] [int] NOT NULL,
+	[purpose] [varchar](40) NOT NULL,
+	[title] [nvarchar](255) NOT NULL,
+	[message] [nvarchar](1000) NOT NULL,
+	[link] [nvarchar](255) NULL,
+	[is_read] [bit] NOT NULL CONSTRAINT [DF_App_Notifications_read]  DEFAULT ((0)),
+	[created_at] [datetime2](7) NOT NULL,
+ CONSTRAINT [PK_App_Notifications] PRIMARY KEY CLUSTERED 
+(
+	[notification_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Assignment_Requests]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Assignment_Requests](
+	[request_id] [int] IDENTITY(1,1) NOT NULL,
+	[request_type] [varchar](30) NOT NULL,
+	[status] [varchar](20) NOT NULL,
+	[target_user_id] [int] NOT NULL,
+	[horse_id] [int] NULL,
+	[previous_user_id] [int] NULL,
+	[barn_zone] [nvarchar](80) NULL,
+	[previous_zone] [nvarchar](80) NULL,
+	[reject_reason] [nvarchar](500) NULL,
+	[created_by] [int] NOT NULL,
+	[created_at] [datetime2](7) NOT NULL,
+	[decided_at] [datetime2](7) NULL,
+ CONSTRAINT [PK_Assignment_Requests] PRIMARY KEY CLUSTERED 
+(
+	[request_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Audit_Logs]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Audit_Logs](
+	[log_id] [int] IDENTITY(1,1) NOT NULL,
+	[user_id] [int] NULL,
+	[action_type] [varchar](50) NOT NULL,
+	[target_table] [varchar](50) NOT NULL,
+	[old_value] [nvarchar](max) NULL,
+	[new_value] [nvarchar](max) NULL,
+	[ip_address] [varchar](45) NULL,
+	[timestamp] [datetime] NOT NULL DEFAULT (getdate()),
+	[target_id] [varchar](50) NULL,
+	[action_label] [nvarchar](200) NULL,
+	[area] [varchar](20) NULL,
+	[from_state] [varchar](50) NULL,
+	[to_state] [nvarchar](100) NULL,
+	[reason] [nvarchar](1000) NULL,
+	[is_login] [bit] NOT NULL CONSTRAINT [DF_AL_is_login]  DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[log_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[care_tasks]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[care_tasks](
+	[task_id] [int] IDENTITY(1,1) NOT NULL,
+	[completed_at] [datetime2](6) NULL,
+	[due_date] [datetime2](6) NOT NULL,
+	[status] [varchar](20) NOT NULL,
+	[task_type] [varchar](50) NOT NULL,
+	[assigned_to] [int] NOT NULL,
+	[horse_id] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[task_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Club_Manager_Profiles]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Club_Manager_Profiles](
+	[user_id] [int] NOT NULL,
+	[department] [nvarchar](50) NOT NULL,
+	[approval_limit] [decimal](14, 2) NOT NULL DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Competition_Entries]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Competition_Entries](
+	[entry_id] [int] IDENTITY(1,1) NOT NULL,
+	[competition_id] [int] NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[entry_fee_charged] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[transport_fee] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[finish_time_seconds] [decimal](6, 2) NULL,
+	[rank_position] [int] NULL,
+	[prize_awarded] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[registration_status] [varchar](20) NOT NULL CONSTRAINT [DF_CE_registration_status]  DEFAULT ('WAITLISTED'),
+	[entry_code]  AS (CONVERT([varchar](20),'DX-'+case when [entry_id]>(9999) then CONVERT([varchar](10),[entry_id]) else right('0000'+CONVERT([varchar](10),[entry_id]),(4)) end)) PERSISTED,
+	[proposed_by] [int] NULL,
+	[proposed_at] [datetime2](0) NOT NULL CONSTRAINT [DF_CE_proposed_at]  DEFAULT (sysdatetime()),
+	[owner_agreed] [bit] NULL,
+	[owner_responded_at] [datetime2](0) NULL,
+	[owner_response_note] [nvarchar](500) NULL,
+	[vet_id] [int] NULL,
+	[vet_passed] [bit] NULL,
+	[vet_checked_at] [datetime2](0) NULL,
+	[vet_note] [nvarchar](500) NULL,
+	[result_note] [nvarchar](500) NULL,
+	[proposal_note] [nvarchar](500) NULL,
+	[owner_id] [int] NULL,
+	[slot_held_at] [datetime2](7) NULL,
+	[stage_deadline] [datetime2](7) NULL,
+	[deadline_reminded] [bit] NOT NULL CONSTRAINT [DF_CE_reminded]  DEFAULT ((0)),
+	[form_score] [decimal](5, 2) NULL,
+	[trainer_id] [int] NULL,
+	[trainer_approved] [bit] NULL,
+	[trainer_decided_at] [datetime2](7) NULL,
+	[trainer_reason_code] [varchar](30) NULL,
+	[trainer_note] [nvarchar](500) NULL,
+	[invoice_id] [int] NULL,
+	[paid_at] [datetime2](7) NULL,
+	[complaint_status] [varchar](20) NULL,
+	[complaint_note] [nvarchar](500) NULL,
+	[complaint_at] [datetime2](7) NULL,
+	[complaint_decided_by] [int] NULL,
+	[complaint_decided_at] [datetime2](7) NULL,
+	[complaint_decision_note] [nvarchar](500) NULL,
+	[closed_at] [datetime2](7) NULL,
+	[closed_reason] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[entry_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_CE_entry_code] UNIQUE NONCLUSTERED 
+(
+	[entry_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Competition_Prizes]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Competition_Prizes](
+	[competition_id] [int] NOT NULL,
+	[rank_no] [int] NOT NULL,
+	[amount] [decimal](18, 2) NOT NULL,
+ CONSTRAINT [PK_Competition_Prizes] PRIMARY KEY CLUSTERED 
+(
+	[competition_id] ASC,
+	[rank_no] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Daily_Tasks]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Daily_Tasks](
+	[task_id] [int] IDENTITY(1,1) NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[groom_id] [int] NOT NULL,
+	[task_type] [nvarchar](50) NOT NULL,
+	[scheduled_time] [time](7) NOT NULL,
+	[service_fee] [decimal](10, 2) NOT NULL DEFAULT ((0)),
+	[completed_at] [datetime] NULL,
+	[task_code]  AS (CONVERT([varchar](20),'TK-'+case when [task_id]>(9999) then CONVERT([varchar](10),[task_id]) else right('0000'+CONVERT([varchar](10),[task_id]),(4)) end)) PERSISTED,
+	[task_date] [date] NOT NULL,
+	[title] [nvarchar](150) NULL,
+	[stall_id] [int] NULL,
+	[sla_time] [time](0) NULL,
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_DT_status]  DEFAULT ('TODO'),
+	[instructions] [nvarchar](max) NULL,
+	[diet_note] [nvarchar](255) NULL,
+	[is_medical_diet] [bit] NOT NULL CONSTRAINT [DF_DT_is_medical_diet]  DEFAULT ((0)),
+	[warning_note] [nvarchar](500) NULL,
+	[notes] [nvarchar](1000) NULL,
+	[photo_url] [varchar](500) NULL,
+	[created_at] [datetime2](0) NOT NULL CONSTRAINT [DF_DT_created_at]  DEFAULT (sysdatetime()),
+PRIMARY KEY CLUSTERED 
+(
+	[task_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_DT_task_code] UNIQUE NONCLUSTERED 
+(
+	[task_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Diet_Change_Requests]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Diet_Change_Requests](
+	[request_id] [int] IDENTITY(1,1) NOT NULL,
+	[request_code]  AS (CONVERT([varchar](20),'FR-'+case when [request_id]>(9999) then CONVERT([varchar](10),[request_id]) else right('0000'+CONVERT([varchar](10),[request_id]),(4)) end)) PERSISTED,
+	[horse_id] [int] NOT NULL,
+	[requested_by] [int] NOT NULL,
+	[item_id] [int] NULL,
+	[request_detail] [nvarchar](255) NOT NULL,
+	[reason] [nvarchar](500) NOT NULL,
+	[requested_at] [datetime2](0) NOT NULL,
+	[status] [varchar](20) NOT NULL,
+	[decided_by] [int] NULL,
+	[decided_at] [datetime2](0) NULL,
+	[vet_note] [nvarchar](500) NULL,
+	[nutrition_plan_id] [int] NULL,
+ CONSTRAINT [PK_Diet_Change_Requests] PRIMARY KEY CLUSTERED 
+(
+	[request_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_DCR_request_code] UNIQUE NONCLUSTERED 
+(
+	[request_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Email_Logs]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Email_Logs](
+	[log_id] [bigint] IDENTITY(1,1) NOT NULL,
+	[to_email] [nvarchar](255) NOT NULL,
+	[user_id] [int] NULL,
+	[purpose] [varchar](40) NOT NULL,
+	[subject] [nvarchar](255) NULL,
+	[status] [varchar](10) NOT NULL,
+	[error] [nvarchar](1000) NULL,
+	[sent_at] [datetime2](7) NOT NULL CONSTRAINT [DF_EL_sent_at]  DEFAULT (sysdatetime()),
+ CONSTRAINT [PK_Email_Logs] PRIMARY KEY CLUSTERED 
+(
+	[log_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[External_Competitions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[External_Competitions](
+	[competition_id] [int] IDENTITY(1,1) NOT NULL,
+	[competition_name] [nvarchar](150) NOT NULL,
+	[organizer] [nvarchar](150) NOT NULL,
+	[location] [nvarchar](100) NOT NULL,
+	[start_date] [date] NOT NULL,
+	[race_distance_m] [decimal](7, 2) NOT NULL,
+	[standard_entry_fee] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[competition_code] [varchar](30) NULL,
+	[registration_deadline] [date] NULL,
+	[entry_conditions] [nvarchar](500) NULL,
+	[source_note] [nvarchar](255) NULL,
+	[is_finished] [bit] NOT NULL CONSTRAINT [DF_EC_is_finished]  DEFAULT ((0)),
+	[min_age_years] [int] NULL,
+	[max_age_years] [int] NULL,
+	[min_weight_kg] [decimal](6, 2) NULL,
+	[max_weight_kg] [decimal](6, 2) NULL,
+	[allowed_breeds] [nvarchar](500) NULL,
+	[slots] [int] NOT NULL CONSTRAINT [DF_EC_slots]  DEFAULT ((1)),
+	[tournament_status] [varchar](20) NOT NULL CONSTRAINT [DF_EC_status]  DEFAULT ('DRAFT'),
+	[published_at] [datetime2](7) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[competition_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Groom_Profiles]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Groom_Profiles](
+	[user_id] [int] NOT NULL,
+	[assigned_barn_zone] [nvarchar](50) NULL,
+	[shift_type] [varchar](20) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Horse_Owner_Profiles]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Horse_Owner_Profiles](
+	[user_id] [int] NOT NULL,
+	[tax_code] [varchar](30) NULL,
+	[billing_address] [nvarchar](255) NULL,
+	[service_status] [varchar](30) NOT NULL CONSTRAINT [DF_HOP_service_status]  DEFAULT ('ACTIVE'),
+	[suspended_since] [date] NULL,
+	[suspension_reason] [nvarchar](255) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Horse_Registrations]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Horse_Registrations](
+	[registration_id] [int] IDENTITY(1,1) NOT NULL,
+	[registration_code]  AS (CONVERT([varchar](20),'REG-'+case when [registration_id]>(9999) then CONVERT([varchar](10),[registration_id]) else right('0000'+CONVERT([varchar](10),[registration_id]),(4)) end)) PERSISTED,
+	[horse_id] [int] NOT NULL,
+	[owner_id] [int] NOT NULL,
+	[submitted_at] [datetime2](0) NOT NULL CONSTRAINT [DF_HR_submitted_at]  DEFAULT (sysdatetime()),
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_HR_status]  DEFAULT ('PENDING_REVIEW'),
+	[first_issue] [nvarchar](255) NULL,
+	[decision_note] [nvarchar](500) NULL,
+	[allow_resubmit] [bit] NOT NULL CONSTRAINT [DF_HR_allow_resubmit]  DEFAULT ((0)),
+	[decided_by] [int] NULL,
+	[decided_at] [datetime2](0) NULL,
+ CONSTRAINT [PK_Horse_Registrations] PRIMARY KEY CLUSTERED 
+(
+	[registration_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_HR_code] UNIQUE NONCLUSTERED 
+(
+	[registration_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Horses]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Horses](
+	[horse_id] [int] IDENTITY(1,1) NOT NULL,
+	[horse_name] [nvarchar](100) NOT NULL,
+	[dob] [date] NOT NULL,
+	[gender] [varchar](10) NOT NULL,
+	[breed] [nvarchar](50) NOT NULL DEFAULT ('Thoroughbred'),
+	[pedigree] [nvarchar](255) NULL,
+	[weight_kg] [decimal](6, 2) NOT NULL,
+	[health_status] [varchar](20) NOT NULL CONSTRAINT [DF_Horses_health_status]  DEFAULT ('HEALTHY'),
+	[is_locked] [bit] NOT NULL DEFAULT ((0)),
+	[prize_share_pct] [decimal](5, 2) NOT NULL DEFAULT ((0.00)),
+	[owner_id] [int] NOT NULL,
+	[stall_id] [int] NULL,
+	[created_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[horse_code]  AS (CONVERT([varchar](20),'HT-'+case when [horse_id]>(9999) then CONVERT([varchar](10),[horse_id]) else right('0000'+CONVERT([varchar](10),[horse_id]),(4)) end)) PERSISTED,
+	[color] [nvarchar](50) NULL,
+	[height_hands] [decimal](4, 1) NULL,
+	[passport_no] [varchar](50) NULL,
+	[health_cert_issuer] [nvarchar](150) NULL,
+	[health_cert_expiry] [date] NULL,
+	[assigned_trainer_id] [int] NULL,
+	[lock_reason] [nvarchar](500) NULL,
+	[locked_by] [int] NULL,
+	[locked_at] [datetime2](0) NULL,
+	[lock_review_date] [date] NULL,
+	[version] [bigint] NOT NULL CONSTRAINT [DF_Horses_version]  DEFAULT ((0)),
+	[height_cm] [decimal](5, 1) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[horse_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_Horses_horse_code] UNIQUE NONCLUSTERED 
+(
+	[horse_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Injury_Marks]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Injury_Marks](
+	[mark_id] [int] IDENTITY(1,1) NOT NULL,
+	[record_id] [int] NULL,
+	[coord_x] [decimal](6, 2) NOT NULL,
+	[coord_y] [decimal](6, 2) NOT NULL,
+	[severity_level] [varchar](20) NOT NULL,
+	[affected_body_part] [nvarchar](100) NOT NULL,
+	[notes] [nvarchar](max) NULL,
+	[horse_id] [int] NULL,
+	[case_id] [int] NULL,
+	[created_by] [int] NULL,
+	[created_at] [datetime2](7) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[mark_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Inventory_Items]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Inventory_Items](
+	[item_id] [int] IDENTITY(1,1) NOT NULL,
+	[item_name] [nvarchar](255) NULL,
+	[category] [nvarchar](100) NULL,
+	[unit] [nvarchar](20) NOT NULL,
+	[unit_price] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[current_stock] [decimal](10, 2) NOT NULL DEFAULT ((0)),
+	[min_safety_stock] [decimal](10, 2) NOT NULL DEFAULT ((0)),
+	[last_restocked_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[item_code]  AS (CONVERT([varchar](20),'VT-'+case when [item_id]>(9999) then CONVERT([varchar](10),[item_id]) else right('0000'+CONVERT([varchar](10),[item_id]),(4)) end)) PERSISTED,
+	[item_group] [nvarchar](50) NULL,
+	[brand] [nvarchar](100) NULL,
+	[route] [nvarchar](50) NULL,
+	[is_controlled] [bit] NOT NULL CONSTRAINT [DF_II_is_controlled]  DEFAULT ((0)),
+	[requires_prescription] [bit] NOT NULL CONSTRAINT [DF_II_requires_rx]  DEFAULT ((0)),
+	[withdrawal_hours] [int] NULL,
+	[dose_reference] [nvarchar](255) NULL,
+	[note] [nvarchar](500) NULL,
+	[held_stock] [decimal](10, 2) NOT NULL CONSTRAINT [DF_II_held_stock]  DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_II_item_code] UNIQUE NONCLUSTERED 
+(
+	[item_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Inventory_Lots]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Inventory_Lots](
+	[lot_id] [int] IDENTITY(1,1) NOT NULL,
+	[item_id] [int] NOT NULL,
+	[lot_no] [varchar](50) NOT NULL,
+	[expiry_date] [date] NULL,
+	[quantity] [decimal](10, 2) NOT NULL CONSTRAINT [DF_IL_quantity]  DEFAULT ((0)),
+	[received_at] [datetime2](0) NOT NULL CONSTRAINT [DF_IL_received_at]  DEFAULT (sysdatetime()),
+	[po_line_id] [int] NULL,
+ CONSTRAINT [PK_Inventory_Lots] PRIMARY KEY CLUSTERED 
+(
+	[lot_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_IL_item_lot] UNIQUE NONCLUSTERED 
+(
+	[item_id] ASC,
+	[lot_no] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Invoice_Line_Items]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Invoice_Line_Items](
+	[line_item_id] [int] IDENTITY(1,1) NOT NULL,
+	[invoice_id] [int] NOT NULL,
+	[expense_category] [varchar](30) NOT NULL,
+	[reference_id] [int] NULL,
+	[item_description] [nvarchar](255) NOT NULL,
+	[unit_price] [decimal](12, 2) NOT NULL,
+	[quantity] [decimal](8, 2) NOT NULL DEFAULT ((1)),
+	[amount]  AS ([unit_price]*[quantity]),
+	[service_date] [datetime] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[line_item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Invoice_Refunds]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Invoice_Refunds](
+	[refund_id] [int] IDENTITY(1,1) NOT NULL,
+	[invoice_id] [int] NOT NULL,
+	[amount] [decimal](12, 2) NOT NULL,
+	[reason] [nvarchar](500) NOT NULL,
+	[status] [varchar](20) NOT NULL,
+	[requested_at] [datetime2](7) NOT NULL,
+	[transaction_ref] [nvarchar](100) NULL,
+	[transferred_on] [date] NULL,
+	[transferred_by] [nvarchar](150) NULL,
+	[confirmed_by] [int] NULL,
+	[confirmed_at] [datetime2](7) NULL,
+	[note] [nvarchar](500) NULL,
+ CONSTRAINT [PK_Invoice_Refunds] PRIMARY KEY CLUSTERED 
+(
+	[refund_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Invoices]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Invoices](
+	[invoice_id] [int] IDENTITY(1,1) NOT NULL,
+	[invoice_code] [varchar](30) NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[owner_id] [int] NOT NULL,
+	[billing_month] [varchar](7) NOT NULL,
+	[subtotal_amount] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[prize_deduction_amount] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[final_payable_amount] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[payment_status] [varchar](20) NOT NULL CONSTRAINT [DF_Invoices_payment_status]  DEFAULT ('UNPAID'),
+	[issued_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[due_date] [date] NOT NULL,
+	[version] [bigint] NOT NULL CONSTRAINT [DF_Invoices_version]  DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[invoice_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+UNIQUE NONCLUSTERED 
+(
+	[invoice_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Material_Requisitions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Material_Requisitions](
+	[requisition_id] [int] IDENTITY(1,1) NOT NULL,
+	[requisition_code]  AS (CONVERT([varchar](20),'RQ-'+case when [requisition_id]>(9999) then CONVERT([varchar](10),[requisition_id]) else right('0000'+CONVERT([varchar](10),[requisition_id]),(4)) end)) PERSISTED,
+	[requested_by] [int] NOT NULL,
+	[barn_zone] [nvarchar](50) NULL,
+	[item_id] [int] NOT NULL,
+	[quantity] [decimal](10, 2) NOT NULL,
+	[reason] [nvarchar](500) NOT NULL,
+	[requested_at] [datetime2](0) NOT NULL CONSTRAINT [DF_MRQ_requested_at]  DEFAULT (sysdatetime()),
+	[needed_by] [date] NULL,
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_MRQ_status]  DEFAULT ('SUBMITTED'),
+	[reject_reason] [nvarchar](500) NULL,
+	[issued_quantity] [decimal](10, 2) NULL,
+	[issued_to] [int] NULL,
+	[issued_by] [int] NULL,
+	[issued_at] [datetime2](0) NULL,
+ CONSTRAINT [PK_Material_Requisitions] PRIMARY KEY CLUSTERED 
+(
+	[requisition_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_MR_requisition_code] UNIQUE NONCLUSTERED 
+(
+	[requisition_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Medical_Records]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Medical_Records](
+	[record_id] [int] IDENTITY(1,1) NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[vet_id] [int] NOT NULL,
+	[visit_date] [datetime] NOT NULL,
+	[symptoms] [nvarchar](max) NOT NULL,
+	[diagnosis] [nvarchar](max) NOT NULL,
+	[treatment_performed] [nvarchar](max) NULL,
+	[treatment_fee] [decimal](12, 2) NOT NULL,
+	[is_lockout_ordered] [bit] NOT NULL,
+	[next_due_date] [date] NULL,
+	[created_at] [datetime2](7) NULL,
+	[status] [nvarchar](50) NULL,
+	[treatment_plan] [nvarchar](max) NULL,
+	[case_id] [int] NULL,
+	[severity] [varchar](10) NULL,
+	[assessed_health_status] [varchar](20) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[record_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[medications]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[medications](
+	[id] [int] IDENTITY(1,1) NOT NULL,
+	[category] [varchar](255) NULL,
+	[code] [varchar](255) NOT NULL,
+	[doping_detection_time] [varchar](255) NULL,
+	[name] [varchar](255) NOT NULL,
+	[price] [numeric](38, 2) NULL,
+	[reference_dose] [varchar](255) NULL,
+	[route_of_admin] [varchar](255) NULL,
+	[stock_available] [int] NULL,
+	[unit] [varchar](255) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UKql2ubnmoxyc4xip8hfypisaq8] UNIQUE NONCLUSTERED 
+(
+	[code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Nutrition_Plan_Details]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Nutrition_Plan_Details](
+	[detail_id] [int] IDENTITY(1,1) NOT NULL,
+	[meal_type] [varchar](30) NOT NULL,
+	[quantity] [float] NOT NULL,
+	[inventory_item_id] [int] NOT NULL,
+	[plan_id] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[detail_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Nutrition_Plans]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Nutrition_Plans](
+	[plan_id] [int] IDENTITY(1,1) NOT NULL,
+	[created_date] [datetime2](6) NOT NULL,
+	[end_date] [date] NOT NULL,
+	[notes] [nvarchar](max) NULL,
+	[start_date] [date] NOT NULL,
+	[created_by_id] [int] NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[plan_type] [varchar](20) NOT NULL CONSTRAINT [DF_NP_plan_type]  DEFAULT ('STANDARD'),
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_NP_status]  DEFAULT ('ACTIVE'),
+	[special_instructions] [nvarchar](500) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[plan_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Payment_Transactions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Payment_Transactions](
+	[transaction_id] [int] IDENTITY(1,1) NOT NULL,
+	[invoice_id] [int] NOT NULL,
+	[payment_method] [varchar](30) NOT NULL,
+	[amount_paid] [decimal](12, 2) NOT NULL,
+	[transaction_ref] [varchar](100) NULL,
+	[gateway_trans_id] [varchar](100) NULL,
+	[payment_status] [varchar](20) NOT NULL CONSTRAINT [DF_PT_payment_status]  DEFAULT ('PENDING_VERIFICATION'),
+	[paid_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[notes] [nvarchar](255) NULL,
+	[verified_at] [datetime2](0) NULL,
+	[verified_by] [int] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[transaction_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Prescription_Items]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Prescription_Items](
+	[record_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[dosage] [nvarchar](100) NOT NULL,
+	[quantity_prescribed] [decimal](8, 2) NOT NULL,
+	[unit_price_at_prescription] [decimal](12, 2) NOT NULL,
+	[line_total]  AS ([quantity_prescribed]*[unit_price_at_prescription]),
+PRIMARY KEY CLUSTERED 
+(
+	[record_id] ASC,
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[prescriptions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[prescriptions](
+	[id] [int] IDENTITY(1,1) NOT NULL,
+	[line_total] [numeric](38, 2) NULL,
+	[quantity] [int] NULL,
+	[medication_id] [int] NULL,
+	[stage_id] [int] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Protocol_Items]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Protocol_Items](
+	[protocol_item_id] [int] IDENTITY(1,1) NOT NULL,
+	[phase_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[quantity] [decimal](10, 2) NOT NULL,
+	[unit_price] [decimal](12, 2) NOT NULL,
+	[dosage] [nvarchar](100) NULL,
+	[line_total]  AS ([quantity]*[unit_price]) PERSISTED,
+ CONSTRAINT [PK_Protocol_Items] PRIMARY KEY CLUSTERED 
+(
+	[protocol_item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_PI_phase_item] UNIQUE NONCLUSTERED 
+(
+	[phase_id] ASC,
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Protocol_Phases]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Protocol_Phases](
+	[phase_id] [int] IDENTITY(1,1) NOT NULL,
+	[protocol_id] [int] NOT NULL,
+	[phase_no] [int] NOT NULL,
+	[phase_name] [nvarchar](100) NOT NULL,
+	[start_date] [date] NOT NULL,
+	[duration_days] [int] NOT NULL,
+	[goal] [nvarchar](255) NULL,
+ CONSTRAINT [PK_Protocol_Phases] PRIMARY KEY CLUSTERED 
+(
+	[phase_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_PP_protocol_phase] UNIQUE NONCLUSTERED 
+(
+	[protocol_id] ASC,
+	[phase_no] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Protocol_Progress_Notes]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Protocol_Progress_Notes](
+	[note_id] [int] IDENTITY(1,1) NOT NULL,
+	[protocol_id] [int] NOT NULL,
+	[written_by] [int] NOT NULL,
+	[written_at] [datetime2](0) NOT NULL CONSTRAINT [DF_PPN_written_at]  DEFAULT (sysdatetime()),
+	[content] [nvarchar](1000) NOT NULL,
+ CONSTRAINT [PK_Protocol_Progress_Notes] PRIMARY KEY CLUSTERED 
+(
+	[note_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Purchase_Order_Lines]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Purchase_Order_Lines](
+	[po_line_id] [int] IDENTITY(1,1) NOT NULL,
+	[order_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[quantity_ordered] [decimal](10, 2) NOT NULL,
+	[quantity_received] [decimal](10, 2) NULL,
+	[unit_price] [decimal](12, 2) NULL,
+	[lot_no] [varchar](50) NULL,
+	[expiry_date] [date] NULL,
+ CONSTRAINT [PK_Purchase_Order_Lines] PRIMARY KEY CLUSTERED 
+(
+	[po_line_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_POL_order_item] UNIQUE NONCLUSTERED 
+(
+	[order_id] ASC,
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Purchase_Orders]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Purchase_Orders](
+	[order_id] [int] IDENTITY(1,1) NOT NULL,
+	[expected_delivery_date] [date] NULL,
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_PO_status]  DEFAULT ('ORDERED'),
+	[order_code]  AS (CONVERT([varchar](20),'SHIP-'+case when [order_id]>(9999) then CONVERT([varchar](10),[order_id]) else right('0000'+CONVERT([varchar](10),[order_id]),(4)) end)) PERSISTED,
+	[supplier_id] [int] NULL,
+	[purpose] [varchar](20) NOT NULL CONSTRAINT [DF_PO_purpose]  DEFAULT ('RESTOCK'),
+	[ordered_at] [datetime2](0) NOT NULL CONSTRAINT [DF_PO_ordered_at]  DEFAULT (sysdatetime()),
+	[previous_eta] [date] NULL,
+	[required_by] [date] NULL,
+	[received_at] [datetime2](0) NULL,
+	[created_by] [int] NULL,
+	[note] [nvarchar](500) NULL,
+	[protocol_id] [int] NULL,
+	[requisition_id] [int] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[order_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_PO_order_code] UNIQUE NONCLUSTERED 
+(
+	[order_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Refresh_Tokens]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Refresh_Tokens](
+	[refresh_token_id] [bigint] IDENTITY(1,1) NOT NULL,
+	[created_at] [datetime2](6) NOT NULL,
+	[expires_at] [datetime2](6) NOT NULL,
+	[revoked] [bit] NOT NULL,
+	[token_hash] [varchar](64) NOT NULL,
+	[user_id] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[refresh_token_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UKo2mlirhldriil2y7krapq4frt] UNIQUE NONCLUSTERED 
+(
+	[token_hash] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Registration_Attachments]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Registration_Attachments](
+	[attachment_id] [int] IDENTITY(1,1) NOT NULL,
+	[registration_id] [int] NOT NULL,
+	[doc_type] [varchar](20) NOT NULL,
+	[file_name] [nvarchar](255) NOT NULL,
+	[file_url] [varchar](500) NOT NULL,
+	[file_size_kb] [int] NULL,
+	[mime_type] [varchar](100) NULL,
+	[uploaded_at] [datetime2](0) NOT NULL CONSTRAINT [DF_RA_uploaded_at]  DEFAULT (sysdatetime()),
+	[has_problem] [bit] NOT NULL CONSTRAINT [DF_RA_has_problem]  DEFAULT ((0)),
+	[problem_note] [nvarchar](255) NULL,
+	[file_content] [varbinary](max) NULL,
+ CONSTRAINT [PK_Registration_Attachments] PRIMARY KEY CLUSTERED 
+(
+	[attachment_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Registration_Checks]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Registration_Checks](
+	[registration_id] [int] NOT NULL,
+	[check_key] [varchar](20) NOT NULL,
+	[passed] [bit] NULL,
+	[detail] [nvarchar](500) NULL,
+	[checked_by] [int] NULL,
+	[checked_at] [datetime2](0) NULL,
+ CONSTRAINT [PK_Registration_Checks] PRIMARY KEY CLUSTERED 
+(
+	[registration_id] ASC,
+	[check_key] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Session_Alerts]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Session_Alerts](
+	[alert_id] [int] IDENTITY(1,1) NOT NULL,
+	[training_day_id] [int] NOT NULL,
+	[recipient_id] [int] NOT NULL,
+	[channel] [varchar](20) NOT NULL,
+	[reason] [nvarchar](255) NULL,
+	[sent_at] [datetime2](0) NOT NULL,
+	[seen_at] [datetime2](0) NULL,
+ CONSTRAINT [PK_Session_Alerts] PRIMARY KEY CLUSTERED 
+(
+	[alert_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Session_Readings]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Session_Readings](
+	[reading_id] [bigint] IDENTITY(1,1) NOT NULL,
+	[training_day_id] [int] NULL,
+	[reading_phase] [varchar](10) NOT NULL CONSTRAINT [DF_SR_phase]  DEFAULT ('SESSION'),
+	[recorded_at] [datetime2](0) NOT NULL,
+	[heart_rate_bpm] [int] NOT NULL,
+	[speed_kmh] [decimal](5, 2) NOT NULL,
+	[session_id] [int] NULL,
+ CONSTRAINT [PK_Session_Readings] PRIMARY KEY CLUSTERED 
+(
+	[reading_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Stalls]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Stalls](
+	[stall_id] [int] IDENTITY(1,1) NOT NULL,
+	[stall_code] [varchar](20) NOT NULL,
+	[barn_zone] [nvarchar](50) NOT NULL,
+	[clean_status] [nvarchar](30) NOT NULL CONSTRAINT [DF_Stalls_clean_status]  DEFAULT ('CLEAN'),
+	[monthly_base_fee] [decimal](12, 2) NOT NULL DEFAULT ((0)),
+	[updated_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[assigned_groom_id] [int] NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[stall_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UKc9fdnp6ynsknk1354roj6tp2l] UNIQUE NONCLUSTERED 
+(
+	[stall_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Stock_Count_Lines]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Stock_Count_Lines](
+	[count_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[system_qty] [decimal](10, 2) NOT NULL,
+	[counted_qty] [decimal](10, 2) NOT NULL,
+	[difference]  AS ([counted_qty]-[system_qty]),
+	[reason] [nvarchar](255) NULL,
+ CONSTRAINT [PK_Stock_Count_Lines] PRIMARY KEY CLUSTERED 
+(
+	[count_id] ASC,
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Stock_Counts]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Stock_Counts](
+	[count_id] [int] IDENTITY(1,1) NOT NULL,
+	[count_month] [char](7) NOT NULL,
+	[count_code]  AS (CONVERT([varchar](20),'KK-'+[count_month])) PERSISTED,
+	[counted_by] [int] NOT NULL,
+	[counted_at] [datetime2](0) NOT NULL CONSTRAINT [DF_SC_counted_at]  DEFAULT (sysdatetime()),
+	[status] [varchar](10) NOT NULL CONSTRAINT [DF_SC_status]  DEFAULT ('DRAFT'),
+	[note] [nvarchar](500) NULL,
+ CONSTRAINT [PK_Stock_Counts] PRIMARY KEY CLUSTERED 
+(
+	[count_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_SC_month] UNIQUE NONCLUSTERED 
+(
+	[count_month] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Stock_Holds]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Stock_Holds](
+	[hold_id] [int] IDENTITY(1,1) NOT NULL,
+	[protocol_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[lot_id] [int] NULL,
+	[qty_needed] [decimal](10, 2) NOT NULL,
+	[qty_available] [decimal](10, 2) NOT NULL,
+	[qty_held] [decimal](10, 2) NOT NULL CONSTRAINT [DF_SH_held]  DEFAULT ((0)),
+	[qty_short]  AS (case when [qty_needed]>[qty_held] then [qty_needed]-[qty_held] else (0) end),
+	[eta] [date] NULL,
+	[purchase_order_id] [int] NULL,
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_SH_status]  DEFAULT ('HELD'),
+	[checked_by] [int] NOT NULL,
+	[checked_at] [datetime2](0) NOT NULL CONSTRAINT [DF_SH_checked_at]  DEFAULT (sysdatetime()),
+ CONSTRAINT [PK_Stock_Holds] PRIMARY KEY CLUSTERED 
+(
+	[hold_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Stock_Transactions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Stock_Transactions](
+	[transaction_id] [bigint] IDENTITY(1,1) NOT NULL,
+	[tx_code]  AS (CONVERT([varchar](25),'TX-'+case when [transaction_id]>(9999) then CONVERT([varchar](20),[transaction_id]) else right('0000'+CONVERT([varchar](20),[transaction_id]),(4)) end)) PERSISTED,
+	[tx_type] [varchar](20) NOT NULL,
+	[item_id] [int] NOT NULL,
+	[lot_id] [int] NULL,
+	[quantity] [decimal](10, 2) NOT NULL,
+	[balance_after] [decimal](10, 2) NULL,
+	[ref_type] [varchar](20) NULL,
+	[ref_id] [int] NULL,
+	[performed_by] [int] NOT NULL,
+	[performed_at] [datetime2](0) NOT NULL CONSTRAINT [DF_ST_performed_at]  DEFAULT (sysdatetime()),
+	[note] [nvarchar](500) NULL,
+ CONSTRAINT [PK_Stock_Transactions] PRIMARY KEY CLUSTERED 
+(
+	[transaction_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Suppliers]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Suppliers](
+	[supplier_id] [int] IDENTITY(1,1) NOT NULL,
+	[supplier_name] [nvarchar](150) NOT NULL,
+	[contact_phone] [varchar](20) NULL,
+	[contact_email] [varchar](100) NULL,
+	[address] [nvarchar](255) NULL,
+	[is_active] [bit] NOT NULL CONSTRAINT [DF_Suppliers_is_active]  DEFAULT ((1)),
+ CONSTRAINT [PK_Suppliers] PRIMARY KEY CLUSTERED 
+(
+	[supplier_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_Suppliers_name] UNIQUE NONCLUSTERED 
+(
+	[supplier_name] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Task_Material_Usage]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE TABLE [dbo].[Task_Material_Usage](
+	[task_id] [int] NOT NULL,
+	[item_id] [int] NOT NULL,
+	[quantity_used] [decimal](8, 2) NOT NULL,
+	[unit_price_at_use] [decimal](12, 2) NOT NULL,
+	[total_cost]  AS ([quantity_used]*[unit_price_at_use]),
+PRIMARY KEY CLUSTERED 
+(
+	[task_id] ASC,
+	[item_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+/****** Object:  Table [dbo].[Trainer_Profiles]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Trainer_Profiles](
+	[user_id] [int] NOT NULL,
+	[license_number] [varchar](50) NOT NULL,
+	[experience_years] [int] NOT NULL DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Training_Days]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Training_Days](
+	[training_day_id] [int] IDENTITY(1,1) NOT NULL,
+	[plan_id] [int] NOT NULL,
+	[trainer_id] [int] NOT NULL,
+	[groom_id] [int] NULL,
+	[training_date] [date] NOT NULL,
+	[duration_minutes] [int] NOT NULL,
+	[avg_heart_rate] [decimal](5, 2) NULL,
+	[max_heart_rate] [decimal](5, 2) NULL,
+	[avg_speed_kmh] [decimal](5, 2) NULL,
+	[is_over_threshold] [bit] NOT NULL,
+	[performance_score] [int] NULL,
+	[training_fee] [decimal](10, 2) NOT NULL,
+	[trainer_notes] [nvarchar](max) NULL,
+	[video_url] [varchar](255) NULL,
+	[session_code]  AS (CONVERT([varchar](20),'S-'+case when [training_day_id]>(9999) then CONVERT([varchar](10),[training_day_id]) else right('0000'+CONVERT([varchar](10),[training_day_id]),(4)) end)) PERSISTED,
+	[phase_no] [int] NULL,
+	[start_time] [time](0) NULL,
+	[activity_type] [nvarchar](100) NULL,
+	[track] [nvarchar](100) NULL,
+	[status] [varchar](30) NOT NULL,
+	[hr_threshold_bpm] [int] NULL,
+	[speed_threshold_kmh] [decimal](5, 2) NULL,
+	[paused_at] [datetime2](0) NULL,
+	[paused_reason] [nvarchar](500) NULL,
+	[decision_type] [varchar](20) NULL,
+	[decision_note] [nvarchar](1000) NULL,
+	[decided_by] [int] NULL,
+	[decided_at] [datetime2](0) NULL,
+	[evaluated_by] [int] NULL,
+	[evaluated_at] [datetime2](0) NULL,
+	[created_at] [datetime2](0) NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[training_day_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_TD_session_code] UNIQUE NONCLUSTERED 
+(
+	[session_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Training_Plan_Phases]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Training_Plan_Phases](
+	[phase_id] [int] IDENTITY(1,1) NOT NULL,
+	[plan_id] [int] NOT NULL,
+	[phase_no] [int] NOT NULL,
+	[phase_name] [nvarchar](100) NOT NULL,
+	[duration_weeks] [int] NOT NULL,
+	[intensity] [varchar](10) NOT NULL,
+	[distance_m] [decimal](7, 2) NULL,
+	[target_speed_kmh] [decimal](5, 2) NULL,
+	[track_type] [varchar](20) NULL,
+	[sessions_per_week] [int] NULL,
+	[hr_limit_bpm] [int] NULL,
+ CONSTRAINT [PK_Training_Plan_Phases] PRIMARY KEY CLUSTERED 
+(
+	[phase_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_TPP_plan_phase] UNIQUE NONCLUSTERED 
+(
+	[plan_id] ASC,
+	[phase_no] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Training_Plans]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Training_Plans](
+	[plan_id] [int] IDENTITY(1,1) NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[plan_name] [nvarchar](150) NOT NULL,
+	[start_date] [date] NOT NULL,
+	[end_date] [date] NOT NULL,
+	[created_at] [datetime2](7) NULL DEFAULT (getdate()),
+	[goal] [nvarchar](max) NULL,
+	[head_trainer_id] [int] NOT NULL,
+	[status] [nvarchar](50) NOT NULL CONSTRAINT [DF_Training_Plans_status]  DEFAULT ('PENDING'),
+	[plan_code]  AS (CONVERT([varchar](20),'KH-'+case when [plan_id]>(9999) then CONVERT([varchar](10),[plan_id]) else right('0000'+CONVERT([varchar](10),[plan_id]),(4)) end)) PERSISTED,
+	[plan_type] [nvarchar](50) NULL,
+	[current_phase] [int] NOT NULL CONSTRAINT [DF_TP_current_phase]  DEFAULT ((1)),
+	[paused_reason] [nvarchar](500) NULL,
+	[target_competition_id] [int] NULL,
+	[version] [bigint] NOT NULL CONSTRAINT [DF_Training_Plans_version]  DEFAULT ((0)),
+	[custom_summary] [nvarchar](1000) NULL,
+	[custom_steps] [nvarchar](max) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[plan_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_TP_plan_code] UNIQUE NONCLUSTERED 
+(
+	[plan_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[training_sessions]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[training_sessions](
+	[session_id] [int] IDENTITY(1,1) NOT NULL,
+	[activity_type] [nvarchar](100) NOT NULL,
+	[notes] [nvarchar](max) NULL,
+	[session_date] [datetime2](6) NOT NULL,
+	[status] [varchar](30) NOT NULL,
+	[assigned_to] [int] NULL,
+	[plan_id] [int] NOT NULL,
+	[max_heart_rate] [int] NULL,
+	[max_speed_kmh] [decimal](5, 2) NULL,
+	[started_at] [datetime2](7) NULL,
+	[paused_at] [datetime2](7) NULL,
+	[paused_reason] [nvarchar](500) NULL,
+	[version] [bigint] NOT NULL CONSTRAINT [DF_Training_Sessions_version]  DEFAULT ((0)),
+PRIMARY KEY CLUSTERED 
+(
+	[session_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Treatment_Protocols]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Treatment_Protocols](
+	[protocol_id] [int] IDENTITY(1,1) NOT NULL,
+	[protocol_code]  AS (CONVERT([varchar](20),'PD-'+case when [protocol_id]>(9999) then CONVERT([varchar](10),[protocol_id]) else right('0000'+CONVERT([varchar](10),[protocol_id]),(4)) end)) PERSISTED,
+	[horse_id] [int] NOT NULL,
+	[vet_id] [int] NOT NULL,
+	[case_id] [int] NULL,
+	[record_id] [int] NULL,
+	[version_no] [int] NOT NULL CONSTRAINT [DF_TPR_version]  DEFAULT ((1)),
+	[replaces_protocol_id] [int] NULL,
+	[diagnosis] [nvarchar](500) NOT NULL,
+	[state] [varchar](30) NOT NULL CONSTRAINT [DF_TPR_state]  DEFAULT ('DRAFT'),
+	[required_by] [date] NULL,
+	[is_delayed] [bit] NOT NULL CONSTRAINT [DF_TPR_is_delayed]  DEFAULT ((0)),
+	[training_locked] [bit] NOT NULL CONSTRAINT [DF_TPR_training_locked]  DEFAULT ((0)),
+	[wait_eta] [date] NULL,
+	[wait_note] [nvarchar](500) NULL,
+	[wait_decided_at] [datetime2](0) NULL,
+	[note] [nvarchar](1000) NULL,
+	[outcome] [nvarchar](1000) NULL,
+	[created_at] [datetime2](0) NOT NULL CONSTRAINT [DF_TPR_created_at]  DEFAULT (sysdatetime()),
+	[confirmed_at] [datetime2](0) NULL,
+	[closed_at] [datetime2](0) NULL,
+ CONSTRAINT [PK_Treatment_Protocols] PRIMARY KEY CLUSTERED 
+(
+	[protocol_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_TPR_code] UNIQUE NONCLUSTERED 
+(
+	[protocol_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[treatment_stages]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[treatment_stages](
+	[id] [int] IDENTITY(1,1) NOT NULL,
+	[duration_days] [int] NULL,
+	[goal] [varchar](255) NULL,
+	[stage_name] [varchar](255) NULL,
+	[stage_order] [int] NULL,
+	[start_date] [date] NULL,
+	[protocol_id] [int] NOT NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Users]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Users](
+	[user_id] [int] IDENTITY(1,1) NOT NULL,
+	[username] [varchar](50) NOT NULL,
+	[password_hash] [varchar](255) NOT NULL,
+	[full_name] [nvarchar](100) NOT NULL,
+	[email] [varchar](100) NOT NULL,
+	[phone] [varchar](20) NULL,
+	[role_name] [varchar](30) NOT NULL,
+	[is_active] [bit] NOT NULL DEFAULT ((1)),
+	[created_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[lock_reason] [nvarchar](255) NULL,
+	[locked_at] [datetime2](0) NULL,
+	[last_login_at] [datetime2](0) NULL,
+	[avatar_url] [nvarchar](max) NULL,
+	[email_verified_at] [datetime2](7) NULL,
+	[email_verify_token_hash] [varchar](64) NULL,
+	[email_verify_expires_at] [datetime2](7) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UK6dotkott2kjsp8vw4d0m25fb7] UNIQUE NONCLUSTERED 
+(
+	[email] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UKr43af9ap4edm43mmtq01oddj6] UNIQUE NONCLUSTERED 
+(
+	[username] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Vaccinations]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Vaccinations](
+	[vaccination_id] [int] IDENTITY(1,1) NOT NULL,
+	[vaccination_code]  AS (CONVERT([varchar](20),'VC-'+case when [vaccination_id]>(9999) then CONVERT([varchar](10),[vaccination_id]) else right('0000'+CONVERT([varchar](10),[vaccination_id]),(4)) end)) PERSISTED,
+	[horse_id] [int] NOT NULL,
+	[kind] [varchar](20) NOT NULL,
+	[vaccine_name] [nvarchar](100) NOT NULL,
+	[item_id] [int] NULL,
+	[due_date] [date] NOT NULL,
+	[cycle_months] [int] NULL,
+	[status] [varchar](20) NOT NULL,
+	[done_at] [datetime2](0) NULL,
+	[done_by] [int] NULL,
+	[lot_no] [varchar](50) NULL,
+	[note] [nvarchar](500) NULL,
+ CONSTRAINT [PK_Vaccinations] PRIMARY KEY CLUSTERED 
+(
+	[vaccination_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_VAC_code] UNIQUE NONCLUSTERED 
+(
+	[vaccination_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Vet_Cases]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ARITHABORT ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Vet_Cases](
+	[case_id] [int] IDENTITY(1,1) NOT NULL,
+	[horse_id] [int] NOT NULL,
+	[reported_by] [int] NOT NULL,
+	[case_type] [nvarchar](50) NOT NULL,
+	[description] [nvarchar](max) NOT NULL,
+	[severity] [varchar](20) NOT NULL CONSTRAINT [DF_VC_severity]  DEFAULT ('LOW'),
+	[reported_at] [datetime] NOT NULL DEFAULT (getdate()),
+	[case_code]  AS (CONVERT([varchar](20),'C-'+case when [case_id]>(9999) then CONVERT([varchar](10),[case_id]) else right('0000'+CONVERT([varchar](10),[case_id]),(4)) end)) PERSISTED,
+	[source] [varchar](20) NOT NULL CONSTRAINT [DF_VC_source]  DEFAULT ('GROOM_REPORT'),
+	[training_day_id] [int] NULL,
+	[status] [varchar](20) NOT NULL CONSTRAINT [DF_VC_status]  DEFAULT ('NEW'),
+	[assigned_vet_id] [int] NULL,
+	[outcome] [nvarchar](1000) NULL,
+	[closed_at] [datetime2](0) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[case_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY],
+ CONSTRAINT [UQ_VC_case_code] UNIQUE NONCLUSTERED 
+(
+	[case_code] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+/****** Object:  Table [dbo].[Veterinarian_Profiles]    Script Date: 03/12/2026 11:34:19 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+SET ANSI_PADDING ON
+GO
+CREATE TABLE [dbo].[Veterinarian_Profiles](
+	[user_id] [int] NOT NULL,
+	[vet_license_no] [varchar](50) NOT NULL,
+	[clinic_affiliation] [nvarchar](150) NULL,
+PRIMARY KEY CLUSTERED 
+(
+	[user_id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+
+GO
+SET ANSI_PADDING OFF
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] ADD  CONSTRAINT [DF_DCR_requested_at]  DEFAULT (sysdatetime()) FOR [requested_at]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] ADD  CONSTRAINT [DF_DCR_status]  DEFAULT ('PENDING') FOR [status]
+GO
+ALTER TABLE [dbo].[Medical_Records] ADD  DEFAULT (getdate()) FOR [visit_date]
+GO
+ALTER TABLE [dbo].[Medical_Records] ADD  DEFAULT ((0)) FOR [treatment_fee]
+GO
+ALTER TABLE [dbo].[Medical_Records] ADD  DEFAULT ((0)) FOR [is_lockout_ordered]
+GO
+ALTER TABLE [dbo].[Medical_Records] ADD  DEFAULT (getdate()) FOR [created_at]
+GO
+ALTER TABLE [dbo].[Medical_Records] ADD  DEFAULT ('ACTIVE') FOR [status]
+GO
+ALTER TABLE [dbo].[Session_Alerts] ADD  CONSTRAINT [DF_SA_sent_at]  DEFAULT (sysdatetime()) FOR [sent_at]
+GO
+ALTER TABLE [dbo].[Training_Days] ADD  DEFAULT ((60)) FOR [duration_minutes]
+GO
+ALTER TABLE [dbo].[Training_Days] ADD  DEFAULT ((0)) FOR [is_over_threshold]
+GO
+ALTER TABLE [dbo].[Training_Days] ADD  DEFAULT ((0)) FOR [training_fee]
+GO
+ALTER TABLE [dbo].[Training_Days] ADD  CONSTRAINT [DF_TD_status]  DEFAULT ('SCHEDULED') FOR [status]
+GO
+ALTER TABLE [dbo].[Training_Days] ADD  CONSTRAINT [DF_TD_created_at]  DEFAULT (sysdatetime()) FOR [created_at]
+GO
+ALTER TABLE [dbo].[Vaccinations] ADD  CONSTRAINT [DF_VAC_status]  DEFAULT ('SCHEDULED') FOR [status]
+GO
+ALTER TABLE [dbo].[Audit_Logs]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE SET NULL
+GO
+ALTER TABLE [dbo].[care_tasks]  WITH CHECK ADD  CONSTRAINT [FKhmadkg78k1j1wpineo1kgruc4] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[care_tasks] CHECK CONSTRAINT [FKhmadkg78k1j1wpineo1kgruc4]
+GO
+ALTER TABLE [dbo].[care_tasks]  WITH CHECK ADD  CONSTRAINT [FKpsn1ben9r9hb6ydytjtfgpavc] FOREIGN KEY([assigned_to])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[care_tasks] CHECK CONSTRAINT [FKpsn1ben9r9hb6ydytjtfgpavc]
+GO
+ALTER TABLE [dbo].[Club_Manager_Profiles]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Club_Manager_Profiles]  WITH CHECK ADD  CONSTRAINT [FK40xrwh44huvei7pb5q6xksdw2] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Club_Manager_Profiles] CHECK CONSTRAINT [FK40xrwh44huvei7pb5q6xksdw2]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD FOREIGN KEY([competition_id])
+REFERENCES [dbo].[External_Competitions] ([competition_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_complaint_by] FOREIGN KEY([complaint_decided_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_complaint_by]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_invoice] FOREIGN KEY([invoice_id])
+REFERENCES [dbo].[Invoices] ([invoice_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_invoice]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_owner] FOREIGN KEY([owner_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_owner]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_proposed_by] FOREIGN KEY([proposed_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_proposed_by]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_trainer] FOREIGN KEY([trainer_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_trainer]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [FK_CE_vet] FOREIGN KEY([vet_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [FK_CE_vet]
+GO
+ALTER TABLE [dbo].[Competition_Prizes]  WITH CHECK ADD  CONSTRAINT [FK_CP_competition] FOREIGN KEY([competition_id])
+REFERENCES [dbo].[External_Competitions] ([competition_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Competition_Prizes] CHECK CONSTRAINT [FK_CP_competition]
+GO
+ALTER TABLE [dbo].[Daily_Tasks]  WITH CHECK ADD FOREIGN KEY([groom_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Daily_Tasks]  WITH CHECK ADD FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Daily_Tasks]  WITH CHECK ADD  CONSTRAINT [FK_DT_stall] FOREIGN KEY([stall_id])
+REFERENCES [dbo].[Stalls] ([stall_id])
+GO
+ALTER TABLE [dbo].[Daily_Tasks] CHECK CONSTRAINT [FK_DT_stall]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [FK_DCR_decided_by] FOREIGN KEY([decided_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [FK_DCR_decided_by]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [FK_DCR_horse] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [FK_DCR_horse]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [FK_DCR_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [FK_DCR_item]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [FK_DCR_plan] FOREIGN KEY([nutrition_plan_id])
+REFERENCES [dbo].[Nutrition_Plans] ([plan_id])
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [FK_DCR_plan]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [FK_DCR_requested_by] FOREIGN KEY([requested_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [FK_DCR_requested_by]
+GO
+ALTER TABLE [dbo].[Email_Logs]  WITH CHECK ADD  CONSTRAINT [FK_EL_user] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE SET NULL
+GO
+ALTER TABLE [dbo].[Email_Logs] CHECK CONSTRAINT [FK_EL_user]
+GO
+ALTER TABLE [dbo].[Groom_Profiles]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Groom_Profiles]  WITH CHECK ADD  CONSTRAINT [FK97h676hkecqhqeyse50f3bcre] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Groom_Profiles] CHECK CONSTRAINT [FK97h676hkecqhqeyse50f3bcre]
+GO
+ALTER TABLE [dbo].[Horse_Owner_Profiles]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Horse_Owner_Profiles]  WITH CHECK ADD  CONSTRAINT [FK7sgvtrl5nt2o5s9uchmxc7wsp] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horse_Owner_Profiles] CHECK CONSTRAINT [FK7sgvtrl5nt2o5s9uchmxc7wsp]
+GO
+ALTER TABLE [dbo].[Horse_Registrations]  WITH CHECK ADD  CONSTRAINT [FK_HR_decided_by] FOREIGN KEY([decided_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horse_Registrations] CHECK CONSTRAINT [FK_HR_decided_by]
+GO
+ALTER TABLE [dbo].[Horse_Registrations]  WITH CHECK ADD  CONSTRAINT [FK_HR_horse] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Horse_Registrations] CHECK CONSTRAINT [FK_HR_horse]
+GO
+ALTER TABLE [dbo].[Horse_Registrations]  WITH CHECK ADD  CONSTRAINT [FK_HR_owner] FOREIGN KEY([owner_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horse_Registrations] CHECK CONSTRAINT [FK_HR_owner]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [FK_Horses_assigned_trainer] FOREIGN KEY([assigned_trainer_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [FK_Horses_assigned_trainer]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [FK_Horses_locked_by] FOREIGN KEY([locked_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [FK_Horses_locked_by]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [FK6tmrdcf9q71rxe2h9k3qke7ab] FOREIGN KEY([stall_id])
+REFERENCES [dbo].[Stalls] ([stall_id])
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [FK6tmrdcf9q71rxe2h9k3qke7ab]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [FK8pokgvy68xwkkoc127ewdgky0] FOREIGN KEY([owner_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [FK8pokgvy68xwkkoc127ewdgky0]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD FOREIGN KEY([record_id])
+REFERENCES [dbo].[Medical_Records] ([record_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [FK_IM_case] FOREIGN KEY([case_id])
+REFERENCES [dbo].[Vet_Cases] ([case_id])
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [FK_IM_case]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [FK_IM_created_by] FOREIGN KEY([created_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [FK_IM_created_by]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [FK_IM_horse] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [FK_IM_horse]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [FKegdihdceku2srn1vqi0500ok2] FOREIGN KEY([record_id])
+REFERENCES [dbo].[Medical_Records] ([record_id])
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [FKegdihdceku2srn1vqi0500ok2]
+GO
+ALTER TABLE [dbo].[Inventory_Lots]  WITH CHECK ADD  CONSTRAINT [FK_IL_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Inventory_Lots] CHECK CONSTRAINT [FK_IL_item]
+GO
+ALTER TABLE [dbo].[Inventory_Lots]  WITH CHECK ADD  CONSTRAINT [FK_IL_po_line] FOREIGN KEY([po_line_id])
+REFERENCES [dbo].[Purchase_Order_Lines] ([po_line_id])
+GO
+ALTER TABLE [dbo].[Inventory_Lots] CHECK CONSTRAINT [FK_IL_po_line]
+GO
+ALTER TABLE [dbo].[Invoice_Line_Items]  WITH CHECK ADD FOREIGN KEY([invoice_id])
+REFERENCES [dbo].[Invoices] ([invoice_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Invoice_Refunds]  WITH CHECK ADD  CONSTRAINT [FK_Refund_ConfirmedBy] FOREIGN KEY([confirmed_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Invoice_Refunds] CHECK CONSTRAINT [FK_Refund_ConfirmedBy]
+GO
+ALTER TABLE [dbo].[Invoice_Refunds]  WITH CHECK ADD  CONSTRAINT [FK_Refund_Invoice] FOREIGN KEY([invoice_id])
+REFERENCES [dbo].[Invoices] ([invoice_id])
+GO
+ALTER TABLE [dbo].[Invoice_Refunds] CHECK CONSTRAINT [FK_Refund_Invoice]
+GO
+ALTER TABLE [dbo].[Invoices]  WITH CHECK ADD FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Invoices]  WITH CHECK ADD FOREIGN KEY([owner_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [FK_MRQ_issued_by] FOREIGN KEY([issued_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [FK_MRQ_issued_by]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [FK_MRQ_issued_to] FOREIGN KEY([issued_to])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [FK_MRQ_issued_to]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [FK_MRQ_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [FK_MRQ_item]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [FK_MRQ_requested_by] FOREIGN KEY([requested_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [FK_MRQ_requested_by]
+GO
+ALTER TABLE [dbo].[Medical_Records]  WITH CHECK ADD  CONSTRAINT [FK_MR_case] FOREIGN KEY([case_id])
+REFERENCES [dbo].[Vet_Cases] ([case_id])
+GO
+ALTER TABLE [dbo].[Medical_Records] CHECK CONSTRAINT [FK_MR_case]
+GO
+ALTER TABLE [dbo].[Medical_Records]  WITH CHECK ADD  CONSTRAINT [FK5hlbp3y2umiy4olav5as9rpdm] FOREIGN KEY([vet_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Medical_Records] CHECK CONSTRAINT [FK5hlbp3y2umiy4olav5as9rpdm]
+GO
+ALTER TABLE [dbo].[Medical_Records]  WITH CHECK ADD  CONSTRAINT [FKftprxyci90yvdru5bex33v3iq] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Medical_Records] CHECK CONSTRAINT [FKftprxyci90yvdru5bex33v3iq]
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details]  WITH CHECK ADD  CONSTRAINT [FK9hskifwqi5ytr50hadg7yo1vr] FOREIGN KEY([inventory_item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details] CHECK CONSTRAINT [FK9hskifwqi5ytr50hadg7yo1vr]
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details]  WITH CHECK ADD  CONSTRAINT [FKmbgdogts4igiicg26vuvw36p4] FOREIGN KEY([plan_id])
+REFERENCES [dbo].[Nutrition_Plans] ([plan_id])
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details] CHECK CONSTRAINT [FKmbgdogts4igiicg26vuvw36p4]
+GO
+ALTER TABLE [dbo].[Nutrition_Plans]  WITH CHECK ADD  CONSTRAINT [FKaqo0xfr4ctci1mu6plqolfgl7] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Nutrition_Plans] CHECK CONSTRAINT [FKaqo0xfr4ctci1mu6plqolfgl7]
+GO
+ALTER TABLE [dbo].[Nutrition_Plans]  WITH CHECK ADD  CONSTRAINT [FKf9vw66yp6kg2j2jjvhttue31s] FOREIGN KEY([created_by_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Nutrition_Plans] CHECK CONSTRAINT [FKf9vw66yp6kg2j2jjvhttue31s]
+GO
+ALTER TABLE [dbo].[Payment_Transactions]  WITH CHECK ADD FOREIGN KEY([invoice_id])
+REFERENCES [dbo].[Invoices] ([invoice_id])
+GO
+ALTER TABLE [dbo].[Payment_Transactions]  WITH CHECK ADD  CONSTRAINT [FK_PT_verified_by] FOREIGN KEY([verified_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Payment_Transactions] CHECK CONSTRAINT [FK_PT_verified_by]
+GO
+ALTER TABLE [dbo].[Prescription_Items]  WITH CHECK ADD FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Prescription_Items]  WITH CHECK ADD FOREIGN KEY([record_id])
+REFERENCES [dbo].[Medical_Records] ([record_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Prescription_Items]  WITH CHECK ADD  CONSTRAINT [FK1wb64ydbjm5h7p3fxgnsci2f1] FOREIGN KEY([record_id])
+REFERENCES [dbo].[Medical_Records] ([record_id])
+GO
+ALTER TABLE [dbo].[Prescription_Items] CHECK CONSTRAINT [FK1wb64ydbjm5h7p3fxgnsci2f1]
+GO
+ALTER TABLE [dbo].[prescriptions]  WITH CHECK ADD  CONSTRAINT [FK957asorswh9j2ee6w6471j23o] FOREIGN KEY([medication_id])
+REFERENCES [dbo].[medications] ([id])
+GO
+ALTER TABLE [dbo].[prescriptions] CHECK CONSTRAINT [FK957asorswh9j2ee6w6471j23o]
+GO
+ALTER TABLE [dbo].[prescriptions]  WITH CHECK ADD  CONSTRAINT [FK9hmfl83r0m6ixwh2a9616l3ol] FOREIGN KEY([stage_id])
+REFERENCES [dbo].[treatment_stages] ([id])
+GO
+ALTER TABLE [dbo].[prescriptions] CHECK CONSTRAINT [FK9hmfl83r0m6ixwh2a9616l3ol]
+GO
+ALTER TABLE [dbo].[Protocol_Items]  WITH CHECK ADD  CONSTRAINT [FK_PI_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Protocol_Items] CHECK CONSTRAINT [FK_PI_item]
+GO
+ALTER TABLE [dbo].[Protocol_Items]  WITH CHECK ADD  CONSTRAINT [FK_PI_phase] FOREIGN KEY([phase_id])
+REFERENCES [dbo].[Protocol_Phases] ([phase_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Protocol_Items] CHECK CONSTRAINT [FK_PI_phase]
+GO
+ALTER TABLE [dbo].[Protocol_Phases]  WITH CHECK ADD  CONSTRAINT [FK_PP_protocol] FOREIGN KEY([protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Protocol_Phases] CHECK CONSTRAINT [FK_PP_protocol]
+GO
+ALTER TABLE [dbo].[Protocol_Progress_Notes]  WITH CHECK ADD  CONSTRAINT [FK_PPN_protocol] FOREIGN KEY([protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Protocol_Progress_Notes] CHECK CONSTRAINT [FK_PPN_protocol]
+GO
+ALTER TABLE [dbo].[Protocol_Progress_Notes]  WITH CHECK ADD  CONSTRAINT [FK_PPN_written_by] FOREIGN KEY([written_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Protocol_Progress_Notes] CHECK CONSTRAINT [FK_PPN_written_by]
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines]  WITH CHECK ADD  CONSTRAINT [FK_POL_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines] CHECK CONSTRAINT [FK_POL_item]
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines]  WITH CHECK ADD  CONSTRAINT [FK_POL_order] FOREIGN KEY([order_id])
+REFERENCES [dbo].[Purchase_Orders] ([order_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines] CHECK CONSTRAINT [FK_POL_order]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [FK_PO_created_by] FOREIGN KEY([created_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [FK_PO_created_by]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [FK_PO_protocol] FOREIGN KEY([protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [FK_PO_protocol]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [FK_PO_requisition] FOREIGN KEY([requisition_id])
+REFERENCES [dbo].[Material_Requisitions] ([requisition_id])
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [FK_PO_requisition]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [FK_PO_supplier] FOREIGN KEY([supplier_id])
+REFERENCES [dbo].[Suppliers] ([supplier_id])
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [FK_PO_supplier]
+GO
+ALTER TABLE [dbo].[Refresh_Tokens]  WITH CHECK ADD  CONSTRAINT [FK1lih5y2npsf8u5o3vhdb9y0os] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Refresh_Tokens] CHECK CONSTRAINT [FK1lih5y2npsf8u5o3vhdb9y0os]
+GO
+ALTER TABLE [dbo].[Registration_Attachments]  WITH CHECK ADD  CONSTRAINT [FK_RA_registration] FOREIGN KEY([registration_id])
+REFERENCES [dbo].[Horse_Registrations] ([registration_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Registration_Attachments] CHECK CONSTRAINT [FK_RA_registration]
+GO
+ALTER TABLE [dbo].[Registration_Checks]  WITH CHECK ADD  CONSTRAINT [FK_RC_checked_by] FOREIGN KEY([checked_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Registration_Checks] CHECK CONSTRAINT [FK_RC_checked_by]
+GO
+ALTER TABLE [dbo].[Registration_Checks]  WITH CHECK ADD  CONSTRAINT [FK_RC_registration] FOREIGN KEY([registration_id])
+REFERENCES [dbo].[Horse_Registrations] ([registration_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Registration_Checks] CHECK CONSTRAINT [FK_RC_registration]
+GO
+ALTER TABLE [dbo].[Session_Alerts]  WITH CHECK ADD  CONSTRAINT [FK_SA_recipient] FOREIGN KEY([recipient_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Session_Alerts] CHECK CONSTRAINT [FK_SA_recipient]
+GO
+ALTER TABLE [dbo].[Session_Alerts]  WITH CHECK ADD  CONSTRAINT [FK_SA_session] FOREIGN KEY([training_day_id])
+REFERENCES [dbo].[Training_Days] ([training_day_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Session_Alerts] CHECK CONSTRAINT [FK_SA_session]
+GO
+ALTER TABLE [dbo].[Session_Readings]  WITH CHECK ADD  CONSTRAINT [FK_SR_session] FOREIGN KEY([training_day_id])
+REFERENCES [dbo].[Training_Days] ([training_day_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Session_Readings] CHECK CONSTRAINT [FK_SR_session]
+GO
+ALTER TABLE [dbo].[Stalls]  WITH CHECK ADD  CONSTRAINT [FK_Stalls_assigned_groom] FOREIGN KEY([assigned_groom_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Stalls] CHECK CONSTRAINT [FK_Stalls_assigned_groom]
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines]  WITH CHECK ADD  CONSTRAINT [FK_SCL_count] FOREIGN KEY([count_id])
+REFERENCES [dbo].[Stock_Counts] ([count_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines] CHECK CONSTRAINT [FK_SCL_count]
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines]  WITH CHECK ADD  CONSTRAINT [FK_SCL_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines] CHECK CONSTRAINT [FK_SCL_item]
+GO
+ALTER TABLE [dbo].[Stock_Counts]  WITH CHECK ADD  CONSTRAINT [FK_SC_counted_by] FOREIGN KEY([counted_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Stock_Counts] CHECK CONSTRAINT [FK_SC_counted_by]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [FK_SH_checked_by] FOREIGN KEY([checked_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [FK_SH_checked_by]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [FK_SH_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [FK_SH_item]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [FK_SH_lot] FOREIGN KEY([lot_id])
+REFERENCES [dbo].[Inventory_Lots] ([lot_id])
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [FK_SH_lot]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [FK_SH_po] FOREIGN KEY([purchase_order_id])
+REFERENCES [dbo].[Purchase_Orders] ([order_id])
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [FK_SH_po]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [FK_SH_protocol] FOREIGN KEY([protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [FK_SH_protocol]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [FK_ST_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [FK_ST_item]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [FK_ST_lot] FOREIGN KEY([lot_id])
+REFERENCES [dbo].[Inventory_Lots] ([lot_id])
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [FK_ST_lot]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [FK_ST_user] FOREIGN KEY([performed_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [FK_ST_user]
+GO
+ALTER TABLE [dbo].[Task_Material_Usage]  WITH CHECK ADD FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Task_Material_Usage]  WITH CHECK ADD FOREIGN KEY([task_id])
+REFERENCES [dbo].[Daily_Tasks] ([task_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Trainer_Profiles]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Trainer_Profiles]  WITH CHECK ADD  CONSTRAINT [FKcnouyhrcuky4thfva7wrmgo5v] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Trainer_Profiles] CHECK CONSTRAINT [FKcnouyhrcuky4thfva7wrmgo5v]
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD FOREIGN KEY([groom_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD FOREIGN KEY([plan_id])
+REFERENCES [dbo].[Training_Plans] ([plan_id])
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD FOREIGN KEY([trainer_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD  CONSTRAINT [FK_TD_decided_by] FOREIGN KEY([decided_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Training_Days] CHECK CONSTRAINT [FK_TD_decided_by]
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD  CONSTRAINT [FK_TD_evaluated_by] FOREIGN KEY([evaluated_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Training_Days] CHECK CONSTRAINT [FK_TD_evaluated_by]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [FK_TPP_plan] FOREIGN KEY([plan_id])
+REFERENCES [dbo].[Training_Plans] ([plan_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [FK_TPP_plan]
+GO
+ALTER TABLE [dbo].[Training_Plans]  WITH CHECK ADD  CONSTRAINT [FK_TP_target_competition] FOREIGN KEY([target_competition_id])
+REFERENCES [dbo].[External_Competitions] ([competition_id])
+GO
+ALTER TABLE [dbo].[Training_Plans] CHECK CONSTRAINT [FK_TP_target_competition]
+GO
+ALTER TABLE [dbo].[Training_Plans]  WITH CHECK ADD  CONSTRAINT [FK75iaox5pp0dfku4eb6kqrdas9] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Training_Plans] CHECK CONSTRAINT [FK75iaox5pp0dfku4eb6kqrdas9]
+GO
+ALTER TABLE [dbo].[Training_Plans]  WITH CHECK ADD  CONSTRAINT [FKj0va1w7ghcsjy99edb6ugbo6u] FOREIGN KEY([head_trainer_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Training_Plans] CHECK CONSTRAINT [FKj0va1w7ghcsjy99edb6ugbo6u]
+GO
+ALTER TABLE [dbo].[training_sessions]  WITH CHECK ADD  CONSTRAINT [FK54slql61j05xcm6r3d0kqu8cy] FOREIGN KEY([plan_id])
+REFERENCES [dbo].[Training_Plans] ([plan_id])
+GO
+ALTER TABLE [dbo].[training_sessions] CHECK CONSTRAINT [FK54slql61j05xcm6r3d0kqu8cy]
+GO
+ALTER TABLE [dbo].[training_sessions]  WITH CHECK ADD  CONSTRAINT [FKs92km6l1dtld6mjsssdxur0n3] FOREIGN KEY([assigned_to])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[training_sessions] CHECK CONSTRAINT [FKs92km6l1dtld6mjsssdxur0n3]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FK_TPR_case] FOREIGN KEY([case_id])
+REFERENCES [dbo].[Vet_Cases] ([case_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FK_TPR_case]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FK_TPR_horse] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FK_TPR_horse]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FK_TPR_record] FOREIGN KEY([record_id])
+REFERENCES [dbo].[Medical_Records] ([record_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FK_TPR_record]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FK_TPR_replaces] FOREIGN KEY([replaces_protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FK_TPR_replaces]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FK_TPR_vet] FOREIGN KEY([vet_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FK_TPR_vet]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [FKak2sxnvhmqy82u73pyv0g14ou] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [FKak2sxnvhmqy82u73pyv0g14ou]
+GO
+ALTER TABLE [dbo].[treatment_stages]  WITH CHECK ADD  CONSTRAINT [FKsq381v05byqwvcjo4xpxyr1wl] FOREIGN KEY([protocol_id])
+REFERENCES [dbo].[Treatment_Protocols] ([protocol_id])
+GO
+ALTER TABLE [dbo].[treatment_stages] CHECK CONSTRAINT [FKsq381v05byqwvcjo4xpxyr1wl]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [FK_VAC_done_by] FOREIGN KEY([done_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [FK_VAC_done_by]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [FK_VAC_horse] FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [FK_VAC_horse]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [FK_VAC_item] FOREIGN KEY([item_id])
+REFERENCES [dbo].[Inventory_Items] ([item_id])
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [FK_VAC_item]
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD FOREIGN KEY([reported_by])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD FOREIGN KEY([horse_id])
+REFERENCES [dbo].[Horses] ([horse_id])
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD  CONSTRAINT [FK_VC_assigned_vet] FOREIGN KEY([assigned_vet_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Vet_Cases] CHECK CONSTRAINT [FK_VC_assigned_vet]
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD  CONSTRAINT [FK_VC_session] FOREIGN KEY([training_day_id])
+REFERENCES [dbo].[training_sessions] ([session_id])
+GO
+ALTER TABLE [dbo].[Vet_Cases] CHECK CONSTRAINT [FK_VC_session]
+GO
+ALTER TABLE [dbo].[Veterinarian_Profiles]  WITH CHECK ADD FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+ON DELETE CASCADE
+GO
+ALTER TABLE [dbo].[Veterinarian_Profiles]  WITH CHECK ADD  CONSTRAINT [FKmvd5nveu30y7bo7r2y1qjw7kh] FOREIGN KEY([user_id])
+REFERENCES [dbo].[Users] ([user_id])
+GO
+ALTER TABLE [dbo].[Veterinarian_Profiles] CHECK CONSTRAINT [FKmvd5nveu30y7bo7r2y1qjw7kh]
+GO
+ALTER TABLE [dbo].[Audit_Logs]  WITH CHECK ADD  CONSTRAINT [CHK_AL_area] CHECK  (([area]='care' OR [area]='race' OR [area]='fin' OR [area]='stock' OR [area]='med' OR [area]='train' OR [area]='reg' OR [area]='acct'))
+GO
+ALTER TABLE [dbo].[Audit_Logs] CHECK CONSTRAINT [CHK_AL_area]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [CHK_CE_complaint] CHECK  (([complaint_status] IS NULL OR ([complaint_status]='REJECTED' OR [complaint_status]='ACCEPTED' OR [complaint_status]='PENDING')))
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [CHK_CE_complaint]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [CHK_CE_vet_failed] CHECK  (([registration_status]<>'VET_FAILED' OR [vet_passed]=(0)))
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [CHK_CE_vet_failed]
+GO
+ALTER TABLE [dbo].[Competition_Entries]  WITH CHECK ADD  CONSTRAINT [CHK_Entry_Status] CHECK  (([registration_status]='NO_SLOT' OR [registration_status]='INELIGIBLE' OR [registration_status]='CANCELLED' OR [registration_status]='RESULT_RECORDED' OR [registration_status]='REGISTERED' OR [registration_status]='PAYMENT_EXPIRED' OR [registration_status]='WAITING_PAYMENT' OR [registration_status]='VET_EXPIRED' OR [registration_status]='VET_FAILED' OR [registration_status]='WAITING_VET_EXAM' OR [registration_status]='TRAINER_EXPIRED' OR [registration_status]='TRAINER_REJECTED' OR [registration_status]='WAITING_TRAINER' OR [registration_status]='WAITLISTED'))
+GO
+ALTER TABLE [dbo].[Competition_Entries] CHECK CONSTRAINT [CHK_Entry_Status]
+GO
+ALTER TABLE [dbo].[Competition_Prizes]  WITH CHECK ADD  CONSTRAINT [CHK_CP_amount] CHECK  (([amount]>=(0)))
+GO
+ALTER TABLE [dbo].[Competition_Prizes] CHECK CONSTRAINT [CHK_CP_amount]
+GO
+ALTER TABLE [dbo].[Competition_Prizes]  WITH CHECK ADD  CONSTRAINT [CHK_CP_rank] CHECK  (([rank_no]>=(1) AND [rank_no]<=(100)))
+GO
+ALTER TABLE [dbo].[Competition_Prizes] CHECK CONSTRAINT [CHK_CP_rank]
+GO
+ALTER TABLE [dbo].[Daily_Tasks]  WITH CHECK ADD  CONSTRAINT [CHK_DT_status] CHECK  (([status]='SKIPPED' OR [status]='DONE' OR [status]='IN_PROGRESS' OR [status]='TODO'))
+GO
+ALTER TABLE [dbo].[Daily_Tasks] CHECK CONSTRAINT [CHK_DT_status]
+GO
+ALTER TABLE [dbo].[Daily_Tasks]  WITH CHECK ADD  CONSTRAINT [CHK_Task_Type] CHECK  (([task_type]='OTHER' OR [task_type]='MEDICATION' OR [task_type]='HOOF' OR [task_type]='WALK' OR [task_type]='COOL' OR [task_type]='GROOM' OR [task_type]='CLEAN' OR [task_type]='FEED'))
+GO
+ALTER TABLE [dbo].[Daily_Tasks] CHECK CONSTRAINT [CHK_Task_Type]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [CHK_DCR_decided] CHECK  (([status]='PENDING' OR [decided_at] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [CHK_DCR_decided]
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests]  WITH CHECK ADD  CONSTRAINT [CHK_DCR_status] CHECK  (([status]='REJECTED' OR [status]='APPROVED' OR [status]='PENDING'))
+GO
+ALTER TABLE [dbo].[Diet_Change_Requests] CHECK CONSTRAINT [CHK_DCR_status]
+GO
+ALTER TABLE [dbo].[Email_Logs]  WITH CHECK ADD  CONSTRAINT [CK_EL_status] CHECK  (([status]='SKIPPED' OR [status]='FAILED' OR [status]='SENT'))
+GO
+ALTER TABLE [dbo].[Email_Logs] CHECK CONSTRAINT [CK_EL_status]
+GO
+ALTER TABLE [dbo].[External_Competitions]  WITH CHECK ADD  CONSTRAINT [CHK_EC_age] CHECK  (([min_age_years] IS NULL OR [max_age_years] IS NULL OR [min_age_years]<=[max_age_years]))
+GO
+ALTER TABLE [dbo].[External_Competitions] CHECK CONSTRAINT [CHK_EC_age]
+GO
+ALTER TABLE [dbo].[External_Competitions]  WITH CHECK ADD  CONSTRAINT [CHK_EC_deadline] CHECK  (([registration_deadline] IS NULL OR [registration_deadline]<=[start_date]))
+GO
+ALTER TABLE [dbo].[External_Competitions] CHECK CONSTRAINT [CHK_EC_deadline]
+GO
+ALTER TABLE [dbo].[External_Competitions]  WITH CHECK ADD  CONSTRAINT [CHK_EC_slots] CHECK  (([slots]>(0)))
+GO
+ALTER TABLE [dbo].[External_Competitions] CHECK CONSTRAINT [CHK_EC_slots]
+GO
+ALTER TABLE [dbo].[External_Competitions]  WITH CHECK ADD  CONSTRAINT [CHK_EC_status] CHECK  (([tournament_status]='FINISHED' OR [tournament_status]='PUBLISHED' OR [tournament_status]='DRAFT'))
+GO
+ALTER TABLE [dbo].[External_Competitions] CHECK CONSTRAINT [CHK_EC_status]
+GO
+ALTER TABLE [dbo].[External_Competitions]  WITH CHECK ADD  CONSTRAINT [CHK_EC_weight] CHECK  (([min_weight_kg] IS NULL OR [max_weight_kg] IS NULL OR [min_weight_kg]<=[max_weight_kg]))
+GO
+ALTER TABLE [dbo].[External_Competitions] CHECK CONSTRAINT [CHK_EC_weight]
+GO
+ALTER TABLE [dbo].[Horse_Owner_Profiles]  WITH CHECK ADD  CONSTRAINT [CHK_HOP_service_status] CHECK  (([service_status]='REACTIVATION_PENDING' OR [service_status]='SUSPENDED' OR [service_status]='ACTIVE'))
+GO
+ALTER TABLE [dbo].[Horse_Owner_Profiles] CHECK CONSTRAINT [CHK_HOP_service_status]
+GO
+ALTER TABLE [dbo].[Horse_Registrations]  WITH CHECK ADD  CONSTRAINT [CHK_HR_decided] CHECK  (([status]='CANCELLED' OR [status]='PENDING_REVIEW' OR [decided_at] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Horse_Registrations] CHECK CONSTRAINT [CHK_HR_decided]
+GO
+ALTER TABLE [dbo].[Horse_Registrations]  WITH CHECK ADD  CONSTRAINT [CHK_HR_status] CHECK  (([status]='CANCELLED' OR [status]='REJECTED' OR [status]='APPROVED' OR [status]='PENDING_REVIEW'))
+GO
+ALTER TABLE [dbo].[Horse_Registrations] CHECK CONSTRAINT [CHK_HR_status]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [CHK_Horse_Gender] CHECK  (([gender]='Colt' OR [gender]='Filly' OR [gender]='Stallion' OR [gender]='Mare' OR [gender]='Gelding'))
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [CHK_Horse_Gender]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [CHK_Horse_Health] CHECK  (([health_status]='EMERGENCY' OR [health_status]='QUARANTINE' OR [health_status]='INJURED' OR [health_status]='WATCH' OR [health_status]='HEALTHY' OR [health_status]='Isolated' OR [health_status]='Injured' OR [health_status]='Need_Check' OR [health_status]='Healthy'))
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [CHK_Horse_Health]
+GO
+ALTER TABLE [dbo].[Horses]  WITH CHECK ADD  CONSTRAINT [CHK_Horse_Weight] CHECK  (([weight_kg]>(0)))
+GO
+ALTER TABLE [dbo].[Horses] CHECK CONSTRAINT [CHK_Horse_Weight]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [CHK_Injury_Severity] CHECK  (([severity_level]='SEVERE' OR [severity_level]='MODERATE' OR [severity_level]='MINOR'))
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [CHK_Injury_Severity]
+GO
+ALTER TABLE [dbo].[Injury_Marks]  WITH CHECK ADD  CONSTRAINT [CK_IM_owner] CHECK  (([record_id] IS NOT NULL OR [horse_id] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Injury_Marks] CHECK CONSTRAINT [CK_IM_owner]
+GO
+ALTER TABLE [dbo].[Inventory_Items]  WITH CHECK ADD  CONSTRAINT [CHK_II_withdrawal] CHECK  (([withdrawal_hours]>=(0)))
+GO
+ALTER TABLE [dbo].[Inventory_Items] CHECK CONSTRAINT [CHK_II_withdrawal]
+GO
+ALTER TABLE [dbo].[Inventory_Items]  WITH CHECK ADD  CONSTRAINT [CHK_Item_Held] CHECK  (([held_stock]>=(0) AND [held_stock]<=[current_stock]))
+GO
+ALTER TABLE [dbo].[Inventory_Items] CHECK CONSTRAINT [CHK_Item_Held]
+GO
+ALTER TABLE [dbo].[Inventory_Items]  WITH CHECK ADD  CONSTRAINT [CHK_Item_Stock] CHECK  (([current_stock]>=(0) AND [min_safety_stock]>=(0)))
+GO
+ALTER TABLE [dbo].[Inventory_Items] CHECK CONSTRAINT [CHK_Item_Stock]
+GO
+ALTER TABLE [dbo].[Inventory_Lots]  WITH CHECK ADD  CONSTRAINT [CHK_IL_quantity] CHECK  (([quantity]>=(0)))
+GO
+ALTER TABLE [dbo].[Inventory_Lots] CHECK CONSTRAINT [CHK_IL_quantity]
+GO
+ALTER TABLE [dbo].[Invoice_Line_Items]  WITH CHECK ADD  CONSTRAINT [CHK_Expense_Category] CHECK  (([expense_category]='OTHER' OR [expense_category]='COMPETITION' OR [expense_category]='DIET_EXTRA' OR [expense_category]='DAILY_CARE' OR [expense_category]='MEDICATION' OR [expense_category]='MEDICAL' OR [expense_category]='TRAINING' OR [expense_category]='BOARDING'))
+GO
+ALTER TABLE [dbo].[Invoice_Line_Items] CHECK CONSTRAINT [CHK_Expense_Category]
+GO
+ALTER TABLE [dbo].[Invoice_Refunds]  WITH CHECK ADD  CONSTRAINT [CHK_Refund_Amount] CHECK  (([amount]>=(0)))
+GO
+ALTER TABLE [dbo].[Invoice_Refunds] CHECK CONSTRAINT [CHK_Refund_Amount]
+GO
+ALTER TABLE [dbo].[Invoice_Refunds]  WITH CHECK ADD  CONSTRAINT [CHK_Refund_Done] CHECK  (([status]='PENDING' OR [transaction_ref] IS NOT NULL AND [transferred_on] IS NOT NULL AND [transferred_by] IS NOT NULL AND [confirmed_at] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Invoice_Refunds] CHECK CONSTRAINT [CHK_Refund_Done]
+GO
+ALTER TABLE [dbo].[Invoice_Refunds]  WITH CHECK ADD  CONSTRAINT [CHK_Refund_Status] CHECK  (([status]='DONE' OR [status]='PENDING'))
+GO
+ALTER TABLE [dbo].[Invoice_Refunds] CHECK CONSTRAINT [CHK_Refund_Status]
+GO
+ALTER TABLE [dbo].[Invoices]  WITH CHECK ADD  CONSTRAINT [CHK_Invoice_Status] CHECK  (([payment_status]='REFUND_PENDING' OR [payment_status]='REFUNDED' OR [payment_status]='CANCELLED' OR [payment_status]='PAID' OR [payment_status]='PARTIALLY_PAID' OR [payment_status]='OVERDUE' OR [payment_status]='UNPAID' OR [payment_status]='DRAFT'))
+GO
+ALTER TABLE [dbo].[Invoices] CHECK CONSTRAINT [CHK_Invoice_Status]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [CHK_MRQ_issued] CHECK  (([issued_quantity]>(0)))
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [CHK_MRQ_issued]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [CHK_MRQ_qty] CHECK  (([quantity]>(0)))
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [CHK_MRQ_qty]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [CHK_MRQ_reject] CHECK  (([status]<>'REJECTED' OR [reject_reason] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [CHK_MRQ_reject]
+GO
+ALTER TABLE [dbo].[Material_Requisitions]  WITH CHECK ADD  CONSTRAINT [CHK_MRQ_status] CHECK  (([status]='CANCELLED' OR [status]='REJECTED' OR [status]='ISSUED' OR [status]='WAITING_RESTOCK' OR [status]='CHECKING_STOCK' OR [status]='SUBMITTED' OR [status]='CLOSED'))
+GO
+ALTER TABLE [dbo].[Material_Requisitions] CHECK CONSTRAINT [CHK_MRQ_status]
+GO
+ALTER TABLE [dbo].[Medical_Records]  WITH CHECK ADD  CONSTRAINT [CHK_MR_health] CHECK  (([assessed_health_status]='QUARANTINE' OR [assessed_health_status]='INJURED' OR [assessed_health_status]='WATCH' OR [assessed_health_status]='HEALTHY'))
+GO
+ALTER TABLE [dbo].[Medical_Records] CHECK CONSTRAINT [CHK_MR_health]
+GO
+ALTER TABLE [dbo].[Medical_Records]  WITH CHECK ADD  CONSTRAINT [CHK_MR_severity] CHECK  (([severity]='CRITICAL' OR [severity]='HIGH' OR [severity]='MEDIUM' OR [severity]='LOW'))
+GO
+ALTER TABLE [dbo].[Medical_Records] CHECK CONSTRAINT [CHK_MR_severity]
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details]  WITH CHECK ADD  CONSTRAINT [CHK_NPD_meal_type] CHECK  (([meal_type]='EVENING' OR [meal_type]='NOON' OR [meal_type]='MORNING'))
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details] CHECK CONSTRAINT [CHK_NPD_meal_type]
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details]  WITH CHECK ADD  CONSTRAINT [CHK_NPD_quantity] CHECK  (([quantity]>(0)))
+GO
+ALTER TABLE [dbo].[Nutrition_Plan_Details] CHECK CONSTRAINT [CHK_NPD_quantity]
+GO
+ALTER TABLE [dbo].[Nutrition_Plans]  WITH CHECK ADD  CONSTRAINT [CHK_NP_dates] CHECK  (([end_date]>=[start_date]))
+GO
+ALTER TABLE [dbo].[Nutrition_Plans] CHECK CONSTRAINT [CHK_NP_dates]
+GO
+ALTER TABLE [dbo].[Nutrition_Plans]  WITH CHECK ADD  CONSTRAINT [CHK_NP_plan_type] CHECK  (([plan_type]='MEDICAL' OR [plan_type]='STANDARD'))
+GO
+ALTER TABLE [dbo].[Nutrition_Plans] CHECK CONSTRAINT [CHK_NP_plan_type]
+GO
+ALTER TABLE [dbo].[Nutrition_Plans]  WITH CHECK ADD  CONSTRAINT [CHK_NP_status] CHECK  (([status]='CANCELLED' OR [status]='ENDED' OR [status]='ACTIVE'))
+GO
+ALTER TABLE [dbo].[Nutrition_Plans] CHECK CONSTRAINT [CHK_NP_status]
+GO
+ALTER TABLE [dbo].[Payment_Transactions]  WITH CHECK ADD  CONSTRAINT [CHK_Payment_Trans_Status] CHECK  (([payment_status]='REFUNDED' OR [payment_status]='FAILED' OR [payment_status]='VERIFIED' OR [payment_status]='PENDING_VERIFICATION'))
+GO
+ALTER TABLE [dbo].[Payment_Transactions] CHECK CONSTRAINT [CHK_Payment_Trans_Status]
+GO
+ALTER TABLE [dbo].[Protocol_Items]  WITH CHECK ADD  CONSTRAINT [CHK_PI_qty] CHECK  (([quantity]>(0)))
+GO
+ALTER TABLE [dbo].[Protocol_Items] CHECK CONSTRAINT [CHK_PI_qty]
+GO
+ALTER TABLE [dbo].[Protocol_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_PP_days] CHECK  (([duration_days]>(0)))
+GO
+ALTER TABLE [dbo].[Protocol_Phases] CHECK CONSTRAINT [CHK_PP_days]
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines]  WITH CHECK ADD  CONSTRAINT [CHK_POL_qty] CHECK  (([quantity_ordered]>(0)))
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines] CHECK CONSTRAINT [CHK_POL_qty]
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines]  WITH CHECK ADD  CONSTRAINT [CHK_POL_received] CHECK  (([quantity_received]>=(0)))
+GO
+ALTER TABLE [dbo].[Purchase_Order_Lines] CHECK CONSTRAINT [CHK_POL_received]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [CHK_PO_purpose] CHECK  (([purpose]='REQUISITION' OR [purpose]='PROTOCOL' OR [purpose]='RESTOCK'))
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [CHK_PO_purpose]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [CHK_PO_purpose_ref] CHECK  (([purpose]='RESTOCK' OR [purpose]='PROTOCOL' AND [protocol_id] IS NOT NULL OR [purpose]='REQUISITION' AND [requisition_id] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [CHK_PO_purpose_ref]
+GO
+ALTER TABLE [dbo].[Purchase_Orders]  WITH CHECK ADD  CONSTRAINT [CHK_PO_status] CHECK  (([status]='CANCELLED' OR [status]='RECEIVED' OR [status]='PARTIALLY_RECEIVED' OR [status]='DELAYED' OR [status]='IN_TRANSIT' OR [status]='ORDERED'))
+GO
+ALTER TABLE [dbo].[Purchase_Orders] CHECK CONSTRAINT [CHK_PO_status]
+GO
+ALTER TABLE [dbo].[Registration_Attachments]  WITH CHECK ADD  CONSTRAINT [CHK_RA_doc_type] CHECK  (([doc_type]='OTHER' OR [doc_type]='PASSPORT' OR [doc_type]='OWNERSHIP' OR [doc_type]='HEALTH_CERT'))
+GO
+ALTER TABLE [dbo].[Registration_Attachments] CHECK CONSTRAINT [CHK_RA_doc_type]
+GO
+ALTER TABLE [dbo].[Registration_Checks]  WITH CHECK ADD  CONSTRAINT [CHK_RC_key] CHECK  (([check_key]='OWNERSHIP' OR [check_key]='HEALTH' OR [check_key]='IDENTITY'))
+GO
+ALTER TABLE [dbo].[Registration_Checks] CHECK CONSTRAINT [CHK_RC_key]
+GO
+ALTER TABLE [dbo].[Session_Alerts]  WITH CHECK ADD  CONSTRAINT [CHK_SA_channel] CHECK  (([channel]='EMAIL' OR [channel]='PUSH' OR [channel]='BANNER' OR [channel]='BLOCKING'))
+GO
+ALTER TABLE [dbo].[Session_Alerts] CHECK CONSTRAINT [CHK_SA_channel]
+GO
+ALTER TABLE [dbo].[Session_Readings]  WITH CHECK ADD  CONSTRAINT [CHK_SR_hr] CHECK  (([heart_rate_bpm]>=(0) AND [heart_rate_bpm]<=(300)))
+GO
+ALTER TABLE [dbo].[Session_Readings] CHECK CONSTRAINT [CHK_SR_hr]
+GO
+ALTER TABLE [dbo].[Session_Readings]  WITH CHECK ADD  CONSTRAINT [CHK_SR_phase] CHECK  (([reading_phase]='RECOVERY' OR [reading_phase]='SESSION'))
+GO
+ALTER TABLE [dbo].[Session_Readings] CHECK CONSTRAINT [CHK_SR_phase]
+GO
+ALTER TABLE [dbo].[Session_Readings]  WITH CHECK ADD  CONSTRAINT [CHK_SR_speed] CHECK  (([speed_kmh]>=(0)))
+GO
+ALTER TABLE [dbo].[Session_Readings] CHECK CONSTRAINT [CHK_SR_speed]
+GO
+ALTER TABLE [dbo].[Session_Readings]  WITH CHECK ADD  CONSTRAINT [CK_SR_owner] CHECK  (([training_day_id] IS NOT NULL OR [session_id] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Session_Readings] CHECK CONSTRAINT [CK_SR_owner]
+GO
+ALTER TABLE [dbo].[Stalls]  WITH CHECK ADD  CONSTRAINT [CHK_Stall_Status] CHECK  (([clean_status]='MAINTENANCE' OR [clean_status]='NEEDS_CLEANING' OR [clean_status]='CLEAN'))
+GO
+ALTER TABLE [dbo].[Stalls] CHECK CONSTRAINT [CHK_Stall_Status]
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines]  WITH CHECK ADD  CONSTRAINT [CHK_SCL_counted] CHECK  (([counted_qty]>=(0)))
+GO
+ALTER TABLE [dbo].[Stock_Count_Lines] CHECK CONSTRAINT [CHK_SCL_counted]
+GO
+ALTER TABLE [dbo].[Stock_Counts]  WITH CHECK ADD  CONSTRAINT [CHK_SC_status] CHECK  (([status]='DONE' OR [status]='DRAFT'))
+GO
+ALTER TABLE [dbo].[Stock_Counts] CHECK CONSTRAINT [CHK_SC_status]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [CHK_SH_available] CHECK  (([qty_available]>=(0)))
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [CHK_SH_available]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [CHK_SH_held] CHECK  (([qty_held]>=(0) AND [qty_held]<=[qty_needed] AND [qty_held]<=[qty_available]))
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [CHK_SH_held]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [CHK_SH_needed] CHECK  (([qty_needed]>(0)))
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [CHK_SH_needed]
+GO
+ALTER TABLE [dbo].[Stock_Holds]  WITH CHECK ADD  CONSTRAINT [CHK_SH_status] CHECK  (([status]='ISSUED' OR [status]='RELEASED' OR [status]='SHORT' OR [status]='HELD'))
+GO
+ALTER TABLE [dbo].[Stock_Holds] CHECK CONSTRAINT [CHK_SH_status]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [CHK_ST_quantity] CHECK  (([tx_type]='ADJUST' OR [quantity]>(0)))
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [CHK_ST_quantity]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [CHK_ST_ref_type] CHECK  (([ref_type]='OTHER' OR [ref_type]='PRESCRIPTION' OR [ref_type]='TASK' OR [ref_type]='STOCK_COUNT' OR [ref_type]='PURCHASE_ORDER' OR [ref_type]='REQUISITION' OR [ref_type]='PROTOCOL'))
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [CHK_ST_ref_type]
+GO
+ALTER TABLE [dbo].[Stock_Transactions]  WITH CHECK ADD  CONSTRAINT [CHK_ST_type] CHECK  (([tx_type]='DISPOSE' OR [tx_type]='RETURN' OR [tx_type]='ADJUST' OR [tx_type]='RELEASE' OR [tx_type]='HOLD' OR [tx_type]='ISSUE' OR [tx_type]='RECEIVE'))
+GO
+ALTER TABLE [dbo].[Stock_Transactions] CHECK CONSTRAINT [CHK_ST_type]
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD  CONSTRAINT [CHK_Perf_Score] CHECK  (([performance_score]>=(1) AND [performance_score]<=(10)))
+GO
+ALTER TABLE [dbo].[Training_Days] CHECK CONSTRAINT [CHK_Perf_Score]
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD  CONSTRAINT [CHK_TD_decision] CHECK  (([decision_type]='STOP_VET' OR [decision_type]='STOP_REST' OR [decision_type]='CONTINUE'))
+GO
+ALTER TABLE [dbo].[Training_Days] CHECK CONSTRAINT [CHK_TD_decision]
+GO
+ALTER TABLE [dbo].[Training_Days]  WITH CHECK ADD  CONSTRAINT [CHK_TD_status] CHECK  (([status]='CANCELLED' OR [status]='COMPLETED' OR [status]='STOPPED' OR [status]='PAUSED_PENDING_TRAINER' OR [status]='IN_PROGRESS' OR [status]='SCHEDULED'))
+GO
+ALTER TABLE [dbo].[Training_Days] CHECK CONSTRAINT [CHK_TD_status]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_TPP_hr] CHECK  (([hr_limit_bpm]>=(40) AND [hr_limit_bpm]<=(260)))
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [CHK_TPP_hr]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_TPP_intensity] CHECK  (([intensity]='HIGH' OR [intensity]='MEDIUM' OR [intensity]='LOW'))
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [CHK_TPP_intensity]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_TPP_sessions] CHECK  (([sessions_per_week]>=(1) AND [sessions_per_week]<=(14)))
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [CHK_TPP_sessions]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_TPP_track] CHECK  (([track_type]='SYNTHETIC' OR [track_type]='DIRT' OR [track_type]='TURF'))
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [CHK_TPP_track]
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases]  WITH CHECK ADD  CONSTRAINT [CHK_TPP_weeks] CHECK  (([duration_weeks]>(0)))
+GO
+ALTER TABLE [dbo].[Training_Plan_Phases] CHECK CONSTRAINT [CHK_TPP_weeks]
+GO
+ALTER TABLE [dbo].[Training_Plans]  WITH CHECK ADD  CONSTRAINT [CHK_Plan_Dates] CHECK  (([end_date]>=[start_date]))
+GO
+ALTER TABLE [dbo].[Training_Plans] CHECK CONSTRAINT [CHK_Plan_Dates]
+GO
+ALTER TABLE [dbo].[Training_Plans]  WITH CHECK ADD  CONSTRAINT [CHK_Plan_Status] CHECK  (([status]='CANCELLED' OR [status]='COMPLETED' OR [status]='PAUSED' OR [status]='ACTIVE' OR [status]='PENDING'))
+GO
+ALTER TABLE [dbo].[Training_Plans] CHECK CONSTRAINT [CHK_Plan_Status]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH CHECK ADD  CONSTRAINT [CHK_TPR_state] CHECK  (([state]='CANCELLED' OR [state]='SUPERSEDED' OR [state]='COMPLETED' OR [state]='ON_HOLD_PAYMENT' OR [state]='IN_TREATMENT' OR [state]='READY_FOR_DISPENSING' OR [state]='VET_CONFIRMED' OR [state]='REQUIRES_VET_REVIEW' OR [state]='WAITING_RESTOCK' OR [state]='STOCK_SHORTAGE' OR [state]='STOCK_AVAILABLE' OR [state]='WAITING_STOCK_CHECK' OR [state]='DRAFT'))
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [CHK_TPR_state]
+GO
+ALTER TABLE [dbo].[Treatment_Protocols]  WITH NOCHECK ADD  CONSTRAINT [CHK_TPR_version] CHECK  (([version_no]=(1) AND [replaces_protocol_id] IS NULL OR [version_no]>(1) AND [replaces_protocol_id] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Treatment_Protocols] CHECK CONSTRAINT [CHK_TPR_version]
+GO
+ALTER TABLE [dbo].[Users]  WITH CHECK ADD  CONSTRAINT [CHK_User_Role] CHECK  (([role_name]='Warehouse Manager' OR [role_name]='Horse Owner' OR [role_name]='Groom' OR [role_name]='Veterinarian' OR [role_name]='Trainer' OR [role_name]='Head Trainer' OR [role_name]='Club Manager'))
+GO
+ALTER TABLE [dbo].[Users] CHECK CONSTRAINT [CHK_User_Role]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [CHK_VAC_cycle] CHECK  (([cycle_months]>(0)))
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [CHK_VAC_cycle]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [CHK_VAC_done] CHECK  (([status]<>'DONE' OR [done_at] IS NOT NULL))
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [CHK_VAC_done]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [CHK_VAC_kind] CHECK  (([kind]='DEWORM' OR [kind]='VACCINE'))
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [CHK_VAC_kind]
+GO
+ALTER TABLE [dbo].[Vaccinations]  WITH CHECK ADD  CONSTRAINT [CHK_VAC_status] CHECK  (([status]='SKIPPED' OR [status]='DONE' OR [status]='POSTPONED' OR [status]='SCHEDULED'))
+GO
+ALTER TABLE [dbo].[Vaccinations] CHECK CONSTRAINT [CHK_VAC_status]
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD  CONSTRAINT [CHK_VC_severity] CHECK  (([severity]='CRITICAL' OR [severity]='HIGH' OR [severity]='MEDIUM' OR [severity]='LOW'))
+GO
+ALTER TABLE [dbo].[Vet_Cases] CHECK CONSTRAINT [CHK_VC_severity]
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD  CONSTRAINT [CHK_VC_source] CHECK  (([source]='ROUTINE' OR [source]='OWNER_REQUEST' OR [source]='TRAINER_REQUEST' OR [source]='SESSION_STOP' OR [source]='GROOM_REPORT'))
+GO
+ALTER TABLE [dbo].[Vet_Cases] CHECK CONSTRAINT [CHK_VC_source]
+GO
+ALTER TABLE [dbo].[Vet_Cases]  WITH CHECK ADD  CONSTRAINT [CHK_VC_status] CHECK  (([status]='CANCELLED' OR [status]='CLOSED' OR [status]='MONITORING' OR [status]='IN_EXAM' OR [status]='NEW'))
+GO
+ALTER TABLE [dbo].[Vet_Cases] CHECK CONSTRAINT [CHK_VC_status]
+GO
