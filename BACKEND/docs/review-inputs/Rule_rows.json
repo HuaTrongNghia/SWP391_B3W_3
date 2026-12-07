@@ -1,0 +1,1107 @@
+[
+  {
+    "sheet": "Sheet1",
+    "row": 1,
+    "cells": {
+      "A": "Rule ID",
+      "B": "Related Req ID",
+      "C": "Module",
+      "D": "Rule Type",
+      "E": "Business Rule Statement",
+      "F": "Condition / Trigger",
+      "G": "System Action / Expected Result",
+      "H": "Exception / Error Message",
+      "I": "Test Case / Example Data",
+      "J": "Status",
+      "K": "Evidence Link / Note"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 2,
+    "cells": {
+      "A": "BR_GEN_01",
+      "B": "FR-06.02",
+      "C": "Auth & Admin",
+      "D": "Data Validation",
+      "E": "Username must be 4–30 characters (unaccented letters, digits, dot, underscore); username, email, and phone number must be unique across accounts (case-insensitive).",
+      "F": "User registers or updates account credentials via POST /api/auth/register or profile API.",
+      "G": "System validates regex ^[a-zA-Z0-9._]{4,30}$ and checks case-insensitive uniqueness on username, email, and phone.",
+      "H": "HTTP 400/409 VALIDATION_ERROR / DUPLICATE_ACCOUNT",
+      "I": "Register with existing email 'catngo150805@gmail.com' or username 'ab' -> Rejected with duplicate/format error.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 3,
+    "cells": {
+      "A": "BR_GEN_02",
+      "B": "FR-06.02, FR-06.03",
+      "C": "Auth & Admin",
+      "D": "Data Validation",
+      "E": "Password must be 8–64 characters, contain at least 1 letter and 1 digit, and contain no spaces.",
+      "F": "User submits password on registration, password reset, or change password.",
+      "G": "System validates password length, character composition, and absence of whitespace before hashing.",
+      "H": "HTTP 400 INVALID_PASSWORD_FORMAT",
+      "I": "Enter password 'abc 1234' (contains space) or '12345678' (no letter) -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 4,
+    "cells": {
+      "A": "BR_GEN_03",
+      "B": "FR-06.02, FR-06.05",
+      "C": "Auth & Admin",
+      "D": "Authorization",
+      "E": "Each account holds exactly one role (Club Manager, Trainer, Groom, Veterinarian, Warehouse Manager, or Horse Owner); club staff cannot also be Horse Owners.",
+      "F": "Account creation or role assignment in Users & Roles.",
+      "G": "System enforces single role_name per user record and prevents staff emails/accounts from registering as owners.",
+      "H": "HTTP 403/409 ROLE_CONFLICT",
+      "I": "Attempt to register Horse Owner using active Groom email -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 5,
+    "cells": {
+      "A": "BR_GEN_04",
+      "B": "FR-06.05",
+      "C": "Auth & Admin",
+      "D": "Authorization",
+      "E": "Only the Club Manager can create staff accounts and assign staff roles; the system emails credentials and activation link to the new staff member.",
+      "F": "Club Manager submits Create Staff Account form (POST /api/admin/staff).",
+      "G": "System verifies Club Manager role, creates inactive staff record, and dispatches activation email with credentials.",
+      "H": "HTTP 403 FORBIDDEN",
+      "I": "Head Trainer calls staff creation API -> 403 Forbidden; Club Manager creates Groom -> Activation email sent.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 6,
+    "cells": {
+      "A": "BR_GEN_05",
+      "B": "FR-06.03",
+      "C": "Auth & Admin",
+      "D": "Authentication Rule",
+      "E": "OTP for password recovery/change is 6 digits, valid for 5 minutes, single-use, allows max 5 wrong attempts, and is invalidated when a new OTP is requested.",
+      "F": "User requests or submits OTP in Forgot Password / Change Password flow.",
+      "G": "System generates 6-digit OTP with 5-minute TTL, tracks failed attempts (max 5), and marks used/invalidated on verify or resend.",
+      "H": "HTTP 400 OTP_EXPIRED / OTP_INVALID / OTP_MAX_ATTEMPTS",
+      "I": "Enter wrong OTP 5 times -> Code locked; request new OTP -> Old OTP becomes invalid.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 7,
+    "cells": {
+      "A": "BR_GEN_06",
+      "B": "FR-06.08",
+      "C": "Auth & Admin",
+      "D": "Authorization",
+      "E": "Strict record-level scope: Horse Owners access only their own horses/invoices; Head Trainers only assigned horses; Grooms only horses/tasks in their assigned barn zone.",
+      "F": "Any authenticated user queries or mutates horse, task, session, or invoice resources.",
+      "G": "RBAC & data-scope filter restricts queries and rejects out-of-scope record IDs.",
+      "H": "HTTP 403 ACCESS_DENIED_OUT_OF_SCOPE",
+      "I": "Groom assigned to Zone A requests horse in Zone B -> Denied with 403.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 8,
+    "cells": {
+      "A": "BR_GEN_07",
+      "B": "FR-06.10",
+      "C": "Auth & Admin",
+      "D": "Audit & Logging",
+      "E": "Every create/update/delete of critical data, VetLock/unlock, approval, trainer assignment, payment, service suspension/reactivation, and protocol hold is logged in Audit_Logs.",
+      "F": "Execution of any state-changing administrative or business transaction.",
+      "G": "Audit Logging Service persists actor user_id, timestamp, IP address, target table/id, old_value, new_value, and reason.",
+      "H": "N/A (Immutable append-only log)",
+      "I": "Club Manager locks account or approves horse -> New row created in Audit_Logs with old/new JSON values.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 9,
+    "cells": {
+      "A": "BR_GEN_08",
+      "B": "FR-06.06, FR-06.12",
+      "C": "Auth & Admin",
+      "D": "Lifecycle Gate",
+      "E": "When any user account status changes (Locked, Suspended, Reactivated), the system immediately sends email and in-app notifications with the reason (excluding self-actions).",
+      "F": "Club Manager updates user account or owner service status.",
+      "G": "Notification Service & Email Service dispatch immediate email and in-app notification containing the recorded reason.",
+      "H": "N/A (Logged in Email Log if mail fails)",
+      "I": "Club Manager locks account 'chungua1' with reason -> User receives email and in-app alert.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 10,
+    "cells": {
+      "A": "BR_GEN_09",
+      "B": "FR-06.05, FR-06.07",
+      "C": "Auth & Admin",
+      "D": "Lifecycle Gate",
+      "E": "Newly created staff accounts can only sign in and be assigned care zones, horses, sessions, or tasks after confirming their account via the activation email link.",
+      "F": "Staff login attempt or Club Manager assignment to unconfirmed staff account.",
+      "G": "System checks is_active / email_confirmed flag; blocks login and excludes unconfirmed staff from assignment selectors.",
+      "H": "HTTP 403 ACCOUNT_NOT_ACTIVATED",
+      "I": "Create Groom account without clicking email link -> Login blocked and hidden in Assign Care Zone popup.",
+      "J": "Done",
+      "K": "SRS I.3 BR_GEN_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 11,
+    "cells": {
+      "A": "BR_F1_01",
+      "B": "FR-05.02",
+      "C": "Owner & Finance",
+      "D": "Data Validation",
+      "E": "Horse weight must be > 0 kg, height from 1.0 to 25.0 hands (or 120–205 cm equivalent), date of birth in the past, and passport number unique.",
+      "F": "Horse Owner submits Create Horse Registration form.",
+      "G": "System validates numeric ranges, past DOB constraint, and unique passport_no before saving registration.",
+      "H": "HTTP 400 INVALID_HORSE_ATTRIBUTES",
+      "I": "Submit horse with weight 0 or duplicate passport number -> Validation fails with field error.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 12,
+    "cells": {
+      "A": "BR_F1_02",
+      "B": "FR-05.02",
+      "C": "Owner & Finance",
+      "D": "Cross-record Validation",
+      "E": "A Horse Owner cannot register two horses with the exact same name.",
+      "F": "Horse Owner submits registration with horse_name matching another horse under the same owner_id.",
+      "G": "System queries owner's existing horses/pending registrations for duplicate horse_name and blocks submission.",
+      "H": "HTTP 409 DUPLICATE_HORSE_NAME_FOR_OWNER",
+      "I": "Owner with horse 'Xích Thố 1' submits another registration named 'Xích Thố 1' -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 13,
+    "cells": {
+      "A": "BR_F1_03",
+      "B": "FR-05.04",
+      "C": "Owner & Finance",
+      "D": "State Machine",
+      "E": "A newly registered horse starts as PENDING_REVIEW and becomes APPROVED only when the Club Manager passes all 3 checklist items (owner identity, health certificate, ownership proof).",
+      "F": "Club Manager reviews registration checklist and clicks Approve.",
+      "G": "System verifies all 3 Registration_Checks records have passed=true before transitioning status to APPROVED.",
+      "H": "HTTP 422 CHECKLIST_INCOMPLETE",
+      "I": "Only 2 of 3 checklist items marked Pass -> Approve button disabled / API rejects approval.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 14,
+    "cells": {
+      "A": "BR_F1_04",
+      "B": "FR-05.03, FR-05.04",
+      "C": "Owner & Finance",
+      "D": "Business Constraint",
+      "E": "Rejecting a horse registration requires a reason of at least 10 characters; the Club Manager specifies whether the owner may edit and resubmit.",
+      "F": "Club Manager submits Reject decision on Registration Detail.",
+      "G": "System validates decision_note length >= 10, sets status REJECTED, stores resubmission flag, and notifies owner.",
+      "H": "HTTP 400 REJECTION_REASON_TOO_SHORT",
+      "I": "Enter 5-char rejection note -> Blocked; enter >=10-char note with resubmit=true -> Owner can edit & resubmit.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 15,
+    "cells": {
+      "A": "BR_F1_05",
+      "B": "FR-05.04",
+      "C": "Owner & Finance",
+      "D": "Data Integrity",
+      "E": "Approving a registration must assign an unoccupied stall with CLEAN status; each stall holds at most 1 horse at a time.",
+      "F": "Club Manager approves horse registration and selects target stall_id.",
+      "G": "System verifies stall has no active horse and clean_status == 'CLEAN', links horse to stall, and updates occupancy.",
+      "H": "HTTP 422 STALL_OCCUPIED_OR_DIRTY",
+      "I": "Attempt to assign occupied stall A-01 or dirty stall -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 16,
+    "cells": {
+      "A": "BR_F1_06",
+      "B": "FR-05.04, FR-06.10",
+      "C": "Owner & Finance",
+      "D": "Audit & Logging",
+      "E": "Every approval or rejection of a horse registration is recorded in the Audit Log.",
+      "F": "Club Manager completes Approve or Reject action on Horse_Registrations.",
+      "G": "Audit Logging Service records actor, registration_id, decision, assigned stall/reason, and timestamp.",
+      "H": "N/A",
+      "I": "Approve registration REG-1055 -> Audit Log shows APPROVE_HORSE entry.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 17,
+    "cells": {
+      "A": "BR_F1_07",
+      "B": "FR-05.02, FR-06.13",
+      "C": "Owner & Finance",
+      "D": "File Validation",
+      "E": "New horse registration requires both valid ownership proof and an official veterinary health/quarantine certificate (PDF/JPG/PNG, <=4 MB); incomplete submissions are rejected immediately.",
+      "F": "Horse Owner submits new registration form.",
+      "G": "File Upload Service validates presence of both required doc_types, magic bytes, and <=4 MB size.",
+      "H": "HTTP 400 MISSING_MANDATORY_DOCUMENTS / INVALID_FILE",
+      "I": "Submit registration without health certificate or with .txt file -> Rejected immediately.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 18,
+    "cells": {
+      "A": "BR_F1_08",
+      "B": "FR-02.05, FR-05.04",
+      "C": "Veterinarian",
+      "D": "Business Constraint",
+      "E": "An unapproved horse (PENDING_REVIEW or REJECTED) cannot be placed under VetLock or assigned internal treatment protocols.",
+      "F": "Veterinarian attempts to lock training or create treatment protocol for an unapproved horse.",
+      "G": "System checks horse approval status and blocks medical lockout/protocol creation if not APPROVED.",
+      "H": "HTTP 422 HORSE_NOT_APPROVED",
+      "I": "Try creating treatment protocol for unapproved horse -> Blocked by BR_F1_08.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F1_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 19,
+    "cells": {
+      "A": "BR_F2.1_01",
+      "B": "FR-01.03, FR-01.04",
+      "C": "Training",
+      "D": "Business Constraint",
+      "E": "A training plan can only be created for an APPROVED horse that has an assigned stall and is not under VetLock; each horse can have at most one unfinished plan (Pending, Active, or Paused).",
+      "F": "Head Trainer submits Create Training Plan.",
+      "G": "System checks horse approval, stall_id != null, is_locked == false, and handles replacement if an unfinished plan exists.",
+      "H": "HTTP 422 HORSE_INELIGIBLE_FOR_PLAN",
+      "I": "Attempt to create plan for horse under VetLock -> Blocked with BR_01 notice.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 20,
+    "cells": {
+      "A": "BR_F2.1_02",
+      "B": "FR-01.04, FR-01.08",
+      "C": "Training",
+      "D": "Business Constraint",
+      "E": "A horse under VetLock cannot be scheduled for new training sessions; the system notifies the Head Trainer and Horse Owner when lock occurs.",
+      "F": "Head Trainer attempts to assign session for VetLocked horse, or Vet applies VetLock.",
+      "G": "System rejects session creation for locked horses and dispatches lock alerts to Trainer and Owner.",
+      "H": "HTTP 422 HORSE_UNDER_VET_LOCK",
+      "I": "Vet locks 'O Long' -> Trainer cannot select 'O Long' in Assign Training Session.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 21,
+    "cells": {
+      "A": "BR_F2.1_03",
+      "B": "FR-01.06",
+      "C": "Training",
+      "D": "Temporal Guard",
+      "E": "Training session date and time cannot be in the past and must fall within the active/pending training plan's start and end dates.",
+      "F": "Head Trainer schedules a training session.",
+      "G": "System validates session_datetime > now() and plan.start_date <= session_date <= plan.end_date.",
+      "H": "HTTP 400 SESSION_OUTSIDE_PLAN_WINDOW",
+      "I": "Schedule session for yesterday or after plan end date -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 22,
+    "cells": {
+      "A": "BR_F2.1_04",
+      "B": "FR-01.06",
+      "C": "Training",
+      "D": "Authorization",
+      "E": "Training sessions can only be assigned to an active, confirmed Groom responsible for the horse's barn zone.",
+      "F": "Head Trainer selects Groom in Assign Training Session popup.",
+      "G": "System matches horse's stall barn_zone to active Groom_Profiles.assigned_barn_zone.",
+      "H": "HTTP 422 GROOM_ZONE_MISMATCH",
+      "I": "Try assigning Zone B Groom to a horse stabled in Zone A -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 23,
+    "cells": {
+      "A": "BR_F2.1_05",
+      "B": "FR-01.06",
+      "C": "Training",
+      "D": "Cross-record Validation",
+      "E": "A Groom cannot have two training sessions in overlapping 60-minute time slots; both pending and confirmed sessions count.",
+      "F": "Head Trainer assigns a new training session to a Groom.",
+      "G": "System checks existing PENDING/CONFIRMED/RUNNING sessions for groom_id within [start - 60m, start + 60m].",
+      "H": "HTTP 409 GROOM_SESSION_OVERLAP",
+      "I": "Groom has session at 09:00 -> Try assigning another session at 09:30 -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 24,
+    "cells": {
+      "A": "BR_F2.1_06",
+      "B": "FR-01.02, FR-06.07",
+      "C": "Training",
+      "D": "Authorization",
+      "E": "Club Manager assigns a responsible Head Trainer to each approved horse; Trainers act only on assigned horses, and trainer reassignment transfers unfinished plans.",
+      "F": "Club Manager assigns/transfers horse to Head Trainer and Trainer accepts.",
+      "G": "System updates Horses.assigned_trainer_id and transfers any PENDING/ACTIVE/PAUSED plans to the new trainer.",
+      "H": "HTTP 403 HORSE_NOT_ASSIGNED_TO_TRAINER",
+      "I": "Transfer horse from Trainer 1 to Trainer 2 -> Active plan automatically handed over to Trainer 2.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 25,
+    "cells": {
+      "A": "BR_F2.1_07",
+      "B": "FR-01.11, FR-07.01",
+      "C": "Training",
+      "D": "State Machine",
+      "E": "A newly created training plan is PENDING and becomes ACTIVE only when at least one session is confirmed by the Groom AND the plan start date has arrived.",
+      "F": "Groom confirms session or scheduled activator runs every 5 minutes.",
+      "G": "System transitions plan from PENDING to ACTIVE once start_date <= today and confirmed_session_count >= 1.",
+      "H": "N/A (Remains PENDING until both met)",
+      "I": "Create plan starting tomorrow -> Groom confirms session today -> Plan stays PENDING until tomorrow.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 26,
+    "cells": {
+      "A": "BR_F2.1_08",
+      "B": "FR-01.05",
+      "C": "Training",
+      "D": "State Machine",
+      "E": "A Head Trainer is prohibited from cancelling a training plan once any scheduled session has been confirmed by the Groom or when the plan is ACTIVE.",
+      "F": "Head Trainer clicks Cancel on a training plan.",
+      "G": "System verifies plan.status == PENDING and 0 sessions are confirmed/completed before allowing cancellation.",
+      "H": "HTTP 422 CANNOT_CANCEL_CONFIRMED_OR_ACTIVE_PLAN",
+      "I": "Try cancelling an ACTIVE plan or PENDING plan with a confirmed session -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 27,
+    "cells": {
+      "A": "BR_F2.1_09",
+      "B": "FR-01.06, FR-02.10",
+      "C": "Training",
+      "D": "Cross-record Validation",
+      "E": "Bi-directional schedule conflict guard: training sessions cannot overlap with a horse's scheduled vaccination/deworming or the assigned Groom's Daily_Tasks, and vice versa.",
+      "F": "Scheduling a training session, vaccination/deworming event, or Groom care task.",
+      "G": "System cross-checks timestamps across Training_Days, Vaccinations, and Daily_Tasks and rejects conflicts.",
+      "H": "HTTP 409 SCHEDULE_CONFLICT",
+      "I": "Horse has vaccination on Nov 5 at 09:00 -> Schedule training session at 09:00 -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.1_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 28,
+    "cells": {
+      "A": "BR_F2.2_01",
+      "B": "FR-01.08",
+      "C": "Training",
+      "D": "State Machine",
+      "E": "A training session cannot be started, resumed, or completed while the horse is under VetLock; it can only be cancelled.",
+      "F": "Groom attempts to start/continue session or Trainer attempts to resume session on a locked horse.",
+      "G": "Threshold Check Service verifies horse.is_locked == false before permitting session execution.",
+      "H": "HTTP 422 SESSION_BLOCKED_BY_VETLOCK",
+      "I": "Horse gets locked before scheduled session -> Groom cannot click Start Session.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 29,
+    "cells": {
+      "A": "BR_F2.2_02",
+      "B": "FR-01.08, FR-01.09",
+      "C": "Training",
+      "D": "State Machine",
+      "E": "If heart rate or speed exceeds the phase safety threshold, the session auto-pauses and alerts Trainer & Groom; if Trainer stops it for injury, a Vet_Case is created.",
+      "F": "Groom records a Session_Reading where heart_rate > max_hr or speed > max_speed.",
+      "G": "System sets session status PAUSED, blocks normal readings, sends urgent alert, and creates Vet_Case if stopped.",
+      "H": "N/A (Auto-pause workflow triggered)",
+      "I": "Threshold is 170 bpm -> Groom enters 175 bpm -> Session pauses immediately and alerts Trainer.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 30,
+    "cells": {
+      "A": "BR_F2.2_03",
+      "B": "FR-01.09",
+      "C": "Training",
+      "D": "Authorization",
+      "E": "Cancelling or stopping a session requires a reason, and only the assigned person (Groom/Trainer) can update the session result.",
+      "F": "User submits session cancellation, stop, or reading update.",
+      "G": "System validates actor assignment and non-empty reason field.",
+      "H": "HTTP 403 / 400 UNAUTHORIZED_OR_MISSING_REASON",
+      "I": "Unassigned Groom tries to submit readings for session #8864 -> 403 Forbidden.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 31,
+    "cells": {
+      "A": "BR_F2.2_04",
+      "B": "FR-01.10",
+      "C": "Training",
+      "D": "Data Validation",
+      "E": "Session performance evaluation score must be an integer between 1 and 10.",
+      "F": "Head Trainer submits Performance Evaluation popup.",
+      "G": "System validates 1 <= performance_score <= 10.",
+      "H": "HTTP 400 INVALID_PERFORMANCE_SCORE",
+      "I": "Submit score 0 or 11 -> Rejected; submit score 8 -> Saved.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 32,
+    "cells": {
+      "A": "BR_F2.2_05",
+      "B": "FR-01.10, FR-05.05",
+      "C": "Owner & Finance",
+      "D": "Authorization",
+      "E": "A Horse Owner can view the results and training logs of only their own horses.",
+      "F": "Horse Owner requests training logs or evaluations.",
+      "G": "System filters Training_Days by horse.owner_id == current_user.user_id.",
+      "H": "HTTP 403 FORBIDDEN",
+      "I": "Owner A tries to view training history of Owner B's horse -> 403 Forbidden.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 33,
+    "cells": {
+      "A": "BR_F2.2_06",
+      "B": "FR-01.07",
+      "C": "Training",
+      "D": "State Machine",
+      "E": "Assigned Groom must confirm a session before performing it; only confirmed sessions on an ACTIVE plan can be completed; plan auto-completes when all sessions finish.",
+      "F": "Groom confirms, starts, and finishes a training session.",
+      "G": "System enforces PENDING -> CONFIRMED -> RUNNING -> COMPLETED transitions and checks remaining sessions on plan.",
+      "H": "HTTP 422 INVALID_SESSION_STATE",
+      "I": "Try starting an unconfirmed session -> Blocked; complete last session of plan -> Plan status COMPLETED.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 34,
+    "cells": {
+      "A": "BR_F2.2_07",
+      "B": "FR-01.05, FR-01.09",
+      "C": "Training",
+      "D": "Lifecycle Gate",
+      "E": "When a session is halted due to injury and referred to the Veterinarian, the Head Trainer cannot resume or restart the training plan until the Veterinarian closes the medical case.",
+      "F": "Head Trainer attempts to resume a PAUSED plan linked to an open Vet_Case.",
+      "G": "System checks that linked Vet_Case is CLOSED and VetLock is cleared before permitting plan resume.",
+      "H": "HTTP 422 OPEN_MEDICAL_CASE_BLOCKS_RESUME",
+      "I": "Session stopped & sent to Vet -> Trainer clicks Resume Plan before Vet closes case -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F2.2_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 35,
+    "cells": {
+      "A": "BR_F3_01",
+      "B": "FR-02.03, FR-03.05",
+      "C": "Veterinarian",
+      "D": "Authorization",
+      "E": "Grooms can report incidents only for horses in their barn zone, and Trainers only for assigned horses; cases route to Veterinarian's inbox and reporters see outcomes.",
+      "F": "Groom or Head Trainer submits Incident Report.",
+      "G": "System validates zone/trainer scope, creates Vet_Case, notifies Veterinarian, and exposes status/outcome to reporter.",
+      "H": "HTTP 403 HORSE_OUT_OF_SCOPE",
+      "I": "Groom in Zone A reports incident for Zone A horse -> Delivered to Vet inbox and visible in Groom's 'My Reports'.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 36,
+    "cells": {
+      "A": "BR_F3_02",
+      "B": "FR-02.04, FR-02.05",
+      "C": "Veterinarian",
+      "D": "Authorization",
+      "E": "Only a Veterinarian can create medical records, mark 2D injuries, update official health status, and release VetLock; Trainers/Grooms may only trigger emergency WATCH alerts.",
+      "F": "User attempts medical record creation, injury marking, or VetLock release.",
+      "G": "System restricts clinical mutations and VetLock release strictly to Veterinarian role.",
+      "H": "HTTP 403 VETERINARIAN_ROLE_REQUIRED",
+      "I": "Head Trainer or Club Manager attempts to unlock VetLock -> Denied with 403.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 37,
+    "cells": {
+      "A": "BR_F3_03",
+      "B": "FR-02.05",
+      "C": "Veterinarian",
+      "D": "State Machine",
+      "E": "Applying VetLock auto-cancels all unperformed sessions, pauses the active plan, and notifies Trainer & Owner; releasing VetLock returns the plan to PENDING for session reassignment.",
+      "F": "Veterinarian places or releases VetLock on a horse.",
+      "G": "System cancels PENDING/CONFIRMED Training_Days, sets Training_Plan to PAUSED (or PENDING on unlock), and notifies.",
+      "H": "N/A (Automated cascade)",
+      "I": "Horse has 2 scheduled sessions and ACTIVE plan -> Vet applies lock -> Sessions cancelled, plan PAUSED.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 38,
+    "cells": {
+      "A": "BR_F3_04",
+      "B": "FR-02.06, FR-03.11",
+      "C": "Stable & Inventory",
+      "D": "Business Constraint",
+      "E": "New treatment protocols go to the warehouse for stock check; if stock is sufficient, quantities are reserved as held_stock and cannot be issued elsewhere.",
+      "F": "Veterinarian submits Create Treatment Protocol or Warehouse Manager confirms stock hold.",
+      "G": "System creates Stock_Holds records, increments Inventory_Items.held_stock, and decrements available stock.",
+      "H": "HTTP 422 STOCK_RESERVED_BY_HOLD",
+      "I": "Protocol holds 5 vials -> Available stock drops by 5 -> Groom supply request cannot consume held vials.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 39,
+    "cells": {
+      "A": "BR_F3_05",
+      "B": "FR-03.11, FR-03.14",
+      "C": "Stable & Inventory",
+      "D": "Workflow Rule",
+      "E": "Short medicines cannot be issued: protocol returns to Veterinarian to wait for restock or create a new version; if PO ETA passes protocol required-by date, Veterinarian is alerted.",
+      "F": "Warehouse stock check detects shortage or PO ETA exceeds protocol required_date.",
+      "G": "System flags shortage/ETA on protocol, allows Warehouse PO creation, and alerts Veterinarian on delay.",
+      "H": "HTTP 422 INSUFFICIENT_AVAILABLE_STOCK",
+      "I": "Need 10 units, only 4 available -> Shortage flagged and PO ETA delay alerts Veterinarian.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 40,
+    "cells": {
+      "A": "BR_F3_06",
+      "B": "FR-02.08, FR-03.11",
+      "C": "Stable & Inventory",
+      "D": "Lifecycle Gate",
+      "E": "The warehouse dispenses protocol medicines only after the Veterinarian confirms the stock plan and all due phase invoices have been paid.",
+      "F": "Warehouse Manager clicks Dispense on a protocol phase.",
+      "G": "System verifies Vet stock confirmation and phase invoice status == PAID (unless emergency).",
+      "H": "HTTP 422 PROTOCOL_NOT_CONFIRMED_OR_UNPAID",
+      "I": "Try dispensing before Vet clicks Confirm Stock -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 41,
+    "cells": {
+      "A": "BR_F3_07",
+      "B": "FR-02.08, FR-07.08",
+      "C": "Owner & Finance",
+      "D": "State Machine",
+      "E": "Each protocol phase with medicines generates an invoice due on phase start date; if unpaid by start date, protocol goes ON_HOLD until payment is verified; cancelling cancels unpaid invoices.",
+      "F": "Veterinarian confirms protocol or daily 00:20 billing job runs.",
+      "G": "System generates phase Invoices, places unpaid protocols ON_HOLD on start date, and auto-resumes upon IPN payment.",
+      "H": "HTTP 422 PHASE_ON_HOLD_UNPAID",
+      "I": "Phase 1 unpaid on start date -> 00:20 job puts protocol ON_HOLD -> Owner pays via VNPay -> Auto-resumes.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 42,
+    "cells": {
+      "A": "BR_F3_08",
+      "B": "FR-02.08",
+      "C": "Veterinarian",
+      "D": "Business Constraint",
+      "E": "Emergency protocols (CRITICAL severity / Emergency flag) are still invoiced to the owner but are never placed ON_HOLD for non-payment.",
+      "F": "Veterinarian creates protocol with Emergency flag checked.",
+      "G": "System bypasses payment-hold gate so warehouse can dispense and Vet can administer immediately.",
+      "H": "N/A (Emergency bypass rule)",
+      "I": "Create Emergency protocol -> Dispense immediately without waiting for owner invoice payment.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 43,
+    "cells": {
+      "A": "BR_F3_09",
+      "B": "FR-02.07",
+      "C": "Veterinarian",
+      "D": "Business Constraint",
+      "E": "Cancelling an active treatment protocol after the owner has paid for one or more phases requires a >=10-char reason, notifies the owner, and triggers a refund for unused paid phases.",
+      "F": "Veterinarian submits Cancel Protocol on a protocol with paid phases.",
+      "G": "System validates reason >= 10 chars, cancels protocol, creates REFUNDED invoice/credit for unused funds, and notifies owner.",
+      "H": "HTTP 400 CANCELLATION_REASON_TOO_SHORT",
+      "I": "Owner paid Phase 1 & 2; Vet cancels before Phase 2 starts -> Phase 2 refunded and owner notified.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 44,
+    "cells": {
+      "A": "BR_F3_10",
+      "B": "FR-02.08",
+      "C": "Owner & Finance",
+      "D": "Lifecycle Gate",
+      "E": "Sequential protocol phase payment: Horse Owner can pay for Phase N+1 only after Phase N has been marked completed by the attending Veterinarian.",
+      "F": "Horse Owner attempts to initiate VNPay payment for Phase N+1 invoice.",
+      "G": "System checks status of Phase N; blocks payment initiation if Phase N is not yet COMPLETED.",
+      "H": "HTTP 422 PREVIOUS_PHASE_NOT_COMPLETED",
+      "I": "Phase 1 still in progress -> Owner tries to pay Phase 2 invoice -> Blocked until Vet completes Phase 1.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F3_10"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 45,
+    "cells": {
+      "A": "BR_F4_01",
+      "B": "FR-02.11, FR-03.07",
+      "C": "Stable & Inventory",
+      "D": "Authorization",
+      "E": "For a healthy horse, the assigned Head Trainer creates/edits the nutrition plan; for a horse under VetLock, only the Veterinarian can manage the medical nutrition plan.",
+      "F": "Head Trainer or Veterinarian creates/edits Nutrition_Plans or decides Diet_Change_Requests.",
+      "G": "System checks horse.is_locked to route diet authority between Head Trainer (unlocked) and Veterinarian (locked).",
+      "H": "HTTP 403 DIET_AUTHORITY_LOCKED",
+      "I": "Horse is VetLocked -> Head Trainer tries to edit menu -> Blocked; Veterinarian sets medical diet -> Allowed.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 46,
+    "cells": {
+      "A": "BR_F4_02",
+      "B": "FR-03.07",
+      "C": "Stable & Inventory",
+      "D": "Data Validation",
+      "E": "Nutrition plan meal quantities must be > 0 and end_date cannot be earlier than start_date.",
+      "F": "Trainer or Veterinarian saves a Nutrition_Plan.",
+      "G": "System validates quantity > 0 on all Nutrition_Plan_Details and end_date >= start_date.",
+      "H": "HTTP 400 INVALID_NUTRITION_PLAN_DATES_OR_QTY",
+      "I": "Set end_date before start_date or meal quantity 0 -> Validation error.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 47,
+    "cells": {
+      "A": "BR_F4_03",
+      "B": "FR-03.01, FR-03.02",
+      "C": "Stable & Inventory",
+      "D": "Authorization",
+      "E": "Care tasks can only be assigned to an active, confirmed Groom responsible for the horse's barn zone, and task date/time cannot be in the past.",
+      "F": "Head Trainer submits Assign Care Task popup.",
+      "G": "System validates groom zone match, active status, and scheduled_time >= current_time.",
+      "H": "HTTP 400/422 INVALID_CARE_TASK_ASSIGNMENT",
+      "I": "Assign care task in the past or to wrong zone Groom -> Rejected.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 48,
+    "cells": {
+      "A": "BR_F4_04",
+      "B": "FR-03.03, FR-07.02",
+      "C": "Stable & Inventory",
+      "D": "Temporal Guard",
+      "E": "If a Groom care task is not completed within 45 minutes after its scheduled time, the SLA Monitor (every 5 min) marks it late and sends one alert to the Club Manager.",
+      "F": "Scheduled SLA Monitor job checks open Daily_Tasks.",
+      "G": "System identifies tasks where now() > scheduled_time + 45m and alert_sent == false, marks late, and alerts Club Manager.",
+      "H": "N/A (Automated SLA alert)",
+      "I": "Task at 08:00 still incomplete at 08:46 -> Flagged late and Club Manager receives 1 alert.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 49,
+    "cells": {
+      "A": "BR_F4_05",
+      "B": "FR-03.06, FR-03.11",
+      "C": "Stable & Inventory",
+      "D": "Business Constraint",
+      "E": "Grooms may only request ordinary supplies (no controlled medicines or vaccines); warehouse cannot issue more than available stock; rejecting a request requires a reason.",
+      "F": "Groom submits Material_Requisition or Warehouse Manager processes it.",
+      "G": "System filters out medical/vaccine items for Groom requests, caps issued_qty <= available_stock, and requires reject_reason.",
+      "H": "HTTP 400/422 INVALID_REQUISITION_OR_INSUFFICIENT_STOCK",
+      "I": "Available stock is 3 -> Warehouse tries to issue 5 -> Blocked; reject without reason -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 50,
+    "cells": {
+      "A": "BR_F4_06",
+      "B": "FR-03.14, FR-07.04",
+      "C": "Stable & Inventory",
+      "D": "Lifecycle Gate",
+      "E": "Whenever available stock (current_stock - held_stock) falls below min_safety_stock, the system flags the item as low stock and alerts the Warehouse Manager.",
+      "F": "Any stock issue, hold, or negative adjustment updates Inventory_Items.",
+      "G": "Stock Threshold Alert checks (current_stock - held_stock) < min_safety_stock and notifies Warehouse Manager.",
+      "H": "N/A (Alert notification triggered)",
+      "I": "Item safety level is 20 -> Available drops to 15 -> Low-stock warning banner and alert triggered.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 51,
+    "cells": {
+      "A": "BR_F4_08",
+      "B": "FR-04.09, FR-04.10",
+      "C": "Training",
+      "D": "Temporal Guard",
+      "E": "Upon recording official tournament race results (RESULT_RECORDED), the horse enters a mandatory 7-day post-race recovery period blocking high-intensity training plans.",
+      "F": "Club Manager records tournament race results for a horse.",
+      "G": "System sets post-race recovery window for 7 days and blocks high-intensity Training_Plans overlapping that window.",
+      "H": "HTTP 422 POST_RACE_RECOVERY_RESTRICTION",
+      "I": "Horse races on Nov 10 -> Trainer tries creating high-intensity plan starting Nov 13 -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 52,
+    "cells": {
+      "A": "BR_F5_01",
+      "B": "FR-04.02",
+      "C": "Tournament",
+      "D": "Business Constraint",
+      "E": "Automated race eligibility screening returns only owned horses that concurrently meet tournament criteria (age, weight, breed) and are not under VetLock.",
+      "F": "Horse Owner opens Tournaments screen.",
+      "G": "System evaluates each owned horse against tournament rules and displays eligibility badge and reasons.",
+      "H": "N/A (Filtered/annotated UI list)",
+      "I": "Tournament requires 480–560 kg -> Horse weighing 450 kg is marked 'Not eligible' with weight reason.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F4_01 / BR_F5_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 53,
+    "cells": {
+      "A": "BR_F5_02",
+      "B": "FR-04.02",
+      "C": "Tournament",
+      "D": "Business Constraint",
+      "E": "System cross-checks owned horses against age, weight, breed, VetLock, active treatment protocols, and withdrawal periods, ranking multiple eligible horses by average performance score descending.",
+      "F": "Horse Owner views eligible horses for a published tournament.",
+      "G": "System filters out horses in active treatment/withdrawal/VetLock and sorts qualifying horses by avg performance_score DESC.",
+      "H": "N/A",
+      "I": "Two eligible horses with avg scores 8.5 and 7.0 -> 8.5 horse ranked first with 'Suggested' tag.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_02, BR_F5_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 54,
+    "cells": {
+      "A": "BR_F5_03",
+      "B": "FR-04.04",
+      "C": "Training",
+      "D": "Business Constraint",
+      "E": "Once a horse's race proposal is confirmed by the Head Trainer, a pre-competition safety cap limits the horse to at most 2 training sessions per day until race day.",
+      "F": "Head Trainer assigns training sessions for a horse with a Trainer-confirmed race entry.",
+      "G": "System counts scheduled sessions per day before race_date and rejects a 3rd session on the same day.",
+      "H": "HTTP 422 PRE_COMPETITION_DAILY_SESSION_LIMIT",
+      "I": "Horse has confirmed race entry -> Assign 2 sessions on Nov 8 (OK) -> Assign 3rd session on Nov 8 -> Blocked.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 55,
+    "cells": {
+      "A": "BR_F5_04",
+      "B": "FR-04.07",
+      "C": "Tournament",
+      "D": "Lifecycle Gate",
+      "E": "A race entry cleared by the Veterinarian becomes REGISTERED (eligible for external organizer submission) only after 100% payment of the entry fee via VNPay (or immediately if fee is 0).",
+      "F": "Veterinarian records PASS on Pre-race Exam or VNPay IPN verifies entry-fee payment.",
+      "G": "System creates entry-fee invoice on PASS and transitions entry to REGISTERED only after verified payment.",
+      "H": "HTTP 422 ENTRY_FEE_UNPAID",
+      "I": "Tournament fee 1,000,000 VND -> Vet passes exam -> Entry stays WAITING_PAYMENT until VNPay IPN confirms.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 56,
+    "cells": {
+      "A": "BR_F5_05",
+      "B": "FR-04.09",
+      "C": "Tournament",
+      "D": "Authorization",
+      "E": "Only the Club Manager is authorized to enter official tournament results; saving results logs to Audit_Logs and immediately notifies the Horse Owner.",
+      "F": "Club Manager submits Record Results & Prize Money popup.",
+      "G": "System verifies Club Manager role, calculates prize from prize table, writes Audit_Logs, and notifies owner.",
+      "H": "HTTP 403 CLUB_MANAGER_ROLE_REQUIRED",
+      "I": "Head Trainer attempts to submit final tournament rank -> 403 Forbidden.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 57,
+    "cells": {
+      "A": "BR_F5_06",
+      "B": "FR-04.03, FR-04.08",
+      "C": "Tournament",
+      "D": "State Machine",
+      "E": "Tournament slots are allocated FIFO by submission timestamp; excess entries join a FIFO waitlist and are auto-promoted if an earlier entry fails Vet exam, expires, or cancels.",
+      "F": "Owner proposes horse, deadline expires, or entry fails/cancels.",
+      "G": "Slot Hold & Waitlist Service reserves slots up to capacity, queues overflow in WAITLISTED, and promotes head of queue on release.",
+      "H": "N/A (FIFO queue transition)",
+      "I": "Capacity 8 full -> 9th entry joins Waitlist #1 -> Slot holder expires -> Waitlist #1 moves to WAITING_TRAINER.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 58,
+    "cells": {
+      "A": "BR_F5_07",
+      "B": "FR-04.02",
+      "C": "Tournament",
+      "D": "Business Constraint",
+      "E": "Any horse not yet officially APPROVED by the Club Manager is hidden and unselectable in race proposals and tournament eligibility screening.",
+      "F": "Horse Owner views Tournaments or submits race proposal.",
+      "G": "System excludes horses with registration status != APPROVED from tournament candidate lists.",
+      "H": "HTTP 422 UNAPPROVED_HORSE_CANNOT_ENTER_RACE",
+      "I": "Owner has 1 APPROVED horse and 1 PENDING_REVIEW horse -> Only APPROVED horse appears on Tournaments screen.",
+      "J": "Done",
+      "K": "SRS I.3 BR_F5_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 59,
+    "cells": {
+      "A": "BR_FN_01",
+      "B": "FR-05.08, FR-07.06",
+      "C": "Owner & Finance",
+      "D": "Calculation",
+      "E": "On the 1st of each month (00:30), the system generates one invoice per horse for the prior month's actual charges (stall fee, care supplies, race/transport fees), due on the 10th; zero-charge horses and already-invoiced periods are skipped.",
+      "F": "Monthly Invoice Generator runs on 1st of month or Club Manager triggers batch.",
+      "G": "System aggregates unbilled charges for prior month, generates unique Invoices with due_date = 10th, and skips duplicates/zero totals.",
+      "H": "N/A (Idempotent batch skip)",
+      "I": "Run monthly generation twice for Oct 2026 -> Second run creates 0 duplicate invoices.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 60,
+    "cells": {
+      "A": "BR_FN_02",
+      "B": "FR-05.09, FR-07.07",
+      "C": "Owner & Finance",
+      "D": "Calculation",
+      "E": "From the day after the due date (and grace period), an unpaid invoice becomes OVERDUE and accrues a daily late fee = principal * 1% * days_overdue, notifying the owner.",
+      "F": "Daily Overdue Invoice Scheduler runs at 00:15.",
+      "G": "System calculates late_fee = principal * 0.01 * days_overdue, updates total payable, and notifies Horse Owner.",
+      "H": "N/A",
+      "I": "Invoice principal 5,000,000 VND is 5 days overdue -> Late fee = 250,000 VND accrued.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 61,
+    "cells": {
+      "A": "BR_FN_03",
+      "B": "FR-05.08, FR-05.09",
+      "C": "Owner & Finance",
+      "D": "Lifecycle Gate",
+      "E": "On day 20 after issuance the owner receives a warning; from day 25 unpaid, the invoice is flagged for the Club Manager to suspend the owner's service (reason required).",
+      "F": "Daily Overdue Invoice Scheduler runs at 00:15 or Club Manager opens Suspend Service.",
+      "G": "System dispatches day-20 warning and surfaces >=25-day overdue invoices for Club Manager service suspension.",
+      "H": "HTTP 400 SUSPENSION_REASON_REQUIRED",
+      "I": "Invoice reaches day 25 unpaid -> Appears in suspension queue -> Club Manager suspends with reason.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 62,
+    "cells": {
+      "A": "BR_FN_04",
+      "B": "FR-05.08, FR-05.09",
+      "C": "Owner & Finance",
+      "D": "Calculation",
+      "E": "To restore suspended service, the owner must pay 100% via VNPay: principal + accrued late fee + 3,000,000 VND reactivation fee; verified payment sets status to REACTIVATION_PENDING for Club Manager reactivation.",
+      "F": "Suspended Horse Owner pays overdue invoice via VNPay.",
+      "G": "System includes 3,000,000 VND reactivation fee in payable total and transitions status to REACTIVATION_PENDING upon IPN verification.",
+      "H": "HTTP 422 INSUFFICIENT_PAYMENT_FOR_REACTIVATION",
+      "I": "Suspended owner pays principal + late fee + 3,000,000 VND -> Club Manager clicks Reactivate Service -> Active.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 63,
+    "cells": {
+      "A": "BR_FN_05",
+      "B": "FR-05.09, FR-07.07",
+      "C": "Owner & Finance",
+      "D": "Lifecycle Gate",
+      "E": "If an invoice remains continuously overdue for more than 60 days, the boarding contract is terminated.",
+      "F": "Daily Overdue Invoice Scheduler detects days_overdue > 60.",
+      "G": "System transitions owner/horse boarding contract status to TERMINATED and logs event in Audit_Logs.",
+      "H": "N/A",
+      "I": "Invoice reaches 61 days overdue -> Contract automatically marked TERMINATED.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 64,
+    "cells": {
+      "A": "BR_FN_06",
+      "B": "FR-05.07, FR-07.09",
+      "C": "Owner & Finance",
+      "D": "Security Rule",
+      "E": "An invoice becomes PAID only after server-side VNPay IPN/query verification (valid secure hash, matching txn_ref and amount, idempotent); the browser return URL never marks an invoice paid.",
+      "F": "VNPay sends server-to-server IPN callback or user lands on return URL.",
+      "G": "VNPay IPN Callback API verifies HMAC signature, txn_ref, and amount exactly once before updating Invoices and Payment_Transactions.",
+      "H": "HTTP 400 INVALID_VNPAY_SIGNATURE / AMOUNT_MISMATCH",
+      "I": "Tamper with vnp_Amount on return URL -> Invoice remains UNPAID; valid server IPN -> Marked PAID.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 65,
+    "cells": {
+      "A": "BR_FN_07",
+      "B": "FR-05.10",
+      "C": "Owner & Finance",
+      "D": "Data Integrity",
+      "E": "Club Manager financial reports compute billed/collected amounts, collection rate, debt ageing, revenue by service, and owner debt using only VERIFIED payment transactions (excluding refunded invoices).",
+      "F": "Club Manager opens Financial Report screen.",
+      "G": "Reporting query aggregates Payment_Transactions where payment_status == 'VERIFIED' and excludes REFUNDED invoices.",
+      "H": "N/A",
+      "I": "Pending or failed VNPay transaction exists -> Excluded from Collected total on Financial Report.",
+      "J": "Done",
+      "K": "SRS I.3 BR_FN_07"
+    }
+  }
+]
