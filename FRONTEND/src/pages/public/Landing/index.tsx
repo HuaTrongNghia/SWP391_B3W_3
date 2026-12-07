@@ -114,7 +114,7 @@ export const Landing: React.FC = () => {
       <header className="ht-landing__bar">
         <div className="ht-landing__bar-inner">
           <Link className="ht-landing__logo" to={PATH.landing} data-testid="landing-logo">
-            <img src="/horsetrack-logo.png" alt="" />
+            <img src="/horsetrack-icon.png?v=2" alt="" />
             <span>HorseTrack</span>
           </Link>
           <nav className="ht-landing__nav" aria-label="Mục lục trang">
@@ -244,7 +244,7 @@ export const Landing: React.FC = () => {
 
         <section className="ht-landing__section ht-landing__rules" aria-labelledby="landing-promises-title" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           <div className="ht-landing__inner ht-landing__rules-inner">
-            <img className="ht-landing__rules-mark" src="/horsetrack-logo.png" alt="" />
+            <img className="ht-landing__rules-mark" src="/horsetrack-icon.png?v=2" alt="" />
             <span className="ht-landing__kicker">{c.promises.kicker}</span>
             <h2 id="landing-promises-title">{c.promises.title}</h2>
             <figure className="ht-landing__rule" key={promise} data-testid="landing-promise">
@@ -298,7 +298,7 @@ export const Landing: React.FC = () => {
 
       <footer className="ht-landing__foot">
         <div className="ht-landing__inner ht-landing__foot-grid">
-          <img className="ht-landing__foot-mark" src="/horsetrack-logo.png" alt="HorseTrack" />
+          <img className="ht-landing__foot-mark" src="/horsetrack-icon.png?v=2" alt="HorseTrack" />
           <div className="ht-landing__foot-col">
             <h3>{c.footer.details}</h3>
             {c.footer.detailLines.map((l) => <span key={l}>{l}</span>)}
