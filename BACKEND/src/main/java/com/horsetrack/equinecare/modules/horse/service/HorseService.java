@@ -1,4 +1,9 @@
-{
+package com.horsetrack.equinecare.modules.horse.service;
+
+import com.horsetrack.equinecare.modules.horse.entity.Horse;
+import java.util.List;
+
+public interface HorseService {
     java.util.List<com.horsetrack.equinecare.modules.horse.dto.HorseResponseDTO> getMyHorses(Integer ownerId);
     void lockHorseTraining(Integer horseId, String reason);
     com.horsetrack.equinecare.modules.horse.dto.HorseResponseDTO registerHorse(com.horsetrack.equinecare.modules.horse.dto.HorseRegistrationRequestDTO request);
