@@ -21,7 +21,7 @@ export interface TrainingPlan {
   id: string; horseId: string; horseName: string;
   name: string;
   type: string; goal: string; phases: PlanPhase[];
-  currentPhase: number; week: number; status: PlanStatus; startDate: string; endDate?: string; createdBy: string; pausedReason?: string;
+  currentPhase: number; week: number; status: PlanStatus; startDate: string; startTime?: string; endDate?: string; endTime?: string; createdBy: string; pausedReason?: string;
   staffGuide?: StaffGuide | null;
   trackType?: TrackType | null; canAdjust?: boolean; canCancel?: boolean; canForceCancel?: boolean;
 }

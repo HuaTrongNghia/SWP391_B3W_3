@@ -50,7 +50,9 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
   const [type, setType] = useState<PlanType | ''>(plan ? (TYPES.find((t) => t === plan.type) ?? '') : 'Sức bền');
   const [goal, setGoal] = useState(plan?.goal ?? '');
   const [startDate, setStartDate] = useState(plan ? plan.startDate.split('/').reverse().join('-') : MIN_START);
+  const [startTime, setStartTime] = useState(plan?.startTime ?? '06:00');
   const [endDate, setEndDate] = useState(plan ? (plan.endDate ?? '').split('/').reverse().join('-') : shiftIso(MIN_START, 13));
+  const [endTime, setEndTime] = useState(plan?.endTime ?? '18:00');
   const [phase, setPhase] = useState<PhaseDraft>(plan ? draftOf(plan) : { ...TEMPLATES['Sức bền'] });
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -68,11 +70,12 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
 
   const block = horse ? trainingBlock(horse) : null;
   const restBlock = highIntensityBlock(races, startDate, endDate, phase.intensity) ?? '';
+  const timeOk = (t: string) => /^\d{2}:\d{2}$/.test(t);
   const errors = {
     name: name.trim().length < 5 ? 'Tên giáo án ít nhất 5 ký tự' : name.trim().length > 80 ? 'Tên giáo án tối đa 80 ký tự' : '',
     horse: !horseId ? 'Chọn ngựa' : block ?? '',
-    start: !startDate ? 'Chọn ngày bắt đầu' : editing && startDate < MIN_START ? 'Ngày bắt đầu đã qua. Chọn từ hôm nay trở đi.' : '',
-    end: !endDate ? 'Chọn ngày kết thúc' : endDate < startDate ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi' : startDate && planDays(startDate, endDate) > MAX_PLAN_DAYS ? 'Giáo án dài tối đa 52 tuần' : '',
+    start: !startDate ? 'Chọn ngày bắt đầu' : !timeOk(startTime) ? 'Chọn giờ bắt đầu' : editing && startDate < MIN_START ? 'Ngày bắt đầu đã qua. Chọn từ hôm nay trở đi.' : '',
+    end: !endDate ? 'Chọn ngày kết thúc' : !timeOk(endTime) ? 'Chọn giờ kết thúc' : endDate < startDate ? 'Ngày kết thúc phải từ ngày bắt đầu trở đi' : endDate === startDate && endTime <= startTime ? 'Giờ kết thúc phải sau giờ bắt đầu khi cùng ngày' : startDate && planDays(startDate, endDate) > MAX_PLAN_DAYS ? 'Giáo án dài tối đa 52 tuần' : '',
     type: type ? '' : 'Chọn loại giáo án',
     goal: goal.trim().length < 5 ? 'Mục tiêu ít nhất 5 ký tự' : '',
     phase: restBlock || phaseError(phase),
@@ -89,7 +92,9 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
     setBusy(true);
     try {
       const input = {
-        name: name.trim(), type, goal: goal.trim(), startDate: startDate.split('-').reverse().join('/'), endDate: endDate.split('-').reverse().join('/'),
+        name: name.trim(), type, goal: goal.trim(),
+        startDate: startDate.split('-').reverse().join('/'), startTime,
+        endDate: endDate.split('-').reverse().join('/'), endTime,
         phases: [{ ...phase, no: 1, trackType: phase.trackType as TrackType }],
       };
       if (plan) {
@@ -116,7 +121,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
         title={plan ? `Điều chỉnh giáo án ${plan.id}` : 'Tạo giáo án huấn luyện'}
         sub={plan
           ? 'Sửa được khi giáo án chưa bắt đầu và chưa có buổi nào được Mã phu xác nhận. Không đổi được ngựa.'
-          : 'Chọn ngày bắt đầu, ngày kết thúc, tốc độ mục tiêu và quãng đường. Ngựa đang bị khóa y tế không thể lập giáo án (BR_01).'}
+          : 'Chọn ngày giờ bắt đầu, ngày giờ kết thúc, tốc độ mục tiêu và quãng đường. Ngựa đang bị khóa y tế không thể lập giáo án (BR_01).'}
       />
       {serverError && <Callout tone="danger" testId="plan-server-error" style={{ marginBottom: 16 }}>{serverError}</Callout>}
       {plan && plan.phases.length > 1 && <Callout tone="demo" icon="warn" style={{ marginBottom: 16 }}>Giáo án cũ này có {plan.phases.length} bộ thông số. Lưu điều chỉnh sẽ chỉ giữ bộ đầu tiên.</Callout>}
@@ -133,23 +138,29 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
                   placeholder="VD: Giáo án tăng sức bền cự ly dài" aria-invalid={(tried && !!errors.name) || undefined} />
                 {fieldError(errors.name)}
               </div>
+              <div className="ht-field">
+                <label className="ht-label" htmlFor="horse">Ngựa<span className="ht-req">*</span></label>
+                <select id="horse" className="ht-select" style={{ height: 44 }} value={horseId} disabled={editing} onChange={(e) => setHorseId(e.target.value)} aria-invalid={(tried && !!errors.horse) || undefined}>
+                  <option value="">— Chọn ngựa —</option>
+                  {horses.map((h) => <option key={h.id} value={h.id} disabled={h.trainingLocked}>{h.name} · {h.breed}{h.trainingLocked ? ' — đang khóa tập' : ''}</option>)}
+                </select>
+                {fieldError(errors.horse)}
+              </div>
               <div className="ht-grid-2">
                 <div className="ht-field">
-                  <label className="ht-label" htmlFor="horse">Ngựa<span className="ht-req">*</span></label>
-                  <select id="horse" className="ht-select" style={{ height: 44 }} value={horseId} disabled={editing} onChange={(e) => setHorseId(e.target.value)} aria-invalid={(tried && !!errors.horse) || undefined}>
-                    <option value="">— Chọn ngựa —</option>
-                    {horses.map((h) => <option key={h.id} value={h.id} disabled={h.trainingLocked}>{h.name} · {h.breed}{h.trainingLocked ? ' — đang khóa tập' : ''}</option>)}
-                  </select>
-                  {fieldError(errors.horse)}
-                </div>
-                <div className="ht-field">
-                  <label className="ht-label" htmlFor="start">Ngày bắt đầu<span className="ht-req">*</span></label>
-                  <input id="start" type="date" className="ht-input" value={startDate} min={MIN_START} onChange={(e) => setStartDate(e.target.value)} />
+                  <label className="ht-label" htmlFor="start">Ngày &amp; giờ bắt đầu<span className="ht-req">*</span></label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 122px', gap: 8 }}>
+                    <input id="start" type="date" className="ht-input" value={startDate} min={MIN_START} onChange={(e) => setStartDate(e.target.value)} aria-invalid={(tried && !!errors.start && !startDate) || undefined} />
+                    <input id="start-time" type="time" className="ht-input" data-testid="plan-start-time-input" aria-label="Giờ bắt đầu" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-invalid={(tried && !!errors.start && !timeOk(startTime)) || undefined} />
+                  </div>
                   {fieldError(errors.start)}
                 </div>
                 <div className="ht-field">
-                  <label className="ht-label" htmlFor="end">Ngày kết thúc<span className="ht-req">*</span></label>
-                  <input id="end" type="date" className="ht-input" data-testid="plan-end-input" value={endDate} min={startDate || MIN_START} onChange={(e) => setEndDate(e.target.value)} aria-invalid={(tried && !!errors.end) || undefined} />
+                  <label className="ht-label" htmlFor="end">Ngày &amp; giờ kết thúc<span className="ht-req">*</span></label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 122px', gap: 8 }}>
+                    <input id="end" type="date" className="ht-input" data-testid="plan-end-input" value={endDate} min={startDate || MIN_START} onChange={(e) => setEndDate(e.target.value)} aria-invalid={(tried && !!errors.end) || undefined} />
+                    <input id="end-time" type="time" className="ht-input" data-testid="plan-end-time-input" aria-label="Giờ kết thúc" value={endTime} min={endDate === startDate ? startTime : undefined} onChange={(e) => setEndTime(e.target.value)} aria-invalid={(tried && !!errors.end) || undefined} />
+                  </div>
                   {fieldError(errors.end)}
                 </div>
               </div>
@@ -183,7 +194,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
           <StaffGuidePanel title="Xem trước hướng dẫn cho Mã phu" type={type} guide={plan?.staffGuide && plan.type === type ? plan.staffGuide : guideOf(type)} testId="plan-guide-preview" />
         </div>
 
-        <div><PlanSummary name={name.trim()} horse={horse} type={type} startDate={startDate} endDate={endDate} phase={phase} busy={busy} disabled={tried && !valid} block={block} editing={editing} /></div>
+        <div><PlanSummary name={name.trim()} horse={horse} type={type} startDate={startDate} startTime={startTime} endDate={endDate} endTime={endTime} phase={phase} busy={busy} disabled={tried && !valid} block={block} editing={editing} /></div>
       </div>
     </form>
   );

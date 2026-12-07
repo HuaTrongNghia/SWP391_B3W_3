@@ -61,7 +61,10 @@ export const TrainerPlans: React.FC = () => {
                       <td className="id">{p.id}</td>
                       <td><Link className="strong" to={`/trainer/horses/${p.horseId}`}>{p.horseName}</Link></td>
                       <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
-                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>{p.startDate}<span className="sub">{p.endDate ? `→ ${p.endDate}` : 'chưa có ngày kết thúc'}</span></td>
+                      <td className="mono" style={{ whiteSpace: 'nowrap' }}>
+                        {p.startDate}{p.startTime ? ` ${p.startTime}` : ''}
+                        <span className="sub">{p.endDate ? `→ ${p.endDate}${p.endTime ? ` ${p.endTime}` : ''}` : 'chưa có ngày kết thúc'}</span>
+                      </td>
                       <td>{ph ? <>{phaseLoad(ph)}<span className="sub">{phaseHr(ph)}</span></> : '—'}</td>
                       <td><Badge tone={PLAN_LABEL[p.status][1]}>{PLAN_LABEL[p.status][0]}</Badge>{p.pausedReason && <span className="sub" style={{ maxWidth: 220 }}>{p.pausedReason}</span>}</td>
                       <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>

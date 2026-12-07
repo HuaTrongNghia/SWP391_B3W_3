@@ -1,5 +1,6 @@
 import { trackLabel } from './trainerApi/labels';
 import { simulationFromBe, type BeSimulation } from '../features/heart-rate-simulation/beMapping';
+import { readPlanTimes } from './trainerApi/plansApi';
 import type { AxiosAdapter } from 'axios';
 import { be, type ApiResponse } from './beClient';
 import { loadInvoices, loadPayments, mapInvoice, type BeInvoice } from './beFinance';
@@ -280,11 +281,16 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
   async trainingPlans() {
     if (me()?.role === 'HorseOwner') return (await ownerProgress()).map(({ plan }) => plan);
     const [page, horses] = await Promise.all([data<{ content: BePlan[] }>('/training-plans', { page: 0, size: 500 }).catch(() => ({ content: [] })), LOADERS.horses()]);
+    const savedTimes = readPlanTimes();
     return page.content.map((p) => {
       const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 864e5)));
+      const times = savedTimes[String(p.planId)];
       return {
         id: String(p.planId), horseId: (byName(horses, p.horseName)?.id as string) ?? '', horseName: p.horseName, name: p.planName,
-        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}), startDate: ddmmyyyy(p.startDate), endDate: ddmmyyyy(p.endDate), createdBy: '—', staffGuide: p.staffGuide ?? null,
+        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}),
+        startDate: ddmmyyyy(p.startDate), ...(times?.startTime ? { startTime: times.startTime } : {}),
+        endDate: ddmmyyyy(p.endDate), ...(times?.endTime ? { endTime: times.endTime } : {}),
+        createdBy: '—', staffGuide: p.staffGuide ?? null,
         trackType: p.trackType ?? phaseTrack(p.phases), canAdjust: !!p.canAdjust, canCancel: !!p.canCancel, canForceCancel: !!p.canForceCancel,
         phases: toPhases(p.phases),
         currentPhase: currentPhaseOf(p.phases), week: Math.max(1, Math.round((p.progress ?? 0) * weeks / 100)), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
