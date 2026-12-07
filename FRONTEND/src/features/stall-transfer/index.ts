@@ -1,0 +1,1 @@
+export { ManagerStable } from './ManagerStable';
