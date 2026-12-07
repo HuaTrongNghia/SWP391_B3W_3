@@ -1,0 +1,1362 @@
+[
+  {
+    "sheet": "Sheet1",
+    "row": 1,
+    "cells": {
+      "A": "Req ID",
+      "B": "Module",
+      "C": "Functional Requirement / User Story",
+      "D": "Actor",
+      "E": "Priority",
+      "F": "Acceptance Criteria",
+      "G": "Test / Demo Scenario",
+      "H": "UI / API / Page",
+      "I": "Owner",
+      "J": "Status",
+      "K": "Evidence Link / Note"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 2,
+    "cells": {
+      "A": "FR-01.01",
+      "B": "Training",
+      "C": "View Head Trainer Herd Overview (filtered by zone, health status, horse name)",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Displays only assigned horses with health status, training-lock flag, stall, current plan, latest evaluation, and attention alerts; supports filtering by barn zone, health status, and horse name.",
+      "G": "Login as Head Trainer -> Open Herd Overview -> Verify only assigned horses appear and filters work.",
+      "H": "Herd Overview Screen (/trainer/horses)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.01; UC-01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 3,
+    "cells": {
+      "A": "FR-01.02",
+      "B": "Training",
+      "C": "View Authorized Horse Training Record (read-only health & medical info)",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Shows assigned horse's active plan, session history, heart-rate/speed metrics, evaluations, race entries, and read-only health/medical records; denies access (403) to unassigned horses.",
+      "G": "Open assigned horse detail -> Verify health tab is read-only; try accessing unassigned horse ID -> Denied.",
+      "H": "Horse Training Record Screen (/trainer/horses/:id)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.02; BR_GEN_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 4,
+    "cells": {
+      "A": "FR-01.03",
+      "B": "Training",
+      "C": "Create One-Phase Training Plan with Parameter Validation",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Validates name (5–80 chars), goal (>=5 chars), duration (1–12 weeks), distance (200–4,000m), frequency (1–7 sessions/week), and HR limit (120–200 bpm).",
+      "G": "Submit valid plan -> Created as PENDING; enter invalid HR (e.g. 250 bpm) or 15 weeks -> Validation error.",
+      "H": "Create Training Plan Screen · POST /api/training-plans",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.03; UC-01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 5,
+    "cells": {
+      "A": "FR-01.04",
+      "B": "Training",
+      "C": "Enforce Training Plan Eligibility, Replacement & Pre-Race Rest Guards",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Rejects plan if horse is unapproved, unassigned, lacks a stall, or is under VetLock; replaces existing open plan only via replacement flow; blocks high-intensity phase overlapping 7-day pre-race rest.",
+      "G": "Try creating plan for VetLocked horse -> Blocked; create high-intensity plan 4 days before held race -> Blocked.",
+      "H": "Create Training Plan Screen · POST /api/training-plans",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.04; BR_F2.1_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 6,
+    "cells": {
+      "A": "FR-01.05",
+      "B": "Training",
+      "C": "Cancel Unstarted Training Plan or Resume Paused Plan After Vet Clearance",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Allows cancelling PENDING plan before start (with reason); allows resuming PAUSED plan only after linked Vet_Case is closed and VetLock is released; retains full status/action history.",
+      "G": "Cancel PENDING plan -> Status CANCELLED; try resuming PAUSED plan while VetLock active -> Blocked.",
+      "H": "Cancel / Resume Training Plan (popup) · PATCH /api/training-plans/:id",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.05; BR_F2.1_08, BR_F2.2_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 7,
+    "cells": {
+      "A": "FR-01.06",
+      "B": "Training",
+      "C": "Assign Training Session to Future Slot & Active Zone Groom",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Schedules session in future within plan period; assigns active confirmed Groom of horse's barn zone; rejects overlapping 60-min slots or conflicts with Groom care tasks/vaccinations.",
+      "G": "Assign valid future session -> Sent to Groom (PENDING); assign overlapping 60-min slot for same Groom -> Rejected.",
+      "H": "Assign Training Session (popup) · POST /api/training-days",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.06; BR_F2.1_03–05, BR_F2.1_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 8,
+    "cells": {
+      "A": "FR-01.07",
+      "B": "Training",
+      "C": "Groom Confirm, Start, Record Session Readings & Finish Session",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Shows only Groom's assigned sessions; requires confirmation before start; starts on scheduled date; validates reading time (HH:mm), HR (20–260 bpm), speed (0–80 km/h); requires >=1 reading to finish.",
+      "G": "Groom confirms session -> Starts on scheduled date -> Records HR 145 bpm, Speed 42 km/h -> Completes session.",
+      "H": "Assigned Sessions / Run Session Screen · POST /api/training-days/:id/readings",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.07; BR_F2.2_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 9,
+    "cells": {
+      "A": "FR-01.08",
+      "B": "Training",
+      "C": "Auto-Pause Session on Threshold Breach & Allow Recovery HR Logging",
+      "D": "System",
+      "E": "Must",
+      "F": "Compares each reading against phase HR/speed thresholds; auto-pauses session on breach, blocks normal readings, allows recovery HR entry, and alerts Head Trainer & Groom; blocks VetLocked horses.",
+      "G": "Input HR 185 bpm when limit is 170 bpm -> Session auto-pauses, urgent alert sent, recovery HR input enabled.",
+      "H": "Run Session Screen · Threshold Check Service",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.08; BR_F2.2_02"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 10,
+    "cells": {
+      "A": "FR-01.09",
+      "B": "Training",
+      "C": "Head Trainer Review Paused Session (Resume with Adjustment or Stop & Refer to Vet)",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Displays paused session readings, recovery HR, and Groom notes; resumes with adjustment (>=10 chars) or stops session, auto-creates Vet_Case, and pauses linked training plan.",
+      "G": "Open auto-paused session -> Click Stop & Send to Vet -> Session STOPPED, Vet_Case created, plan PAUSED.",
+      "H": "Session Detail / Stop Session & Send to Vet (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.09; BR_F2.2_02, BR_F2.2_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 11,
+    "cells": {
+      "A": "FR-01.10",
+      "B": "Training",
+      "C": "Evaluate Completed or Stopped Session (Score 1–10 & Comment)",
+      "D": "Head Trainer",
+      "E": "Should",
+      "F": "Allows Head Trainer to score completed/stopped session (integer 1–10) with optional comment; exposes evaluation in horse performance history for Horse Owner.",
+      "G": "Select completed session -> Enter score 8 and comment -> Saved and visible on Owner's Horse Profile.",
+      "H": "Performance Evaluation (popup) · POST /api/training-days/:id/evaluate",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.10; BR_F2.2_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 12,
+    "cells": {
+      "A": "FR-01.11",
+      "B": "Training",
+      "C": "Activate Pending Training Plan on Start Date with Groom Confirmation",
+      "D": "System",
+      "E": "Must",
+      "F": "Transitions PENDING plan to ACTIVE when start date arrives and >=1 session is confirmed by Groom; blocks activation if horse is under VetLock.",
+      "G": "Groom confirms session for plan starting today -> Plan transitions to ACTIVE; VetLocked horse stays blocked.",
+      "H": "Training Plan Activator (scheduled job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.1 FR-01.11; BR_F2.1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 13,
+    "cells": {
+      "A": "FR-02.01",
+      "B": "Veterinarian",
+      "C": "View Herd Health Overview Dashboard",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Displays all horses' health statuses, active training locks, open medical cases, upcoming/overdue vaccinations, and pending diet change requests.",
+      "G": "Login as Veterinarian -> Open Herd Health -> Verify counts and lists match DB state.",
+      "H": "Herd Health Screen (/vet/dashboard)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.01; UC-06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 14,
+    "cells": {
+      "A": "FR-02.02",
+      "B": "Veterinarian",
+      "C": "View Complete Horse Health Record & Restrict Club Manager to Read-Only",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Displays exam history, 2D injury map, cases, protocols, vaccinations, and nutrition/diet requests; Club Manager has read-only monitoring without clinical action controls.",
+      "G": "Open horse health record as Vet -> Full edit controls shown; view as Club Manager -> Read-only.",
+      "H": "Horse Health Record Screen (/vet/horses/:id)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.02; UC-07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 15,
+    "cells": {
+      "A": "FR-02.03",
+      "B": "Veterinarian",
+      "C": "Manage Medical Case Inbox, Record Examination & Close Case",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Collects Groom incident reports and stopped-session referrals sorted by severity & time; allows recording exam findings, diagnosis, treatment plan; blocks closing case while open protocol exists.",
+      "G": "Open case in Case Inbox -> Record exam -> Try closing case with open protocol -> Blocked until protocol closed.",
+      "H": "Case Inbox / Record Examination / Close Case (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.03; BR_F3_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 16,
+    "cells": {
+      "A": "FR-02.04",
+      "B": "Veterinarian",
+      "C": "Update Horse Health Status & Annotate 2D Injury Diagram",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Allows Veterinarian to update health status (HEALTHY, WATCH, INJURED, QUARANTINE) and add/remove 2D injury marks (body part, coordinates, severity, notes) with full audit history.",
+      "G": "Click horse leg on 2D diagram -> Select severity Medium and note -> Marker saved and logged.",
+      "H": "Horse Health Record / Update Health Status (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.04; BR_F3_02; UC-10"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 17,
+    "cells": {
+      "A": "FR-02.05",
+      "B": "Veterinarian",
+      "C": "Place or Release Veterinary Training Lock (VetLock)",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Only Veterinarian can place/release VetLock with reason & review date; placing lock auto-cancels unperformed sessions, pauses active plan, and invalidates open race entries.",
+      "G": "Vet locks horse -> Pending/confirmed sessions cancelled, plan PAUSED, paid race entry refunded.",
+      "H": "Lock / Unlock Training (popup) · POST /api/horses/:id/vet-lock",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.05; BR_F3_02, BR_F3_03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 18,
+    "cells": {
+      "A": "FR-02.06",
+      "B": "Veterinarian",
+      "C": "Create Treatment Protocol with Phases, Medicines, Emergency Flag & Versioning",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Creates treatment protocol linked to case with diagnosis, required-by date, phases, items (dosage, qty), emergency flag; supports creating new protocol version when pre-dispense changes occur.",
+      "G": "Create 2-phase protocol with medicines -> Sent to warehouse for stock check; edit pre-dispense -> Creates v2.",
+      "H": "Create Treatment Protocol Screen · POST /api/protocols",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.06; BR_F3_04; UC-06, UC-08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 19,
+    "cells": {
+      "A": "FR-02.07",
+      "B": "Veterinarian",
+      "C": "Track Protocol Lifecycle, Add Supplementary Items & Record Progress Notes",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Displays stock-check results, ETA, cost, version history, and dispensing logs; lets Vet confirm stock, add supplementary meds, record progress notes, complete phases, or cancel protocol (refunding paid phases).",
+      "G": "Confirm warehouse stock -> Start Phase 1 -> Add progress note -> Complete Phase 1 -> Advance to Phase 2.",
+      "H": "Protocol Detail / Confirm Stock / Phase / Cancel Protocol (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.07; BR_F3_05–10"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 20,
+    "cells": {
+      "A": "FR-02.08",
+      "B": "Veterinarian",
+      "C": "Enforce Treatment Phase Payment Hold & Emergency Dispense Bypass",
+      "D": "System",
+      "E": "Must",
+      "F": "Holds non-emergency treatment phases until phase invoice is PAID and sequential prior phase is completed; allows immediate dispensing for CRITICAL emergency protocols.",
+      "G": "Try starting unpaid standard Phase 1 -> Blocked (ON_HOLD); mark protocol Emergency -> Dispensing allowed immediately.",
+      "H": "Protocol Phase Billing & Payment Hold (daily job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.08; BR_F3_07, BR_F3_08, BR_F3_10"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 21,
+    "cells": {
+      "A": "FR-02.09",
+      "B": "Veterinarian",
+      "C": "Browse Read-Only Medicine & Supply Catalog",
+      "D": "Veterinarian",
+      "E": "Should",
+      "F": "Displays read-only list of medicines/supplies with available stock, administration route, reference dose, unit price, controlled-drug flag, and pre-race withdrawal hours.",
+      "G": "Open Medicine Catalog -> Search medicine -> Verify stock, withdrawal hours, and controlled flag are read-only.",
+      "H": "Medicine Catalog Screen (/vet/medicines)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 22,
+    "cells": {
+      "A": "FR-02.10",
+      "B": "Veterinarian",
+      "C": "Schedule and Record Vaccination & Deworming Events",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Schedules vaccination/deworming for one or more horses (checking no conflict with training sessions); records completion date, lot number, performer, and auto-calculates next due date from cycle.",
+      "G": "Schedule vaccine with 6-month cycle -> Record completion with lot number -> Next due date auto-set +6 months.",
+      "H": "Vaccination & Deworming / Create Schedule / Record Done (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.10; BR_F2.1_09; UC-11–14"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 23,
+    "cells": {
+      "A": "FR-02.11",
+      "B": "Veterinarian",
+      "C": "Route and Decide Diet-Change Requests Based on Horse Lock Status",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Routes diet-change requests to Veterinarian when horse is under VetLock (or Head Trainer when healthy); approved changes append to special instructions of active nutrition plan.",
+      "G": "Groom submits diet change for locked horse -> Routed to Vet -> Vet approves -> Added to nutrition plan.",
+      "H": "Approve / Reject Diet Request (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.11; BR_F4_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 24,
+    "cells": {
+      "A": "FR-02.12",
+      "B": "Veterinarian",
+      "C": "View Read-Only Medical Monitoring Dashboard",
+      "D": "Club Manager",
+      "E": "Should",
+      "F": "Provides Club Manager read-only visibility into active protocols, treatment costs, medicine shortages, and delayed supplier shipments without clinical decision buttons.",
+      "G": "Login as Club Manager -> Open Medical Monitoring -> Verify protocol costs and shortage alerts are read-only.",
+      "H": "Medical Monitoring Screen (/manager/medical-monitoring)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.2 FR-02.12"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 25,
+    "cells": {
+      "A": "FR-03.01",
+      "B": "Stable & Inventory",
+      "C": "View Daily Care Tasks by Assigned Barn Zone & Date (Future Preview-Only)",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Shows Groom care and feeding tasks for their assigned barn zone and selected date with horse, task type, scheduled time, instructions, and diet notes; future dates are preview-only.",
+      "G": "Login as Groom -> Open Today's Tasks -> Select tomorrow's date -> Action checkboxes disabled.",
+      "H": "Today's Tasks Screen (/groom/tasks)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.01; UC-17"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 26,
+    "cells": {
+      "A": "FR-03.02",
+      "B": "Stable & Inventory",
+      "C": "Complete Care Task Within Action Window (30 Min Before Scheduled Time)",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Allows Groom to mark task done with completion timestamp, notes, and photo evidence; disables completion more than 30 minutes before scheduled time.",
+      "G": "Try completing task scheduled 2 hours ahead -> Disabled; complete task within 30 min window -> Saved.",
+      "H": "Complete Task (popup) · PATCH /api/daily-tasks/:id/complete",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.02; UC-20"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 27,
+    "cells": {
+      "A": "FR-03.03",
+      "B": "Stable & Inventory",
+      "C": "Detect Overdue Care Tasks (>45 Min Past Schedule) & Alert Club Manager",
+      "D": "System",
+      "E": "Must",
+      "F": "Flags incomplete Groom tasks >45 minutes past scheduled time as late and dispatches single SLA alert notification to Club Manager.",
+      "G": "Leave task incomplete 50 mins past scheduled time -> Marked late and Club Manager receives alert.",
+      "H": "SLA Monitor (scheduled job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.03; BR_F4_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 28,
+    "cells": {
+      "A": "FR-03.04",
+      "B": "Stable & Inventory",
+      "C": "View Permitted Stable Map, Stall Status & Daily Feeding Menu",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Shows stalls and horses within permitted scope (assigned zone for Groom, all zones read-only for Head Trainer); lets Groom update stall cleaning status and view today's feeding menu.",
+      "G": "Open Stable Map as Groom -> Toggle stall A-01 cleaning status -> Updated; view horse's today menu.",
+      "H": "Stable Map Screen (/groom/stalls, /trainer/stalls)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.04; UC-18, UC-19"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 29,
+    "cells": {
+      "A": "FR-03.05",
+      "B": "Stable & Inventory",
+      "C": "Report Horse Health Incident to Veterinarian Inbox",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Allows Groom to report incident for a horse in their barn zone with type, severity, description, and optional photo; delivers directly to Veterinarian's Case Inbox.",
+      "G": "Submit lameness incident with photo for Zone A horse -> Appears in Veterinarian Case Inbox.",
+      "H": "Incident Report Screen · POST /api/vet-cases",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.05; BR_F3_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 30,
+    "cells": {
+      "A": "FR-03.06",
+      "B": "Stable & Inventory",
+      "C": "Submit, Cancel & Confirm Receipt of Ordinary Supply Requests",
+      "D": "Groom",
+      "E": "Must",
+      "F": "Allows Groom to request ordinary barn supplies (excluding medicines/vaccines), cancel unfulfilled requests, and confirm receipt once Warehouse Manager issues items.",
+      "G": "Groom requests 5 bags sawdust -> Warehouse issues -> Groom clicks Confirm Received -> Request CLOSED.",
+      "H": "Supply Request / Cancel Request / Confirm Received (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.06; BR_F4_05; UC-21"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 31,
+    "cells": {
+      "A": "FR-03.07",
+      "B": "Stable & Inventory",
+      "C": "Create, Edit & Cancel Role-Authorized Nutrition Plans",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Head Trainer manages nutrition plans for healthy horses; Veterinarian manages medical nutrition plans for VetLocked horses; validates qty > 0 and end_date >= start_date.",
+      "G": "Head Trainer sets meal plan for healthy horse -> Saved; tries editing plan of VetLocked horse -> Blocked.",
+      "H": "Nutrition Plan / Medical Diet (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.07; BR_F4_01, BR_F4_02; UC-15"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 32,
+    "cells": {
+      "A": "FR-03.08",
+      "B": "Stable & Inventory",
+      "C": "Resolve Active Daily Menu & Generate Feed Issue Slips / Feeding Tasks",
+      "D": "System",
+      "E": "Must",
+      "F": "Selects newest active nutrition plan covering current date (ignoring cancelled/expired plans) to generate warehouse feed issue slips and Groom feeding tasks.",
+      "G": "Activate nutrition plan covering today -> Warehouse sees feed issue slip -> Issuing creates Groom feeding tasks.",
+      "H": "Daily Menu, Feed Issue & Diet Request Sync",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 33,
+    "cells": {
+      "A": "FR-03.09",
+      "B": "Stable & Inventory",
+      "C": "Maintain Inventory Catalog, Suppliers, Lots, Pricing & Safety Levels",
+      "D": "Warehouse Manager",
+      "E": "Must",
+      "F": "Manages inventory items, unit prices, safety stock thresholds, suppliers, and lots; displays on-hand, held, and available quantities separately.",
+      "G": "Add new feed item with safety level 10 -> Set unit price -> Verify available = on_hand - held.",
+      "H": "Inventory / Add-Edit Item / Safety Level / Suppliers (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.09; UC-22, UC-23, UC-25"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 34,
+    "cells": {
+      "A": "FR-03.10",
+      "B": "Stable & Inventory",
+      "C": "Record Immutable Stock Movements & Recompute Available Balance",
+      "D": "System",
+      "E": "Must",
+      "F": "Logs every stock receipt, issue, hold, release, and adjustment with item, lot, qty, resulting balance, reference, performer, and timestamp; enforces available = on_hand - held.",
+      "G": "Issue 2 units from Lot L01 -> Stock_Transaction written and available balance decremented by 2.",
+      "H": "Warehouse Log Screen / Update Stock (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.10; UC-24"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 35,
+    "cells": {
+      "A": "FR-03.11",
+      "B": "Stable & Inventory",
+      "C": "Check Protocol Stock, Hold Lots, Report Shortages & Dispense by Phase",
+      "D": "Warehouse Manager",
+      "E": "Must",
+      "F": "Checks protocol medicine needs against available stock; holds stock by lot or records shortage/ETA; reviews supplementary items; dispenses only after Vet confirmation and phase payment.",
+      "G": "Open protocol in Protocol Medicines -> Hold available lots -> After Vet confirm & payment -> Dispense Phase 1.",
+      "H": "Protocol Medicines / Protocol Stock Check & Dispense Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.11; BR_F3_04–06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 36,
+    "cells": {
+      "A": "FR-03.12",
+      "B": "Stable & Inventory",
+      "C": "Create, Track & Receive Purchase Orders into Inventory Lots",
+      "D": "Warehouse Manager",
+      "E": "Must",
+      "F": "Creates POs linked to suppliers (and optional protocol/requisition) with ETA; receiving order records lot number, expiry date, received qty, and increments inventory balances.",
+      "G": "Create PO for short medicine -> Click Receive & Stock In with lot & expiry -> On-hand stock increases.",
+      "H": "Purchase Orders / Create PO / Receive & Stock In / Update ETA (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.12; BR_F3_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 37,
+    "cells": {
+      "A": "FR-03.13",
+      "B": "Stable & Inventory",
+      "C": "Conduct Monthly Physical Stock Counts & View Read-Only Warehouse Log",
+      "D": "Warehouse Manager",
+      "E": "Should",
+      "F": "Records monthly counted vs. system quantities per item with variance reasons, creates adjustment transactions, and provides read-only audit log of all stock movements.",
+      "G": "Open Monthly Stock Count -> Enter counted qty 14 vs system 15 with reason -> Variance -1 logged.",
+      "H": "Monthly Stock Count / Warehouse Log Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.13; UC-24"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 38,
+    "cells": {
+      "A": "FR-03.14",
+      "B": "Stable & Inventory",
+      "C": "Trigger Low-Stock Alerts & Delayed Shipment Notifications",
+      "D": "System",
+      "E": "Must",
+      "F": "Alerts Warehouse Manager when available stock < safety level; flags POs whose ETA passes or exceeds linked protocol's required-by date and notifies Veterinarian.",
+      "G": "Reduce available stock below safety threshold -> Low-stock banner & alert shown; push PO ETA past protocol date -> Vet notified.",
+      "H": "Stock Threshold Alert / Delayed Shipment Alert",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.3 FR-03.14; BR_F4_06, BR_F3_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 39,
+    "cells": {
+      "A": "FR-04.01",
+      "B": "Tournament",
+      "C": "Create, Edit & Publish External Tournaments with Validation",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Validates race date (>=5 days ahead), registration deadline (>=3 days before race), capacity, age/weight/breed rules, entry fee, and prize ranks 1–5; publishes draft to notify owners.",
+      "G": "Import tournament with valid dates and prizes -> Save draft -> Click Publish -> Visible to Horse Owners.",
+      "H": "Tournaments / Import-Edit / Publish Tournament (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.01; UC-26"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 40,
+    "cells": {
+      "A": "FR-04.02",
+      "B": "Tournament",
+      "C": "Display Published Tournaments & Automated Horse Eligibility Screening",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Shows published tournaments and evaluates each approved owned horse against age, weight, breed, health, VetLock, withdrawal period, and race date conflicts with clear ineligibility reasons.",
+      "G": "Open Tournaments as Owner -> Horse under weight limit shows red restriction reason; eligible horse selectable.",
+      "H": "Tournaments Screen (/owner/tournaments)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.02; BR_F5_02, BR_F5_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 41,
+    "cells": {
+      "A": "FR-04.03",
+      "B": "Tournament",
+      "C": "Submit Horse Race Proposal with Slot Reservation or FIFO Waitlist",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Allows 1 active entry per owner per tournament; reserves slot if capacity available (WAITING_TRAINER) or places in FIFO waitlist when full.",
+      "G": "Propose eligible horse when slots open -> Status WAITING_TRAINER; propose when full -> Status WAITLISTED.",
+      "H": "Propose Horse for Tournament (popup) · POST /api/competition-entries",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.03; BR_F5_06; UC-27, UC-29"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 42,
+    "cells": {
+      "A": "FR-04.04",
+      "B": "Tournament",
+      "C": "Head Trainer Confirm Readiness or Reject Race Entry Within 2 Days",
+      "D": "Head Trainer",
+      "E": "Must",
+      "F": "Routes entry to assigned Head Trainer; Trainer confirms Ready (-> WAITING_VET_EXAM) or rejects with reason code and >=10-char explanation within 2 days.",
+      "G": "Trainer clicks Ready -> Entry moves to Veterinarian Pre-race Exam queue; reject without reason -> Blocked.",
+      "H": "Race Confirmations / Ready-Reject Entry (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 43,
+    "cells": {
+      "A": "FR-04.05",
+      "B": "Tournament",
+      "C": "Submit & Adjudicate Race Entry Rejection Complaints",
+      "D": "Club Manager",
+      "E": "Should",
+      "F": "Allows Owner to appeal Trainer rejection; Club Manager accepts (moving entry to WAITING_VET_EXAM if slot free or WAITLISTED if full) or rejects with note.",
+      "G": "Owner submits complaint -> Club Manager accepts -> Entry advances to Pre-race Exam.",
+      "H": "Complaint / Race Complaints / Accept-Reject Complaint (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 44,
+    "cells": {
+      "A": "FR-04.06",
+      "B": "Tournament",
+      "C": "Perform Pre-Race Veterinary Examination Within 3 Days",
+      "D": "Veterinarian",
+      "E": "Must",
+      "F": "Routes Trainer-confirmed entries to Veterinarian; Vet records PASS or FAIL with >=10-char clinical note within 3 days; FAIL closes entry and frees slot.",
+      "G": "Vet records PASS with note -> Entry moves to entry-fee billing; record FAIL -> Entry closed as VET_FAILED.",
+      "H": "Pre-race Exam / Exam Result (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.06; UC-28"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 45,
+    "cells": {
+      "A": "FR-04.07",
+      "B": "Tournament",
+      "C": "Issue Entry-Fee Invoice & Confirm Organizer Submission Eligibility",
+      "D": "System",
+      "E": "Must",
+      "F": "Auto-issues entry-fee invoice after passing pre-race exam when fee > 0 (or sets REGISTERED immediately when fee = 0); marks REGISTERED upon verified payment.",
+      "G": "Pass exam for 1,000,000 VND tournament -> Invoice generated -> Pay via VNPay -> Entry status REGISTERED.",
+      "H": "Entry Fee Invoice & Refund / Invoice Detail Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.07; BR_F5_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 46,
+    "cells": {
+      "A": "FR-04.08",
+      "B": "Tournament",
+      "C": "Enforce Stage Deadlines & Auto-Promote Waitlisted Entries",
+      "D": "System",
+      "E": "Must",
+      "F": "Enforces 2-day Trainer, 3-day Vet, and 2-day Payment deadlines (capped by registration deadline); expires overdue entries, releases slots, and advances earliest waitlisted entry.",
+      "G": "Leave entry unconfirmed past 2-day Trainer deadline -> Expired and first waitlisted entry promoted.",
+      "H": "Slot Hold & Waitlist Service (scheduled job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.08; BR_F5_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 47,
+    "cells": {
+      "A": "FR-04.09",
+      "B": "Tournament",
+      "C": "Record External Submission, Final Race Results & Prize Calculation",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Lets Head Trainer mark external submission; Club Manager records final rank & finish time; system calculates prize from tournament prize table, logs audit, and notifies owner.",
+      "G": "Club Manager enters Rank 1 and finish time -> Prize money calculated, tournament finished, owner notified.",
+      "H": "Tournament Detail / Finish Tournament / Record Results (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.09; BR_F5_05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 48,
+    "cells": {
+      "A": "FR-04.10",
+      "B": "Tournament",
+      "C": "Block High-Intensity Training During 7-Day Pre-Race & Post-Race Rest Windows",
+      "D": "System",
+      "E": "Must",
+      "F": "Prevents Head Trainer from scheduling high-intensity training phases within 7 days before an active race entry or during the 7-day mandatory post-race recovery period.",
+      "G": "Try scheduling high-intensity phase 5 days before registered race -> System blocks creation.",
+      "H": "Pre-race Rest Check",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.4 FR-04.10; BR_F4_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 49,
+    "cells": {
+      "A": "FR-05.01",
+      "B": "Owner & Finance",
+      "C": "View Horse Owner Portfolio & Actionable Alerts",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Displays only horses owned by the authenticated owner along with health, training, treatment, race, and overdue billing alerts.",
+      "G": "Login as Horse Owner -> Open My Horses -> Verify only own horses and alerts are displayed.",
+      "H": "My Horses Screen (/owner/horses)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.01; BR_GEN_06; UC-30"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 50,
+    "cells": {
+      "A": "FR-05.02",
+      "B": "Owner & Finance",
+      "C": "Submit New Horse Registration with Mandatory Document Validation",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Validates horse fields (unique passport, weight > 0, height 1–25 hands, past DOB, unique name per owner) and requires valid PDF/JPG/PNG ownership & health documents (<=4 MB).",
+      "G": "Submit registration with missing health certificate -> Rejected immediately; upload valid PDFs -> PENDING_REVIEW.",
+      "H": "Create Horse Registration Screen · POST /api/horse-registrations",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.02; BR_F1_01, BR_F1_02, BR_F1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 51,
+    "cells": {
+      "A": "FR-05.03",
+      "B": "Owner & Finance",
+      "C": "Manage Pending Registration Attachments & Resubmit Rejected Files",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Lets owner view registration status, checklist, rejection reason, and documents; allows replacing/adding documents while pending and resubmitting if permitted.",
+      "G": "Open pending registration -> Replace ownership PDF -> Updated; resubmit rejected file when allowed.",
+      "H": "My Horse Registrations / View-Edit-Add Document (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.03; BR_F1_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 52,
+    "cells": {
+      "A": "FR-05.04",
+      "B": "Owner & Finance",
+      "C": "Review Horse Registration Queue, Verify Checklist & Assign Clean Stall",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Displays registration queue and 3-item checklist (owner identity, health certificate, ownership proof); approval requires all 3 passed and assigns an empty CLEAN stall.",
+      "G": "Pass all 3 checklist items -> Select clean stall A-02 -> Approve -> Horse active and stall occupied.",
+      "H": "Horse Registrations / Registration Detail / Approve-Reject (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.04; BR_F1_03–06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 53,
+    "cells": {
+      "A": "FR-05.05",
+      "B": "Owner & Finance",
+      "C": "View Read-Only Owned Horse Profile (Health, Training, Races & Costs)",
+      "D": "Horse Owner",
+      "E": "Should",
+      "F": "Displays read-only 2D injury map, protocols, vaccinations, training evaluations, race results/prizes, and cumulative costs without clinical edit controls.",
+      "G": "Click horse card -> Inspect Health, Training, and Race tabs -> Verify all controls are read-only.",
+      "H": "Horse Profile Screen (/owner/horses/:id)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.05; BR_F2.2_05; UC-31"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 54,
+    "cells": {
+      "A": "FR-05.06",
+      "B": "Owner & Finance",
+      "C": "View Invoices, Line Items, Late/Reactivation Fees & Refunded Records",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Shows owner's invoices with itemized charges, billing period, due date, accrued late fees, reactivation fee, linked protocol phase, and non-payable refunded invoices.",
+      "G": "Open Invoices -> Select overdue invoice -> Verify principal + 1%/day late fee breakdown.",
+      "H": "Invoices / Invoice Detail Screen (/owner/invoices)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.06; BR_FN_01–04; UC-32"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 55,
+    "cells": {
+      "A": "FR-05.07",
+      "B": "Owner & Finance",
+      "C": "Pay Invoice via VNPay Gateway & View Verified Payment History",
+      "D": "Horse Owner",
+      "E": "Must",
+      "F": "Initiates VNPay sandbox checkout; updates payment and invoice/phase status only upon verified server-side IPN/query callback; lists completed transactions in Payment History.",
+      "G": "Click Pay via VNPay -> Complete sandbox payment -> IPN callback verifies signature -> Invoice marked PAID.",
+      "H": "VNPay Payment / Payment History Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.07; BR_FN_06; UC-33, UC-34"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 56,
+    "cells": {
+      "A": "FR-05.08",
+      "B": "Owner & Finance",
+      "C": "Generate Monthly Invoices, Configure Stall Fees, Cancel Invoices & Manage Service Suspension",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Generates monthly boarding/care/race invoices without duplicates; sets stall monthly base fees; cancels erroneous invoices (10–255 char reason); suspends/reactivates owner service.",
+      "G": "Click Generate Monthly Invoices for 11/2026 -> Invoices created; re-run -> 0 duplicates created.",
+      "H": "Invoices / Generate Monthly Invoices / Stall Fee / Suspend-Reactivate (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.08; BR_FN_01, BR_FN_03, BR_FN_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 57,
+    "cells": {
+      "A": "FR-05.09",
+      "B": "Owner & Finance",
+      "C": "Enforce Overdue Ageing, Late Fee Accrual & 25-Day Suspension Threshold",
+      "D": "System",
+      "E": "Must",
+      "F": "Applies 1%/day late fee after due date, warns owner on day 20, flags invoices >=25 days overdue for Club Manager service suspension, and terminates contract after 60 days overdue.",
+      "G": "Simulate invoice 26 days past issue -> Flagged for suspension; pay principal + late fee + 3M VND -> Reactivation pending.",
+      "H": "Overdue Invoice Scheduler (daily job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.09; BR_FN_02–05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 58,
+    "cells": {
+      "A": "FR-05.10",
+      "B": "Owner & Finance",
+      "C": "View Club Financial Report (Billed, Collected, Ageing & Revenue Breakdown)",
+      "D": "Club Manager",
+      "E": "Should",
+      "F": "Displays monthly billed vs. collected totals, collection rate, debt ageing buckets, revenue by service category, and debt by owner using verified payments only.",
+      "G": "Open Financial Report -> Verify totals match verified Payment_Transactions and exclude refunded invoices.",
+      "H": "Financial Report Screen (/manager/financial-report)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.5 FR-05.10; BR_FN_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 59,
+    "cells": {
+      "A": "FR-06.01",
+      "B": "Auth & Admin",
+      "C": "Provide Public Landing Page & Role-Based Route Redirection",
+      "D": "Guest",
+      "E": "Must",
+      "F": "Displays bilingual (VI/EN) About HorseTrack page with server status, Login, and Register links; redirects unauthenticated users on protected routes to Login and signed-in users to role home.",
+      "G": "Open '/' as guest -> About page shown; access '/manager/dashboard' unauthenticated -> Redirected to Login.",
+      "H": "About HorseTrack Screen (/)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 60,
+    "cells": {
+      "A": "FR-06.02",
+      "B": "Auth & Admin",
+      "C": "Authenticate Users & Register Horse Owners via Email OTP",
+      "D": "Guest",
+      "E": "Must",
+      "F": "Authenticates via username, email, or phone + password; validates owner registration fields and requires 6-digit email OTP verification before creating account.",
+      "G": "Register owner -> Enter 6-digit OTP -> Account created -> Login with phone number and password -> Success.",
+      "H": "Login / Register Account Screen · POST /api/auth/login, /register",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.02; BR_GEN_01–03; UC-41"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 61,
+    "cells": {
+      "A": "FR-06.03",
+      "B": "Auth & Admin",
+      "C": "Recover & Change Password Using Single-Use 6-Digit Email OTP",
+      "D": "All",
+      "E": "Must",
+      "F": "Sends 6-digit OTP valid for 5 minutes (max 5 wrong attempts, invalidated on resend) for Forgot Password and Change Password flows; stores new password hashed.",
+      "G": "Request password reset OTP -> Enter wrong OTP 5 times -> Invalidated; use valid new OTP -> Password updated.",
+      "H": "Forgot Password / Change Password Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.03; BR_GEN_05; UC-43"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 62,
+    "cells": {
+      "A": "FR-06.04",
+      "B": "Auth & Admin",
+      "C": "View & Update Personal Profile, Role Credentials & Avatar",
+      "D": "All",
+      "E": "Should",
+      "F": "Lets authenticated users edit full name, phone, avatar (upload/remove with type/size validation), and role-specific fields (trainer license/experience, vet license/clinic).",
+      "G": "Open My Profile -> Update phone and upload avatar -> Saved and displayed in header.",
+      "H": "My Profile / Change-Remove Avatar (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.04; UC-44"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 63,
+    "cells": {
+      "A": "FR-06.05",
+      "B": "Auth & Admin",
+      "C": "Create Staff Accounts & Activate via One-Time Email Link",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Allows Club Manager to create staff accounts (Head Trainer, Groom, Vet, Warehouse Manager) and send/resend activation link; blocks login/assignments until confirmed.",
+      "G": "Create Groom account -> Try login before clicking email link -> Blocked; click confirmation link -> Activated.",
+      "H": "Users & Roles / Create Staff Account / Confirm Account Screen",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.05; BR_GEN_04, BR_GEN_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 64,
+    "cells": {
+      "A": "FR-06.06",
+      "B": "Auth & Admin",
+      "C": "Manage Users, Change Roles & Lock/Unlock Accounts with Notification",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Lists all user accounts with search/filter; allows Club Manager to lock/unlock accounts with mandatory reason and dispatches immediate email + in-app notice.",
+      "G": "Lock user account with reason -> User blocked from API/login and receives email + in-app notification.",
+      "H": "Users & Roles / Lock-Unlock Account (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.06; BR_GEN_08; UC-35"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 65,
+    "cells": {
+      "A": "FR-06.07",
+      "B": "Auth & Admin",
+      "C": "Assign Horses to Head Trainers & Barn Zones to Grooms with Staff Acceptance",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Sends pending horse assignment to Head Trainer or single barn zone assignment to Groom; data scope updates only when accepted; declining requires >=10-char reason.",
+      "G": "Assign Zone B to Groom -> Groom accepts -> Zone B horses appear in Groom's Today's Tasks.",
+      "H": "Assign Care Zone / Assign Horses / Accept-Decline Assignment (popup)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.07; BR_F2.1_06, BR_GEN_09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 66,
+    "cells": {
+      "A": "FR-06.08",
+      "B": "Auth & Admin",
+      "C": "Enforce Role-Based & Record-Level Data Access Control (RBAC)",
+      "D": "System",
+      "E": "Must",
+      "F": "Enforces strict role & ownership/assignment scope on every API endpoint (Owner: own horses; Trainer: assigned horses; Groom: assigned zone).",
+      "G": "Call GET /api/horses/:otherId as Horse Owner -> Returns HTTP 403 Forbidden.",
+      "H": "Authentication & Authorization Middleware",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.08; BR_GEN_03, BR_GEN_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 67,
+    "cells": {
+      "A": "FR-06.09",
+      "B": "Auth & Admin",
+      "C": "View Club Manager Operational Dashboard & Alerts",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Displays real-time KPIs and alerts for pending registrations, medical follow-ups, late SLA tasks, delayed POs, today's sessions, overdue invoices, and audit logs.",
+      "G": "Login as Club Manager -> Open Dashboard -> Verify KPI cards and alert panels reflect current system state.",
+      "H": "Dashboard Screen (/manager/dashboard)",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.09"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 68,
+    "cells": {
+      "A": "FR-06.10",
+      "B": "Auth & Admin",
+      "C": "Record & Review Immutable System Audit Logs with CSV Export",
+      "D": "Club Manager",
+      "E": "Must",
+      "F": "Automatically records actor, timestamp, IP, target table/record, old/new values, and reason for critical actions; provides read-only search/filter and CSV export.",
+      "G": "Approve horse registration -> Open Audit Log -> Verify entry with actor, IP, and state transition.",
+      "H": "Audit Log Screen (/manager/audit-logs) · Audit Logging Service",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.10; BR_GEN_07, BR_F1_06; UC-40"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 69,
+    "cells": {
+      "A": "FR-06.11",
+      "B": "Auth & Admin",
+      "C": "Record & Search Outgoing System Email Logs",
+      "D": "Club Manager",
+      "E": "Should",
+      "F": "Logs every system-dispatched email (OTP, activation, lock, invoice, tournament) with recipient, purpose, send status, and error details; searchable by Club Manager.",
+      "G": "Trigger OTP email -> Open Email Log -> Verify record with recipient, purpose, and SENT status.",
+      "H": "Email Log Screen (/manager/email-logs) · Email Service",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.11"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 70,
+    "cells": {
+      "A": "FR-06.12",
+      "B": "Auth & Admin",
+      "C": "Deliver In-App Event Notifications & Unread Tracking",
+      "D": "All",
+      "E": "Should",
+      "F": "Creates in-app notifications for key business events (cases, stock, races, invoices, assignments, locks), displays unread badge on bell icon, and navigates to target screen.",
+      "G": "Receive new assignment -> Bell badge increments -> Open Notifications popup -> Click item to navigate.",
+      "H": "Notifications (popup) · Notification Service",
+      "I": "FE+BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.12; BR_GEN_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 71,
+    "cells": {
+      "A": "FR-06.13",
+      "B": "Auth & Admin",
+      "C": "Validate, Store & Authorize Access to Uploaded Files",
+      "D": "System",
+      "E": "Must",
+      "F": "Validates MIME type/magic bytes and file size (<=4 MB) for registration documents and avatars; links files to records and restricts download to authorized roles.",
+      "G": "Upload 5 MB file or invalid .exe -> Rejected; authorized Club Manager views uploaded PDF -> Served.",
+      "H": "File Upload Service",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.6 FR-06.13; BR_F1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 72,
+    "cells": {
+      "A": "FR-07.01",
+      "B": "Automated Jobs",
+      "C": "Scheduled Training Plan Activator (Every 5 Minutes)",
+      "D": "System",
+      "E": "Must",
+      "F": "Polls pending training plans every 5 minutes and transitions eligible plans to ACTIVE once start date has arrived and >=1 session is Groom-confirmed.",
+      "G": "Run scheduler on plan whose start date is today with 1 confirmed session -> Plan status becomes ACTIVE.",
+      "H": "Training Plan Activator (cron job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.01; BR_F2.1_07"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 73,
+    "cells": {
+      "A": "FR-07.02",
+      "B": "Automated Jobs",
+      "C": "Scheduled Groom Task SLA Monitor (Every 5 Minutes)",
+      "D": "System",
+      "E": "Must",
+      "F": "Checks incomplete Groom tasks every 5 minutes, flags tasks >45 minutes overdue, and sends one alert notification to Club Manager per late task.",
+      "G": "Task scheduled at 08:00 still open at 08:50 -> Scheduler marks overdue and notifies Club Manager once.",
+      "H": "SLA Monitor (cron job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.02; BR_F4_04"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 74,
+    "cells": {
+      "A": "FR-07.03",
+      "B": "Automated Jobs",
+      "C": "Daily Vaccination & Deworming Reminder Scheduler",
+      "D": "System",
+      "E": "Should",
+      "F": "Recalculates vaccination and deworming due dates daily and notifies Veterinarian of items due within 7 days or overdue.",
+      "G": "Run daily reminder job with vaccine due in 3 days -> Veterinarian receives due-soon notification.",
+      "H": "Vaccination & Deworming Reminder (daily job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.03"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 75,
+    "cells": {
+      "A": "FR-07.04",
+      "B": "Automated Jobs",
+      "C": "Real-Time Stock Recalculation, Low-Stock & Late-PO Alert Hook",
+      "D": "System",
+      "E": "Must",
+      "F": "Recomputes available stock after every movement/PO ETA update, triggers safety-level alerts, and flags linked protocols when medicine ETA misses required-by date.",
+      "G": "Update PO ETA past protocol required date -> Linked protocol flagged DELAYED_MEDICINE and Vet alerted.",
+      "H": "Stock Threshold Alert / Delayed Shipment Alert",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.04; BR_F3_05, BR_F4_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 76,
+    "cells": {
+      "A": "FR-07.05",
+      "B": "Automated Jobs",
+      "C": "Scheduled Tournament Stage Deadline Expiry & Waitlist Promotion",
+      "D": "System",
+      "E": "Must",
+      "F": "Processes expired 2-day Trainer, 3-day Vet, and 2-day Payment deadlines, releases held slots, logs history, and promotes earliest waitlisted entry while registration is open.",
+      "G": "Run deadline job after 3-day Vet exam window expires -> Entry marked VET_EXPIRED and waitlist #1 promoted.",
+      "H": "Slot Hold & Waitlist Service (scheduled job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.05; BR_F5_06"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 77,
+    "cells": {
+      "A": "FR-07.06",
+      "B": "Automated Jobs",
+      "C": "Monthly Invoice Batch Generator (1st of Month at 00:30)",
+      "D": "System",
+      "E": "Must",
+      "F": "Generates previous month's invoices on the 1st at 00:30 (and on Club Manager trigger) with due date on the 10th; skips already-invoiced periods and zero-charge horses.",
+      "G": "Trigger monthly batch on Nov 1 00:30 -> Invoices generated for Oct charges; re-running skips duplicates.",
+      "H": "Monthly Invoice Generator (scheduled job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.06; BR_FN_01"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 78,
+    "cells": {
+      "A": "FR-07.07",
+      "B": "Automated Jobs",
+      "C": "Daily Invoice Ageing, Late Penalty & Suspension Flagging (00:15)",
+      "D": "System",
+      "E": "Must",
+      "F": "Runs daily at 00:15 to compute overdue days, accrue 1%/day late fees, send day-20 warning, flag day-25 suspension eligibility, and terminate contracts >60 days overdue.",
+      "G": "Run 00:15 job on invoice 15 days past due -> Late fee = 15% of principal accrued and owner notified.",
+      "H": "Overdue Invoice Scheduler (daily job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.07; BR_FN_02–05"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 79,
+    "cells": {
+      "A": "FR-07.08",
+      "B": "Automated Jobs",
+      "C": "Protocol Phase Invoice Creation & Daily Payment Hold Job (00:20)",
+      "D": "System",
+      "E": "Must",
+      "F": "Generates phase invoice upon protocol dispensing and checks unpaid phase invoices daily at 00:20, placing affected non-emergency phases ON_HOLD until paid.",
+      "G": "Dispense Phase 1 -> Phase invoice created; leave unpaid past start date -> 00:20 job puts protocol ON_HOLD.",
+      "H": "Protocol Phase Billing & Payment Hold (daily job)",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.08; BR_F3_07, BR_F3_08"
+    }
+  },
+  {
+    "sheet": "Sheet1",
+    "row": 80,
+    "cells": {
+      "A": "FR-07.09",
+      "B": "Automated Jobs",
+      "C": "Idempotent VNPay IPN Callback & Payment Verification API",
+      "D": "VNPay Gateway",
+      "E": "Must",
+      "F": "Validates VNPay signature, transaction reference, and amount; updates payment to VERIFIED and invoice to PAID (or REACTIVATION_PENDING) idempotently.",
+      "G": "Send valid VNPay IPN twice -> First updates invoice to PAID; second returns idempotent OK without double credit.",
+      "H": "VNPay IPN Callback API · POST /api/payments/vnpay-ipn",
+      "I": "BE",
+      "J": "Done",
+      "K": "SRS III.7 FR-07.09; BR_FN_06"
+    }
+  }
+]
