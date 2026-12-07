@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { HEALTH_LABEL, Horse, Reading, type StaffGuide } from '../../api/trainerApi';
+import { HEALTH_LABEL, Horse, type StaffGuide } from '../../api/trainerApi';
 import { Badge, Callout, Loading, Panel } from '../ui/Ht';
 import { Icon } from '../ui/Icon';
 
@@ -56,35 +56,3 @@ export const LoadState: React.FC<{ loading: boolean; error: string | null; onRet
 );
 LoadState.propTypes = { loading: PropTypes.bool.isRequired, error: PropTypes.string, onRetry: PropTypes.func.isRequired };
 
-export const HrChart: React.FC<{ readings: Reading[]; recovery?: Reading[]; limit: number; floor?: number }> = ({ readings, recovery = [], limit, floor }) => {
-  const all = [...readings, ...recovery];
-  const W = 640, H = 220, L = 40, R = 16, T = 12, B = 28;
-  const lo = Math.min(100, Math.floor((Math.min(...all.map((r) => r.hr), floor ?? 100) - 10) / 20) * 20), hi = Math.max(210, Math.ceil(Math.max(...all.map((r) => r.hr), limit) / 10) * 10 + 10);
-  const x = (i: number) => L + (i * (W - L - R)) / Math.max(all.length - 1, 1);
-  const y = (v: number) => T + ((hi - v) * (H - T - B)) / (hi - lo);
-  const pts = readings.map((r, i) => `${x(i)},${y(r.hr)}`).join(' ');
-  const recPts = recovery.length ? [readings.length - 1, ...recovery.map((_, i) => readings.length + i)].map((i) => `${x(i)},${y(all[i].hr)}`).join(' ') : '';
-  const ticks = [];
-  for (let v = lo; v <= hi; v += 20) ticks.push(v);
-  const tick = (r: Reading) => (r.segmentNo ? `Đoạn ${r.segmentNo}` : r.t);
-  const label = `Nhịp tim: ${readings.map((r) => `${tick(r)} ${r.hr}`).join(', ')}${recovery.length ? `; hồi phục: ${recovery.map((r) => `${r.t} ${r.hr}`).join(', ')}` : ''}; ngưỡng ${floor != null ? `${floor}–` : ''}${limit} bpm`;
-  return (
-    <svg className="ht-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      {ticks.map((v) => (
-        <g key={v}>
-          <line className="grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} />
-          <text className="axis" x={L - 8} y={y(v) + 4} textAnchor="end">{v}</text>
-        </g>
-      ))}
-      {all.map((r, i) => <text key={r.t + i} className="axis" x={x(i)} y={H - 8} textAnchor="middle">{tick(r)}</text>)}
-      <polygon className="area" points={`${x(0)},${y(lo)} ${pts} ${x(readings.length - 1)},${y(lo)}`} />
-      <line className="limit" x1={L} x2={W - R} y1={y(limit)} y2={y(limit)} />
-      {floor != null && <line className="limit" data-testid="hr-chart-floor" x1={L} x2={W - R} y1={y(floor)} y2={y(floor)} />}
-      <polyline className="line" points={pts} />
-      {readings.map((r, i) => <circle key={`${r.t}-${i}`} className="dot" cx={x(i)} cy={y(r.hr)} r={i === readings.length - 1 ? 6 : 3.5} />)}
-      {recPts && <polyline className="rec" points={recPts} />}
-      {recovery.map((r, i) => <circle key={`${r.t}-${i}`} className="rec-dot" cx={x(readings.length + i)} cy={y(r.hr)} r={4} />)}
-    </svg>
-  );
-};
-HrChart.propTypes = { readings: PropTypes.array.isRequired, recovery: PropTypes.array, limit: PropTypes.number.isRequired, floor: PropTypes.number };

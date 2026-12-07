@@ -1,4 +1,6 @@
 import { trackLabel } from './trainerApi/labels';
+import { simulationFromBe, type BeSimulation } from '../features/heart-rate-simulation/beMapping';
+import { readPlanTimes } from './trainerApi/plansApi';
 import type { AxiosAdapter } from 'axios';
 import { be, type ApiResponse } from './beClient';
 import { loadInvoices, loadPayments, mapInvoice, type BeInvoice } from './beFinance';
@@ -30,7 +32,7 @@ const ddmmyyyy = (iso?: string | null) => {
 const hhmm = (iso?: string | null) => (iso && iso.length > 15 ? iso.slice(11, 16) : '—');
 const stamp = (iso?: string | null) => (iso ? `${ddmmyyyy(iso)} ${hhmm(iso)}` : '—');
 const CARE_SLA_MINUTES = 45;
-interface SessionReading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null }
+interface SessionReading { t: string; hr: number; speed: number; simulated?: boolean; recovery?: boolean; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null }
 const sessionNotes = (row: Row | undefined) => {
   const readings = (row?.readings as SessionReading[] | undefined) ?? [];
   if (!readings.length) return 'Hoàn thành phiên';
@@ -48,7 +50,7 @@ const readingsFromNotes = (notes: string | null | undefined, time: string): Sess
   const speed = notes?.match(/Tốc độ max ([\d.]+) km\/h/);
   return [{ t: time, hr: Number(hr[1]), speed: speed ? Number(speed[1]) : 0 }];
 };
-interface BeReading { time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null; segmentNo?: number | null; segmentStartM?: number | string | null; segmentEndM?: number | string | null; thresholdExceeded?: boolean | null; alertReasons?: string[] | null; minHeartRate?: number | null; maxHeartRate?: number | null }
+interface BeReading { readingId?: number | null; simulated?: boolean | null; time?: string | null; recordedAt?: string | null; heartRate: number; speedKmh?: number | string | null; segmentNo?: number | null; segmentStartM?: number | string | null; segmentEndM?: number | string | null; thresholdExceeded?: boolean | null; alertReasons?: string[] | null; minHeartRate?: number | null; maxHeartRate?: number | null }
 interface BeSegment { segmentNo: number; fromM: number | string; toM: number | string; recorded: boolean }
 interface BeMonitor { totalDistanceM?: number | string | null; targetSpeedKmh?: number | string | null; segments?: BeSegment[] | null; monitoringStatus?: string | null; notes?: string | null; sessionDate: string; minHeartRate?: number | null; maxHeartRate?: number | null; maxSpeedKmh?: number | string | null; startedAt?: string | null; pausedAt?: string | null; pausedReason?: string | null; readings?: BeReading[] | null; recovery?: BeReading[] | null; vetCaseCode?: string | null; status?: string }
 const toReadings = (rows?: BeReading[] | null): SessionReading[] => (rows ?? []).map((r) => ({ t: r.time || hhmm(r.recordedAt), hr: r.heartRate, speed: Number(r.speedKmh ?? 0),
@@ -58,6 +60,11 @@ const toReadings = (rows?: BeReading[] | null): SessionReading[] => (rows ?? [])
   ...(r.minHeartRate != null ? { hrMin: r.minHeartRate } : {}),
   ...(r.maxHeartRate != null ? { hrMax: r.maxHeartRate } : {}),
 }));
+const simulatedReadings = (s: BeMonitor): SessionReading[] => [
+  ...(s.readings ?? []).map((r) => ({ r, recovery: false })),
+  ...(s.recovery ?? []).map((r) => ({ r, recovery: true })),
+].sort((a, b) => (a.r.readingId ?? 0) - (b.r.readingId ?? 0))
+  .map(({ r, recovery }) => ({ ...toReadings([r])[0], t: r.recordedAt ? r.recordedAt.slice(11, 19) : r.time || '', simulated: true, ...(recovery ? { recovery: true } : {}) }));
 const INTENSITY_VI: Record<string, string> = { LOW: 'Nhẹ', MEDIUM: 'Vừa', HIGH: 'Cao', 'Nhẹ': 'Nhẹ', 'Vừa': 'Vừa', 'Cao': 'Cao' };
 const decisionFrom = (s: BeMonitor) => {
   const status = (s.status ?? '').toUpperCase();
@@ -80,13 +87,14 @@ const decisionFrom = (s: BeMonitor) => {
 };
 const monitor = (s: BeMonitor) => ({
   thresholds: { hr: s.maxHeartRate ?? 180, hrMin: s.minHeartRate ?? null, speed: Number(s.maxSpeedKmh ?? 60) },
-  readings: s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
-  recovery: toReadings(s.recovery),
+  readings: (s as BeSimulation).simulated ? simulatedReadings(s) : s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
+  recovery: (s as BeSimulation).simulated ? [] : toReadings(s.recovery),
   totalDistanceM: s.totalDistanceM == null ? null : Number(s.totalDistanceM), targetSpeedKmh: s.targetSpeedKmh == null ? null : Number(s.targetSpeedKmh),
   segments: (s.segments ?? []).map((x) => ({ segmentNo: x.segmentNo, fromM: Number(x.fromM), toM: Number(x.toM), recorded: !!x.recorded })),
   monitoringStatus: s.monitoringStatus ?? null,
   ...(s.startedAt ? { startedAt: hhmm(s.startedAt) } : {}),
   ...(s.pausedAt ? { pausedAt: hhmm(s.pausedAt), pausedReason: s.pausedReason ?? '' } : {}),
+  ...simulationFromBe(s as BeSimulation),
 });
 const plusMinutes = (time: string, minutes: number) => {
   const [h, m] = time.split(':').map(Number);
@@ -100,7 +108,7 @@ const HEALTH: Record<string, string> = { healthy: 'HEALTHY', injured: 'INJURED',
 const health = (h?: string | null) => HEALTH[(h ?? '').toLowerCase()] ?? 'HEALTHY';
 const sex = (g?: string | null) => (['mare', 'filly'].includes((g ?? '').toLowerCase()) ? '♀' : '♂');
 const CLEAN: Record<string, string> = { clean: 'CLEAN', 'needs cleaning': 'NEEDS_CLEANING', needs_cleaning: 'NEEDS_CLEANING', 'under maintenance': 'MAINTENANCE', maintenance: 'MAINTENANCE' };
-const SESSION: Record<string, string> = { PENDING: 'SCHEDULED', CONFIRMED: 'SCHEDULED', COMPLETED: 'COMPLETED', CANCELLED: 'STOPPED', STOPPED: 'STOPPED', WAITING_VET: 'STOPPED', IN_PROGRESS: 'IN_PROGRESS', PAUSED: 'PAUSED_PENDING_TRAINER', PAUSED_PENDING_TRAINER: 'PAUSED_PENDING_TRAINER' };
+const SESSION: Record<string, string> = { PENDING: 'SCHEDULED', CONFIRMED: 'SCHEDULED', COMPLETED: 'COMPLETED', CANCELLED: 'STOPPED', STOPPED: 'STOPPED', WAITING_VET: 'STOPPED', IN_PROGRESS: 'IN_PROGRESS', PAUSED: 'PAUSED_PENDING_TRAINER', PAUSED_PENDING_TRAINER: 'PAUSED_PENDING_TRAINER', RECOVERING: 'IN_PROGRESS', RECOVERED: 'IN_PROGRESS' };
 const SERVER_DEFAULT_MAX_HR = 180;
 const unknownPhase = () => ({ no: 1, intensity: 'Vừa', hrLimit: SERVER_DEFAULT_MAX_HR, estimated: true });
 const planMeta = (goal: string) => {
@@ -273,11 +281,16 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
   async trainingPlans() {
     if (me()?.role === 'HorseOwner') return (await ownerProgress()).map(({ plan }) => plan);
     const [page, horses] = await Promise.all([data<{ content: BePlan[] }>('/training-plans', { page: 0, size: 500 }).catch(() => ({ content: [] })), LOADERS.horses()]);
+    const savedTimes = readPlanTimes();
     return page.content.map((p) => {
       const weeks = Math.max(1, Math.round((new Date(p.endDate).getTime() - new Date(p.startDate).getTime()) / (7 * 864e5)));
+      const times = savedTimes[String(p.planId)];
       return {
         id: String(p.planId), horseId: (byName(horses, p.horseName)?.id as string) ?? '', horseName: p.horseName, name: p.planName,
-        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}), startDate: ddmmyyyy(p.startDate), endDate: ddmmyyyy(p.endDate), createdBy: '—', staffGuide: p.staffGuide ?? null,
+        ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}),
+        startDate: ddmmyyyy(p.startDate), ...(times?.startTime ? { startTime: times.startTime } : {}),
+        endDate: ddmmyyyy(p.endDate), ...(times?.endTime ? { endTime: times.endTime } : {}),
+        createdBy: '—', staffGuide: p.staffGuide ?? null,
         trackType: p.trackType ?? phaseTrack(p.phases), canAdjust: !!p.canAdjust, canCancel: !!p.canCancel, canForceCancel: !!p.canForceCancel,
         phases: toPhases(p.phases),
         currentPhase: currentPhaseOf(p.phases), week: Math.max(1, Math.round((p.progress ?? 0) * weeks / 100)), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
