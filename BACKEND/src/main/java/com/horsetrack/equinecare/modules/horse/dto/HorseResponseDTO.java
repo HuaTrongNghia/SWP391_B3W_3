@@ -35,8 +35,6 @@ public class HorseResponseDTO {
     private String horseCode;          // HT-0001 do DB sinh
     private java.util.List<com.horsetrack.equinecare.modules.medical.dto.InjuryDTO> injuries; // chỉ có ở GET /horses/{id}
     private String color;
-    private String photoUrl;
-    private String photoInitial;
     private BigDecimal heightCm;       // chiều cao đến vai (cm)
     // Hồ sơ đăng ký mới nhất
     private Integer registrationId;
@@ -56,7 +54,7 @@ public class HorseResponseDTO {
     private String openPlanName;
     /** Quản lý CLB chuyển / bỏ HLV được: đã cấp chuồng và không có giáo án đang mở */
     private Boolean canChangeTrainer;
-    /** Luôn false: không hiển thị nút xóa ngựa tạo nhầm trên giao diện. */
+    /** Hiện nút "Xóa ngựa tạo nhầm" (chưa cấp chuồng; BE vẫn kiểm tra dữ liệu nghiệp vụ khi xóa) */
     private Boolean canDelete;
 
     @Data
