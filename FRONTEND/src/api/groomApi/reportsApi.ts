@@ -3,7 +3,8 @@ import { USE_BACKEND, be, beData } from '../beClient';
 import { invalidate } from '../hybridAdapter';
 import { addAudit, type Actor } from '../managerApi';
 import type { Horse, TrainingSession } from '../trainerApi';
-import { isIncident } from '../trainerApi/labels';
+import { isIncident, minHrOf } from '../trainerApi/labels';
+import { isTrainerOverdue } from '../../features/heart-rate-simulation/engine';
 import type { Severity, VetCase } from '../vetApi';
 import type { Requisition, StockItem } from '../warehouseApi';
 import { get, me, min, nextId, now } from './shared';
@@ -14,8 +15,16 @@ export const CANCELLABLE: Requisition['status'][] = ['SUBMITTED', 'CHECKING_STOC
 export interface IncidentRouting { recipientRole: 'Trainer' | 'Veterinarian'; trainingSessionId: number | string | null; submitLabel: string }
 export interface IncidentResult { recipientRole: IncidentRouting['recipientRole']; trainingSessionId: number | string | null; vetCase?: { id: string } }
 
-const runningSession = async (horseId: string) => (await get<TrainingSession[]>('/trainingSessions', { horseId }))
+const todaySession = async (horseId: string) => (await get<TrainingSession[]>('/trainingSessions', { horseId }))
   .find((s) => s.date === DEMO_NOW.date && ['IN_PROGRESS', 'RESUMED', 'PAUSED_PENDING_TRAINER'].includes(s.status));
+const runningSession = async (horseId: string) => {
+  const s = await todaySession(horseId);
+  return s && !isTrainerOverdue(s) ? s : undefined;
+};
+const overdueNote = (s: TrainingSession) => {
+  const peak = [...s.readings].reverse().find((r) => r.exceeded && !r.recovery) ?? s.readings[s.readings.length - 1];
+  return ` HLV chưa phản hồi phiên ${s.id}. Lúc vượt ngưỡng: ${peak?.hr ?? '—'} bpm, ${peak?.speed ?? '—'} km/h (ngưỡng ${minHrOf(s.thresholds)}–${s.thresholds.hr} bpm).`;
+};
 
 export const reportsApi = {
   async getReports(actor: Actor) {
@@ -28,9 +37,10 @@ export const reportsApi = {
 
   async getIncidentRouting(horseId: string): Promise<IncidentRouting> {
     if (USE_BACKEND) return beData<IncidentRouting>(be.get(`/medical/incident-routing/${horseId}`));
-    const running = await runningSession(horseId);
-    return running
-      ? { recipientRole: 'Trainer', trainingSessionId: running.id, submitLabel: 'Gửi cho HLV trưởng' }
+    const today = await todaySession(horseId);
+    if (today && isTrainerOverdue(today)) return { recipientRole: 'Veterinarian', trainingSessionId: today.id, submitLabel: 'HLV chưa phản hồi, gửi cho bác sĩ thú y' };
+    return today
+      ? { recipientRole: 'Trainer', trainingSessionId: today.id, submitLabel: 'Gửi cho HLV trưởng' }
       : { recipientRole: 'Veterinarian', trainingSessionId: null, submitLabel: 'Gửi cho bác sĩ thú y' };
   },
 
@@ -57,10 +67,12 @@ export const reportsApi = {
       await addAudit(actor, { action: 'GROOM_INCIDENT_REPORT', label: 'Báo sự cố trong phiên', object: `${running.id} · ${horse.name}`, area: 'train', to: 'PAUSED_PENDING_TRAINER', reason: `${type}: ${note}` });
       return { recipientRole: 'Trainer', trainingSessionId: running.id };
     }
+    const overdue = await todaySession(horse.id);
     const cases = await get<VetCase[]>('/vetCases');
     const { data } = await http.post<VetCase>('/vetCases', {
-      id: nextId(cases.map((x) => x.id), 'C-'), horseId: horse.id, horse: horse.name, source: 'GROOM_REPORT', type, severity: input.severity, status: 'NEW',
-      sender: actor.name, at: now(), note, photo: null, exam: null, protocolId: null,
+      id: nextId(cases.map((x) => x.id), 'C-'), horseId: horse.id, horse: horse.name, source: overdue ? 'TRAINER_OVERDUE' : 'GROOM_REPORT', type, severity: input.severity, status: 'NEW',
+      sender: actor.name, at: now(), note: overdue ? `${note}${overdueNote(overdue)}` : note, photo: null, exam: null, protocolId: null,
+      ...(overdue ? { sessionId: overdue.id } : {}),
     });
     await http.patch(`/horses/${horse.id}`, { pendingCase: data.id });
     await addAudit(actor, { action: 'GROOM_INCIDENT_REPORT', label: 'Báo cáo sự cố', object: `${data.id} · ${horse.name}`, area: 'med', to: 'NEW', reason: `${type}: ${note}` });

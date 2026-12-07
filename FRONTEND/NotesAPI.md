@@ -998,3 +998,16 @@ BE cần chạy lần lượt `tournament_rules.sql`, `training_heart_rate_range
 - Tạo xong tải lại danh sách chuồng và khu, chọn chuồng mới, đóng form. Lỗi 400 / 403 của BE hiện nguyên văn trong form.
 - Chi tiết chuồng hiện phí lưu chuồng khi BE trả `monthlyBaseFee`.
 - Đã chạy kịch bản dữ liệu mẫu; BE chưa có code này trên GitHub nên chưa thử với BE thật.
+
+## 52. Mô phỏng nhịp tim và cảnh báo khi tập (tài liệu BE `NHIP_TIM_BE.md`, code BE ở nhánh `deploy-be`, chưa push)
+
+- FE: `src/features/heart-rate-simulation/`. Mã phu bấm “Bắt đầu phiên tập”, FE sinh số đo mỗi 1,8 giây.
+- API FE gọi khi chạy BE thật:
+  - `PUT /training-sessions/{id}/start`, rồi `POST /training-sessions/{id}/readings` với `{ heartRate, speedKmh, simulated: true }` (số đo đầu gửi ngay để BE gắn cờ `simulated`).
+  - Đang hồi phục: `POST /training-sessions/{id}/recovery` với `{ heartRate, simulated: true }`.
+  - Mã phu tiếp tục khi chưa báo HLV: `PUT /training-sessions/{id}/resume-training`.
+  - HLV xác nhận cảnh báo: `PUT /training-sessions/{id}/acknowledge-alert`. `stop` / `resume` giữ như cũ; BE trả 409 khi còn cảnh báo chưa xem.
+  - Báo sự cố khi HLV quá hạn: FE dùng `GET /medical/incident-routing/{horseId}` và `POST /medical/cases` có sẵn; BE trả `recipientRole = Veterinarian` khi `trainerOverdue`.
+- FE đọc thêm từ `GET /training-sessions/{id}` (`hybridAdapter` → `simulationFromBe`): `simulated`, `consecutiveExceedCount`, `trainerDeadline`, `alerts[]` (`alertId`, `exceedCount`, `heartRateBpm`, `speedKmh`, `status`, `createdAt`), `adjustments[]`, `recoveryDurationSeconds`, `summary`, `recoveryState` (NULL / `RECOVERING` / `RECOVERED`, trạng thái phiên giữ nguyên), `distanceCoveredM`, `trainerOverdue`. Phiên mô phỏng gộp `readings` + `recovery` theo `readingId` (giờ HH:mm:ss) để vẽ biểu đồ.
+- Dữ liệu mẫu: đếm vượt liên tiếp, cảnh báo mỗi 5 lần, tạm dừng ở lần 5, hạn HLV 10 phút, tổng hợp 8 trường đều làm ở FE để demo khi chưa có BE.
+- Đã chạy `scenarios/heart-rate-simulation.spec.ts` với dữ liệu mẫu. BE đã viết, `mvnw test` qua; chưa thử FE với BE thật (cần chạy `src/main/resources/db/training_heart_rate_simulation.sql` trước).

@@ -22,5 +22,5 @@ test('the groom sees the safe range from the lower to the upper limit', async ({
   await signIn(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions/S-0024');
   await page.getByTestId('start-session-btn').click();
-  await expect(page.getByText(/Ngưỡng an toàn: 60–\d+ bpm/)).toBeVisible();
+  await expect(page.getByText(/Dải an toàn: 55 – \d+ bpm \(Ngưỡng dưới 60 bpm/)).toBeVisible();
 });

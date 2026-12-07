@@ -1,6 +1,7 @@
 import React from 'react';
 import { SESSION_LABEL, type TrainingSession } from '../../api/trainerApi';
 import { Badge, Panel } from '../../components/ui/Ht';
+import { SessionSummary } from '../heart-rate-simulation';
 
 export const TrainingResults: React.FC<{ sessions: TrainingSession[] }> = ({ sessions }) => {
   const done = sessions.filter((s) => s.evaluation || s.status === 'COMPLETED' || (s.status === 'STOPPED' && !s.cancelled));
@@ -16,6 +17,7 @@ export const TrainingResults: React.FC<{ sessions: TrainingSession[] }> = ({ ses
                 <span><b>{s.label}</b> · <span className="ht-mono">{s.date} {s.time}</span></span>
                 <Badge tone={tone} plain>{label}</Badge>
               </div>
+              {s.simulated && <SessionSummary session={s} />}
               {s.evaluation ? (
                 <dl className="ht-kv">
                   <dt>Điểm</dt><dd><b>{s.evaluation.score}/10</b></dd>

@@ -30,7 +30,10 @@ export type SessionStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'PAUSED_PENDING_TRAINE
 export type MonitoringStatus = 'NO_READINGS' | 'NORMAL' | 'EXCEEDED' | 'RECOVERED';
 export interface Segment { segmentNo: number; fromM: number; toM: number; recorded: boolean }
 export interface Adjustment { intensity?: Intensity; distanceM?: number; targetSpeedKmh?: number; hrMin?: number; hrLimit?: number }
-export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null }
+export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null; simulated?: boolean; recovery?: boolean; distanceM?: number }
+export type AlertStatus = 'UNSEEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export interface TrainingAlert { id: string; count: number; hr: number; speed: number; at: string; status: AlertStatus }
+export interface SimSummary { avgHeartRate: number; maxHeartRate: number; avgSpeed: number; maxSpeed: number; alertCount: number; recoveryDurationSeconds: number | null; adjustmentCount: number; simulated: boolean }
 export interface TrainingSession {
   id: string; horseId: string; horseName: string; planId: string; phaseNo: number; label: string;
   date: string; time: string; groom: string; track: string; status: SessionStatus; confirmed?: boolean; cancelled?: boolean;
@@ -46,6 +49,9 @@ export interface TrainingSession {
     adjustment?: Adjustment;
   };
   evaluation: null | { score: number; comment: string; by: string; at: string };
+  simulated?: boolean; consecutiveExceedCount?: number; trainingAlerts?: TrainingAlert[]; pausedAtMs?: number | null;
+  recoveryState?: 'RECOVERING' | 'RECOVERED' | null; recoveryStartedMs?: number | null; recoveryDurationSeconds?: number | null;
+  distanceCoveredM?: number; adjustmentCount?: number; summary?: SimSummary | null;
 }
 
 export interface Tournament {

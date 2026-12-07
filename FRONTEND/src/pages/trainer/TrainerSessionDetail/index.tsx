@@ -4,9 +4,10 @@ import { isIncident, SESSION_LABEL, trainerApi } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
-import { BackButton, Badge, PageHeader } from '../../../components/ui/Ht';
+import { BackButton, Badge, PageHeader, Panel } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { MonitoringBadge, SegmentTrack } from '../../../features/session-segments';
+import { LiveHrChart, SessionSummary, TrainerAlertPanel, unseenAlerts, useLivePolling } from '../../../features/heart-rate-simulation';
 import { MetricsPanel } from './MetricsPanel';
 import { DecisionForm } from './DecisionForm';
 import { DecisionRecord, SessionSide } from './SessionSide';
@@ -17,6 +18,8 @@ export const TrainerSessionDetail: React.FC = () => {
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => trainerApi.getSession(id, actor), [id, actor]);
   const [evaluating, setEvaluating] = useState(false);
+  const live = !!data?.session.simulated && ['IN_PROGRESS', 'RESUMED', 'PAUSED_PENDING_TRAINER'].includes(data.session.status);
+  useLivePolling(live, reload);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
   const { session: s, horse, plan, previousMax } = data;
@@ -56,8 +59,15 @@ export const TrainerSessionDetail: React.FC = () => {
       <div className="ht-cols">
         <div>
           <SegmentTrack session={s} />
+          {s.simulated && <TrainerAlertPanel session={s} actor={actor} onChange={reload} />}
+          {s.simulated && (
+            <Panel title={live ? 'Theo dõi trực tiếp' : 'Kết quả buổi tập'} sub={live ? 'Tự cập nhật mỗi 2 giây' : undefined}>
+              <div className="ht-panel__body"><SessionSummary session={s} live={live} /></div>
+            </Panel>
+          )}
+          <LiveHrChart session={s} />
           <MetricsPanel session={s} />
-          {pending ? <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} /> : s.decision ? <DecisionRecord decision={s.decision} /> : null}
+          {pending ? (unseenAlerts(s).length ? null : <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} />) : s.decision ? <DecisionRecord decision={s.decision} /> : null}
         </div>
         <div><SessionSide session={s} horse={horse} plan={plan} previousMax={previousMax} /></div>
       </div>

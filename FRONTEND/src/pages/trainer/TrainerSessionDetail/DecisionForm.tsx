@@ -28,6 +28,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
     const hr = num(adj.hrLimit);
     const hrMin = num(adj.hrMin);
     if (!note.trim()) return choice === 'stop' ? 'Mô tả dấu hiệu cho Bác sĩ.' : 'Nhập nội dung điều chỉnh.';
+    if (s.simulated && note.trim().length < 5) return 'Lý do tối thiểu 5 ký tự.';
     if (note.trim().length > 500) return 'Ghi chú tối đa 500 ký tự.';
     if (choice === 'stop') return '';
     if (distance !== undefined && !(Number.isInteger(distance) && distance > covered && distance <= 20000)) return `Quãng đường là số nguyên, lớn hơn ${covered} m và không quá 20000 m.`;

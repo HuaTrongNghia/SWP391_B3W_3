@@ -4,6 +4,7 @@ import { invalidate } from '../hybridAdapter';
 import { type Actor, addAudit } from '../managerApi';
 import { mockSegments } from '../../features/session-segments/mockSegments';
 import { allSegmentsRecorded, coveredDistance, isSegmented } from '../../features/session-segments/segments';
+import { assertAlertsSeen, decisionPatch } from '../../features/heart-rate-simulation/engine';
 import { INTENSITY_CODE, adjustmentText } from './labels';
 import type { Adjustment, TrainingPlan, TrainingSession } from './types';
 import { get, nextId, getMyHorse, getHorseChecked } from './shared';
@@ -33,6 +34,7 @@ export const sessionsApi = {
     }
     await getMyHorse(s.horseId, actor);
     if (s.status !== 'PAUSED_PENDING_TRAINER') throw new Error('Phiên này không còn chờ quyết định.');
+    assertAlertsSeen(s);
     const cases = await get<{ id: string }[]>('/vetCases');
     const caseId = nextId(cases.map((c) => c.id), 'C-');
     const peak = s.readings[s.readings.length - 1];
@@ -43,7 +45,7 @@ export const sessionsApi = {
     });
     await http.patch(`/horses/${s.horseId}`, { pendingCase: caseId });
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
-      status: 'STOPPED', decision: { type: 'STOP_VET', by: actor.name, at: DEMO_NOW.time, caseId, note: note.trim() },
+      status: 'STOPPED', decision: { type: 'STOP_VET', by: actor.name, at: DEMO_NOW.time, caseId, note: note.trim() }, ...decisionPatch(s, 'STOP_VET'),
     });
     await addAudit(actor, { action: 'STOP_SESSION_REQUEST_VET', label: 'Dừng phiên, gửi ca khám', object: `${s.id} · ${s.horseName}`, area: 'train', from: 'PAUSED_PENDING_TRAINER', to: `STOPPED · tạo ${caseId}`, reason: note.trim() });
     return data;
@@ -65,6 +67,7 @@ export const sessionsApi = {
       return get<TrainingSession>(`/trainingSessions/${s.id}`);
     }
     await getHorseChecked(s.horseId, actor);
+    assertAlertsSeen(s);
     const applied = Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) as Adjustment;
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const phases = plan.phases.map((p) => (p.no === s.phaseNo ? { ...p, ...applied } : p));
@@ -74,7 +77,7 @@ export const sessionsApi = {
       thresholds: { ...s.thresholds, hr: adj.hrLimit ?? s.thresholds.hr, hrMin: adj.hrMin ?? s.thresholds.hrMin ?? null },
       ...(adj.targetSpeedKmh ? { targetSpeedKmh: adj.targetSpeedKmh } : {}),
       ...(adj.distanceM && isSegmented(s) ? { totalDistanceM: adj.distanceM, segments: mockSegments(adj.distanceM, s.readings) } : {}),
-      decision: { type: 'ADJUST_CONTINUE', by: actor.name, at: DEMO_NOW.time, note: adj.note.trim(), adjustment: applied },
+      decision: { type: 'ADJUST_CONTINUE', by: actor.name, at: DEMO_NOW.time, note: adj.note.trim(), adjustment: applied }, ...decisionPatch(s, 'ADJUST_CONTINUE', adj.distanceM),
     });
     await addAudit(actor, { action: 'ADJUST_AND_CONTINUE', label: 'Điều chỉnh & tiếp tục phiên', object: `${s.id} · ${s.horseName}`, area: 'train', from: 'PAUSED_PENDING_TRAINER', to: ['RESUMED', adjustmentText(applied)].filter(Boolean).join(' · '), reason: adj.note.trim() });
     return data;

@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test';
+import { signIn, type Role } from './support';
+
+const switchUser = async (page: Page, role: Role, name: string) => {
+  await page.getByTestId('user-menu-btn').click();
+  await page.getByTestId('logout-btn').click();
+  await signIn(page, role, name);
+};
+
+const startSimulation = async (page: Page) => {
+  await signIn(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0024');
+  await page.getByTestId('start-session-btn').click();
+  await expect(page.getByTestId('sim-panel')).toBeVisible();
+  await expect(page.getByTestId('sim-current-hr')).not.toHaveText('—', { timeout: 10_000 });
+  await expect(page.getByTestId('segment-reading-form')).toHaveCount(0);
+  await expect(page.getByTestId('complete-session-btn')).toHaveCount(0);
+};
+
+test('five exceeded readings pause the session, the trainer acknowledges and adjusts, and the owner sees the simulated summary', async ({ page }) => {
+  test.setTimeout(150_000);
+  await startSimulation(page);
+  await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-countdown')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Tạm dừng — chờ HLV').first()).toBeVisible();
+  await expect(page.getByTestId('session-paused-reason')).toContainText('5 lần liên tiếp');
+  await expect(page.getByTestId('sim-end')).toBeDisabled();
+  await page.getByTestId('sim-demo-recovery').click();
+  await expect(page.getByTestId('sim-recovered')).toContainText('chờ HLV quyết định', { timeout: 30_000 });
+  await expect(page.getByTestId('sim-resume')).toHaveCount(0);
+
+  await switchUser(page, 'HeadTrainer', 'Lê Minh Tâm');
+  await page.goto('/trainer/sessions/S-0024');
+  await expect(page.getByTestId('alert-AL-1')).toContainText('Chưa xem');
+  await expect(page.getByTestId('decision-adjust')).toHaveCount(0);
+  await page.getByTestId('alert-acknowledge').click();
+  await expect(page.getByTestId('alert-AL-1')).toContainText('Đã nhận');
+  await page.getByTestId('decision-adjust').click();
+  await page.locator('#decision-note').fill('Ok');
+  await page.getByTestId('decision-submit').click();
+  await expect(page.getByText('Lý do tối thiểu 5 ký tự.')).toBeVisible();
+  await page.locator('#decision-note').fill('Giảm tốc độ, theo dõi sát nhịp tim');
+  await page.getByTestId('adjust-speed').fill('20');
+  await page.getByTestId('decision-submit').click();
+  await expect(page.getByTestId('alert-AL-1')).toContainText('Đã xử lý');
+
+  await switchUser(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0024');
+  await expect(page.getByTestId('session-adjusted')).toBeVisible();
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('0/5');
+  await expect(page.getByTestId('sim-distance-done')).toBeVisible({ timeout: 90_000 });
+  await page.getByTestId('sim-end').click();
+  const summary = page.getByTestId('session-summary-S-0024');
+  await expect(summary).toContainText('Mô phỏng');
+  await expect(summary).toContainText('Số lần cảnh báo1');
+  await expect(summary).toContainText('Số lần điều chỉnh giáo án1');
+
+  await switchUser(page, 'HorseOwner', 'Hoàng Thị Lan');
+  await page.goto('/owner/horses/h-thunder?tab=TRAIN');
+  await expect(page.getByTestId('training-result-S-0024')).toContainText('Mô phỏng');
+});
+
+test('a horse that recovers before the fifth exceeded reading continues without the trainer', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startSimulation(page);
+  await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('2/5', { timeout: 10_000 });
+  await page.getByTestId('sim-demo-recovery').click();
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('0/5');
+  await expect(page.getByTestId('sim-end')).toBeDisabled();
+  await expect(page.getByTestId('sim-recovered')).toContainText('tập tiếp', { timeout: 30_000 });
+  await page.getByTestId('sim-resume').click();
+  await expect(page.getByTestId('sim-recovered')).toHaveCount(0);
+  await expect(page.getByText('Tạm dừng — chờ HLV')).toHaveCount(0);
+  await expect(page.getByTestId('sim-end')).toBeEnabled();
+  await page.getByTestId('demo-reset-btn').click();
+  await page.getByTestId('demo-reset-dialog').getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('start-session-btn')).toBeVisible();
+  await expect(page.getByTestId('sim-panel')).toHaveCount(0);
+});
+
+test('when the trainer does not answer in ten minutes the groom reports straight to the vet', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.install();
+  await startSimulation(page);
+  await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-countdown')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('sim-report-vet')).toHaveCount(0);
+  await page.clock.fastForward('10:05');
+  await expect(page.getByTestId('sim-trainer-wait')).toContainText('HLV chưa phản hồi');
+  await page.getByTestId('sim-report-vet').click();
+  await expect(page.getByTestId('incident-submit')).toHaveText('HLV chưa phản hồi, gửi cho bác sĩ thú y');
+  await page.getByRole('button', { name: 'Đi khập khiễng' }).click();
+  await page.locator('#ic-note').fill('Nhịp tim cao kéo dài trong lúc tập.');
+  await page.getByTestId('incident-submit').click();
+  await expect(page.getByTestId('toast')).toContainText('Đã gửi cho Bác sĩ thú y — ca C-');
+});
