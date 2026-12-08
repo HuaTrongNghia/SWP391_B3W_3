@@ -113,7 +113,7 @@ export const sessionsApi = {
 
   async complete(s: TrainingSession, actor: Actor) {
     if (s.status !== 'IN_PROGRESS' && s.status !== 'RESUMED') throw new Error('Phiên không ở trạng thái đang diễn ra.');
-    if (isSegmented(s) && !allSegmentsRecorded(s)) throw new Error('Nhập đủ ba đoạn đường trước khi kết thúc phiên.');
+    if (isSegmented(s) && !allSegmentsRecorded(s)) throw new Error('Nhập đủ các đoạn đường trước khi kết thúc phiên.');
     if (!s.readings.length) throw new Error('Nhập ít nhất 1 lần đo trước khi kết thúc phiên.');
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { status: 'COMPLETED', completedAt: DEMO_NOW.time });
     await addAudit(actor, { action: 'COMPLETE_SESSION', label: 'Hoàn thành phiên tập', object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: 'COMPLETED', reason: `${s.readings.length} lần đo` });

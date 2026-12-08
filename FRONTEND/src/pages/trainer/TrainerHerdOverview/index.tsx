@@ -9,6 +9,7 @@ import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts
 import { useDebounce } from '../../../hooks/useDebounce';
 import { USE_BACKEND } from '../../../api/beClient';
 import { HorsePhoto } from '../../../features/horse-photo';
+import { HorseStaffInline } from '../../../features/horse-staff';
 
 type HealthTab = 'ALL' | HealthStatus;
 
@@ -103,6 +104,7 @@ export const TrainerHerdOverview: React.FC = () => {
                   <HorseBadges horse={h} />
                   <div className="ht-horse-card__meta">
                     <span>Chủ: <b>{h.owner}</b></span>
+                    <HorseStaffInline horse={h} />
                     <span>
                       KH:{' '}
                       {h.trainingLocked ? <b style={{ color: 'var(--danger-ink)' }}>Tạm dừng do khóa tập</b>

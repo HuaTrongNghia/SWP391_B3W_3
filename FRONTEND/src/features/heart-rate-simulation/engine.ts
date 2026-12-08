@@ -6,7 +6,7 @@ export const TICK_SECONDS = 10;
 export const ALERT_EVERY = 5;
 export const TRAINER_RESPONSE_MINUTES = 10;
 
-export type SimMode = 'normal' | 'exceed' | 'recovery';
+export type SimMode = 'normal' | 'exceed' | 'recovery' | 'standing';
 export interface SimSample { hr: number; speed: number }
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
@@ -19,6 +19,11 @@ export const generateSample = (s: Pick<TrainingSession, 'thresholds' | 'targetSp
   const speedCap = s.thresholds.speed;
   const target = s.targetSpeedKmh ?? Math.min(28, speedCap * 0.6);
   if (mode === 'exceed') return { hr: Math.round(between(rand, max + 6, max + 22)), speed: round1(Math.min(speedCap - 0.5, between(rand, target, target * 1.1))) };
+  if (mode === 'standing') {
+    const from = last?.hr ?? max;
+    const floor = Math.max(min, max - 45);
+    return { hr: Math.max(floor, Math.round(from - between(rand, 1, 6))), speed: 0 };
+  }
   if (mode === 'recovery') {
     const from = last?.hr ?? max;
     const floor = Math.max(min, max - 40);
@@ -55,6 +60,8 @@ export const isTrainerOverdue = (s: Pick<TrainingSession, 'status' | 'pausedAtMs
   const deadline = trainerDeadlineMs(s);
   return !!s.simulated && deadline !== null && now >= deadline;
 };
+export const groomMayStop = (s: Pick<TrainingSession, 'status' | 'pausedAtMs' | 'simulated' | 'trainingAlerts'>, now = Date.now()) =>
+  isTrainerOverdue(s, now) && unseenAlerts(s).length > 0;
 export const countdownText = (ms: number) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;

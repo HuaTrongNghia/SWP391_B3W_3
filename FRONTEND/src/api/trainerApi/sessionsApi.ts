@@ -56,7 +56,7 @@ export const sessionsApi = {
     const { note: rawNote, ...changes } = adj;
     if (!rawNote.trim()) throw new Error('Nhập nội dung điều chỉnh.');
     if (adj.distanceM && isSegmented(s)) {
-      if (allSegmentsRecorded(s)) throw new Error('Đã ghi đủ ba đoạn, không đổi quãng đường phiên này nữa.');
+      if (allSegmentsRecorded(s)) throw new Error('Đã ghi đủ các đoạn, không đổi quãng đường phiên này nữa.');
       if (adj.distanceM <= coveredDistance(s)) throw new Error(`Quãng đường mới phải lớn hơn phần đã tập (${coveredDistance(s)} m).`);
     }
     if (adj.hrLimit && adj.hrLimit > s.thresholds.hr) throw new Error(`Ngưỡng nhịp tim trên mới không được cao hơn ${s.thresholds.hr} bpm.`);

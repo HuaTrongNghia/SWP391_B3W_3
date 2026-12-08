@@ -11,7 +11,7 @@ import { PATH } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
-import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, segmentRange } from '../../../features/session-segments';
+import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, readingSegmentLabel, segmentLabel, segmentRange } from '../../../features/session-segments';
 import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, simulationApi } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
 
@@ -52,7 +52,7 @@ export const GroomSessionRun: React.FC = () => {
           <Icon name="alarm" />
           <div>
             <b>Đã báo HLV trưởng lúc {s.pausedAt} — chờ HLV quyết định.</b>
-            <p data-testid="session-paused-reason">{s.pausedReason} Cho ngựa đi bộ thả lỏng và đo nhịp tim hồi phục.</p>
+            <p data-testid="session-paused-reason">{s.pausedReason} {simulated ? 'Ngựa đứng lại, nhịp tim vẫn được đo và hiện trên biểu đồ.' : 'Cho ngựa đi bộ thả lỏng và đo nhịp tim hồi phục.'}</p>
           </div>
         </div>
       )}
@@ -61,7 +61,12 @@ export const GroomSessionRun: React.FC = () => {
           Lần đo {last.t}: {last.hr} bpm, thấp hơn ngưỡng dưới {minHr} bpm. Cho ngựa dừng lại và bấm “Báo sự cố cho ngựa này”.
         </Callout>
       )}
-      {s.status === 'STOPPED' && (
+      {s.status === 'STOPPED' && s.stoppedBy === 'GROOM' && (
+        <Callout tone="danger" title="Bạn đã dừng phiên vì HLV không phản hồi" testId="session-groom-stopped" style={{ marginBottom: 16 }}>
+          {d?.note ? `${d.note} ` : ''}Đã gửi ca <span className="ht-mono">{s.stopCaseCode ?? d?.caseId ?? '—'}</span> cho bác sĩ thú y và báo HLV trưởng. Đưa ngựa về chuồng, không nhập thêm chỉ số.
+        </Callout>
+      )}
+      {s.status === 'STOPPED' && s.stoppedBy !== 'GROOM' && (
         <Callout tone="danger" title="HLV trưởng đã dừng phiên" style={{ marginBottom: 16 }}>
           {d?.note ?? 'Phiên đã dừng.'}{d?.caseId && <> Đã chuyển Bác sĩ thú y — ca <span className="ht-mono">{d.caseId}</span>. Chưa bắt đầu được buổi tập mới của ngựa cho đến khi bác sĩ xử lý ca.</>} Đưa ngựa về chuồng, không nhập thêm chỉ số.
         </Callout>
@@ -84,13 +89,13 @@ export const GroomSessionRun: React.FC = () => {
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
               <div className="ht-panel__body">
                 {segmented && segment
-                  ? <SegmentReadingForm key={segment.segmentNo} segment={segment} busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), `Đã ghi đoạn ${v.segmentNo}.`)} />
+                  ? <SegmentReadingForm key={segment.segmentNo} segment={segment} total={s.segments?.length ?? 0} busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), `Đã ghi đoạn ${segmentLabel(segment)}.`)} />
                   : <ReadingForm busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), 'Đã ghi chỉ số.')} />}
               </div>
             </Panel>
           )}
           {paused && !simulated && (
-            <Panel title="Nhịp tim hồi phục" sub="Số đo để HLV tham khảo, không tính vào ba đoạn đường">
+            <Panel title="Nhịp tim hồi phục" sub="Số đo để HLV tham khảo, không tính vào các đoạn đường">
               <div className="ht-panel__body"><ReadingForm recovery timed={!segmented} busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addRecovery(s, v, actor), 'Đã lưu nhịp hồi phục.')} /></div>
             </Panel>
           )}
@@ -102,7 +107,7 @@ export const GroomSessionRun: React.FC = () => {
                 <tbody>
                   {tableReadings.map((r, i) => (
                     <tr key={`r${i}`}>
-                      <td className="ht-mono">{r.segmentNo ? <>Đoạn {r.segmentNo}<small style={{ display: 'block' }}>{segmentRange({ fromM: r.segmentStartM ?? 0, toM: r.segmentEndM ?? 0 })}</small></> : r.t}</td>
+                      <td className="ht-mono">{r.segmentNo ? <>Đoạn {readingSegmentLabel(r)}<small style={{ display: 'block' }}>{segmentRange({ fromM: r.segmentStartM ?? 0, toM: r.segmentEndM ?? 0 })}</small></> : r.t}</td>
                       <td className="ht-mono" style={issue(r) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.hr} bpm</td>
                       <td className="ht-mono">{r.speed} km/h</td>
                       <td>{r.recovery ? <Badge tone="info" plain>Hồi phục</Badge> : issue(r) && <Badge tone="danger" plain>{issue(r)}</Badge>}</td>
@@ -149,7 +154,7 @@ export const GroomSessionRun: React.FC = () => {
                   <Icon name="check" size={16} />Kết thúc phiên
                 </button>
               )}
-              {running && !simulated && !complete && <small style={{ color: 'var(--muted)' }}>Nhập đủ ba đoạn đường mới kết thúc được phiên.</small>}
+              {running && !simulated && !complete && <small style={{ color: 'var(--muted)' }}>Nhập đủ {s.segments?.length ?? 0} đoạn đường mới kết thúc được phiên.</small>}
               <Link className="ht-btn ht-btn--ghost" to={`${PATH.groom.incidents}?horse=${horse.id}`}><Icon name="alert" size={16} />Báo sự cố cho ngựa này</Link>
               {paused && <small style={{ color: 'var(--muted)' }}>Đang chờ HLV trưởng quyết định — chỉ HLV mới có quyền cho tiếp tục.</small>}
               <DemoResetButton onDone={reload} />

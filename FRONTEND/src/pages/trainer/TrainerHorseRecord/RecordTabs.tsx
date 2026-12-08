@@ -10,6 +10,7 @@ import { SessionTable } from './SessionTable';
 import { USE_BACKEND } from '../../../api/beClient';
 import { EditGuideButton } from '../../../features/plan-guide';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
+import { HorseStaffRows } from '../../../features/horse-staff';
 import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 
 const muted: React.CSSProperties = { margin: 0, color: 'var(--muted)', fontSize: 13 };
@@ -96,6 +97,7 @@ export const HealthTab: React.FC<{ horse: Horse }> = ({ horse }) => {
           <div className="ht-panel__body">
             <dl className="ht-kv">
               <dt>Sức khỏe</dt><dd><HorseBadges horse={horse} compact /></dd>
+              <HorseStaffRows horse={horse} />
               <dt>Huấn luyện</dt><dd>{horse.trainingLocked ? <b style={{ color: 'var(--danger-ink)' }}>Khóa tập</b> : 'Được tập'}</dd>
               {horse.lock && <><dt>Lý do</dt><dd>{horse.lock.reason}</dd><dt>Khóa bởi</dt><dd>BS {horse.lock.by} · <span className="ht-mono">{horse.lock.at}</span></dd><dt>Xem xét mở</dt><dd>{horse.lock.review}</dd></>}
               {horse.pendingCase && <><dt>Ca khám chờ</dt><dd className="ht-mono">#{horse.pendingCase}</dd></>}

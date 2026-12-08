@@ -61,7 +61,6 @@ export interface GroomAssignment { id: string; name: string; zones: string[]; ro
 export type StaffRole = 'HeadTrainer' | 'Veterinarian' | 'Groom' | 'WarehouseManager';
 export interface StaffInput {
   fullName: string; username: string; email: string; phone: string; password: string; role: StaffRole;
-  licenseNumber?: string;
   specialization?: string;
 }
 export const BE_STAFF_ROLE: Partial<Record<StaffRole, string>> = { HeadTrainer: 'Trainer', Veterinarian: 'Veterinarian', Groom: 'Groom', WarehouseManager: 'Warehouse Manager' };
@@ -396,7 +395,7 @@ export const managerApi = {
       if (!roleName) throw new Error('Backend chưa hỗ trợ tạo tài khoản Quản lý kho.');
       const { data } = await be.post<ApiResponse<null>>('/auth/staff/create', {
         username: v.username, password: v.password, fullName: v.fullName, email: v.email, phone: v.phone || undefined,
-        roleName, licenseNumber: v.licenseNumber?.trim() || undefined, specialization: v.specialization?.trim() || undefined,
+        roleName, ...(v.role === 'Groom' && v.specialization?.trim() ? { specialization: v.specialization.trim() } : {}),
       }, { timeout: EMAIL_TIMEOUT });
       emailNote = data.message;
       id = `be-${v.username}`;

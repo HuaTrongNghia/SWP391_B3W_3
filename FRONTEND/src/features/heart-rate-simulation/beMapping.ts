@@ -6,10 +6,16 @@ export interface BeSimulation {
   recoveryState?: string | null; distanceCoveredM?: number | string | null;
   alerts?: BeAlert[] | null; adjustments?: unknown[] | null; recoveryDurationSeconds?: number | null; summary?: SimSummary | null;
   readings?: { simulated?: boolean | null; isRecovery?: boolean | null }[] | null;
+  canGroomStop?: boolean | null; stoppedBy?: string | null; stopCaseCode?: string | null;
 }
 
 const hhmm = (v?: string | null) => (v ? v.slice(11, 16) || v.slice(0, 5) : '');
 const ALERT_STATUS: AlertStatus[] = ['UNSEEN', 'ACKNOWLEDGED', 'RESOLVED'];
+
+const stoppedByOf = (v?: string | null) => {
+  const who = (v ?? '').toUpperCase();
+  return who === 'GROOM' ? 'GROOM' as const : who === 'TRAINER' ? 'TRAINER' as const : null;
+};
 
 export const simulationFromBe = (s: BeSimulation) => {
   const simulated = !!s.simulated || !!s.readings?.some((r) => r.simulated);
@@ -30,5 +36,8 @@ export const simulationFromBe = (s: BeSimulation) => {
     recoveryDurationSeconds: s.recoveryDurationSeconds ?? null,
     adjustmentCount: s.adjustments?.length ?? 0,
     summary: s.summary ?? null,
+    ...(typeof s.canGroomStop === 'boolean' ? { canGroomStop: s.canGroomStop } : {}),
+    stoppedBy: stoppedByOf(s.stoppedBy),
+    stopCaseCode: s.stopCaseCode ?? null,
   };
 };

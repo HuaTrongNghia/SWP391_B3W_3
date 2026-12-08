@@ -9,6 +9,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, money, PageHeader } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { ProtocolBadge } from '../../../components/vet/VetParts';
+import { HorseStaffRows } from '../../../features/horse-staff';
+import { HorseDeletionRequests } from '../../../features/horse-deletion';
 
 export const OwnerHorses: React.FC = () => {
   const actor = useActor();
@@ -49,6 +51,7 @@ export const OwnerHorses: React.FC = () => {
             </div>
             <HorseBadges horse={h} compact />
             <dl className="ht-kv">
+              <HorseStaffRows horse={h} />
               <dt>Huấn luyện</dt><dd>{h.trainingLocked ? <Badge tone="danger" plain>Tạm khóa bởi bác sĩ</Badge> : plan ? plan.name : 'Chưa có giáo án'}</dd>
               <dt>Điều trị</dt><dd>{protocol ? <ProtocolBadge state={protocol.state} /> : 'Không có'}</dd>
               <dt>Thành tích</dt><dd>{stats.starts ? <>{stats.starts} lần đua · {stats.wins} thắng · {stats.top3} top 3</> : 'Chưa thi đấu'}</dd>
@@ -58,6 +61,7 @@ export const OwnerHorses: React.FC = () => {
         ))}
         {data.horses.length === 0 && <div className="ht-empty">Bạn chưa có ngựa nào được duyệt.</div>}
       </div>
+      <div style={{ marginTop: 16 }}><HorseDeletionRequests onChanged={reload} /></div>
     </div>
   );
 };

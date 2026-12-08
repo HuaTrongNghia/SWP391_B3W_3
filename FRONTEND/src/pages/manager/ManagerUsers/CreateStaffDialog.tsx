@@ -14,7 +14,7 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
   const { busy, error, run } = useAction();
   const toast = useToast();
   const form = useForm(
-    { role: 'HeadTrainer', fullName: '', username: '', email: '', phone: '', password: '', licenseNumber: '', specialization: '' },
+    { role: 'HeadTrainer', fullName: '', username: '', email: '', phone: '', password: '' },
     (v) => ({
       fullName: v.fullName.trim() ? undefined : 'Vui lòng nhập họ và tên',
       username: !v.username.trim() ? 'Vui lòng nhập tên đăng nhập' : !USERNAME_RE.test(v.username.trim()) ? USERNAME_RULE : undefined,
@@ -25,7 +25,7 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
   );
   const role = form.values.role as StaffRole;
   const supported = (r: StaffRole) => !USE_BACKEND || !!BE_STAFF_ROLE[r];
-  const setRole = (r: StaffRole) => form.setValues((s) => ({ ...s, role: r, licenseNumber: '', specialization: '' }));
+  const setRole = (r: StaffRole) => form.setValues((s) => ({ ...s, role: r }));
 
   const submit = async () => {
     if (!form.check()) return;
@@ -75,17 +75,6 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
           <TextInput icon="phone" type="tel" placeholder="090 123 4567" {...form.field('phone')} />
         </Field>
       </div>
-
-      {role === 'Veterinarian' && (
-        <div className="ht-grid-2">
-          <Field label="Số chứng chỉ hành nghề" htmlFor="licenseNumber" hint="Không bắt buộc">
-            <TextInput icon="file" placeholder="VD: BSTY-2021-0456" {...form.field('licenseNumber')} />
-          </Field>
-          <Field label="Nơi công tác / phòng khám" htmlFor="specialization" hint="Không bắt buộc">
-            <TextInput icon="heart" placeholder="VD: Phòng khám thú y CLB" {...form.field('specialization')} />
-          </Field>
-        </div>
-      )}
     </Dialog>
   );
 };

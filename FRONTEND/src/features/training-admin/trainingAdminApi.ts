@@ -6,7 +6,7 @@ import { planTrack, trackLabel, type TrackType, type TrainingPlan, type Training
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export interface AdminPlan {
-  id: string; name: string; horseName: string; type: string; startDate: string; endDate: string;
+  id: string; name: string; horseName: string; type: string; startDate: string; endDate: string | null;
   status: string; statusLabel: string; tone: Tone; open: boolean; track: TrackType | null; canForceCancel: boolean;
 }
 export interface AdminSession { id: string; date: string; time: string; groom: string; status: string; statusLabel: string; tone: Tone; canForceClose: boolean }
@@ -25,11 +25,11 @@ const FE_PLAN_STATUS: Record<string, string> = { PLANNED: 'PENDING', ACTIVE: 'AC
 const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '—');
 const label = (map: Record<string, [string, Tone]>, status: string): [string, Tone] => map[status] ?? [status, 'neutral'];
 
-interface BePhase { trackType?: string | null; current?: boolean | null }
-interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate: string; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; canForceCancel?: boolean | null }
+interface BePhase { trackType?: string | null; current?: boolean | null; weeks?: number | null; endDate?: string | null }
+interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; canForceCancel?: boolean | null }
 interface BeSession { sessionId: number; sessionDate: string; status: string; assignedToName?: string | null; canForceClose?: boolean | null }
 
-const toPlan = (id: string, name: string, horseName: string, type: string, startDate: string, endDate: string, status: string, track: TrackType | null, canForceCancel: boolean): AdminPlan => {
+const toPlan = (id: string, name: string, horseName: string, type: string, startDate: string, endDate: string | null, status: string, track: TrackType | null, canForceCancel: boolean): AdminPlan => {
   const [statusLabel, tone] = label(PLAN_LABEL, status);
   return { id, name, horseName, type: type || '—', startDate, endDate, status, statusLabel, tone, open: OPEN_PLAN.includes(status), track, canForceCancel };
 };
@@ -59,13 +59,13 @@ export const trainingAdminApi = {
       return page.content.map((p) => {
         const track = (p.trackType ?? (p.phases?.find((ph) => ph.current) ?? p.phases?.[0])?.trackType ?? null) as TrackType | null;
         const status = (p.status ?? '').toUpperCase();
-        return toPlan(String(p.planId), p.planName, p.horseName, p.type ?? '', dmy(p.startDate), dmy(p.endDate), status, track, !!p.canForceCancel);
+        return toPlan(String(p.planId), p.planName, p.horseName, p.type ?? '', dmy(p.startDate), p.endDate ? dmy(p.endDate) : null, status, track, !!p.canForceCancel);
       });
     }
     const { data } = await http.get<TrainingPlan[]>('/trainingPlans');
     return data.map((p) => {
       const status = FE_PLAN_STATUS[p.status] ?? p.status;
-      return toPlan(p.id, p.name, p.horseName, p.type, p.startDate, '—', status, planTrack(p), OPEN_PLAN.includes(status));
+      return toPlan(p.id, p.name, p.horseName, p.type, p.startDate, p.endDate ?? null, status, planTrack(p), OPEN_PLAN.includes(status));
     });
   },
 

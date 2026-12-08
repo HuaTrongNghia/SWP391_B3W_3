@@ -31,6 +31,8 @@ export const TaskCard: React.FC<{ task: CareTask; horse?: VetHorse; onDone: (t: 
           <span><Icon name="calendar" size={13} /> <span className="ht-mono">{t.time}</span></span>
           {upcoming
             ? <span><Icon name="clock" size={13} /> Lịch ngày <span className="ht-mono">{t.date}</span> · chỉ xem trước, xác nhận được từ <span className="ht-mono">{slot.from}</span></span>
+            : locked && slot.blockedReason
+            ? <span className="is-late" data-testid={`task-blocked-${t.id}`}><Icon name="lock" size={13} /> {slot.blockedReason}</span>
             : locked
             ? <span data-testid={`task-locked-${t.id}`}><Icon name="clock" size={13} /> Chưa tới giờ · xác nhận hoàn thành được từ <span className="ht-mono">{slot.from.slice(0, 5)}</span></span>
             : t.status === 'DONE'

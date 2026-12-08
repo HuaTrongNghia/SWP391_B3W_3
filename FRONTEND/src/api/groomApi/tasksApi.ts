@@ -12,10 +12,10 @@ const EARLY_COMPLETE_MINUTES = 30;
 const dayKey = (ddmmyyyy: string) => ddmmyyyy.split('/').reverse().join('');
 export const isFutureDay = (ddmmyyyy: string) => dayKey(ddmmyyyy) > dayKey(DEMO_NOW.date);
 const hhmmOf = (minutes: number) => `${String(Math.floor(Math.max(0, minutes) / 60)).padStart(2, '0')}:${String(Math.max(0, minutes) % 60).padStart(2, '0')}`;
-export const completeWindow = (t: CareTask) => {
+export const completeWindow = (t: CareTask): { open: boolean; from: string; blockedReason?: string } => {
   const from = t.completableFrom ?? `${hhmmOf(toMin(t.time) - EARLY_COMPLETE_MINUTES)} ${t.date.slice(0, 5)}`;
   if (t.status === 'DONE') return { open: false, from };
-  if (t.canComplete != null) return { open: t.canComplete, from };
+  if (t.canComplete != null) return { open: t.canComplete, from, blockedReason: t.canComplete ? undefined : t.completionBlockedReason };
   if (isFutureDay(t.date)) return { open: false, from };
   return { open: dayKey(t.date) < dayKey(DEMO_NOW.date) || toMin(t.time) - EARLY_COMPLETE_MINUTES <= toMin(DEMO_NOW.time), from };
 };

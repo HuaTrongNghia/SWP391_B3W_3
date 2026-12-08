@@ -39,7 +39,7 @@ export const TrainingAdmin: React.FC = () => {
               {list.map((p) => (
                 <React.Fragment key={p.id}>
                   <tr data-testid={`admin-plan-${p.id}`}>
-                    <td><span className="strong">{p.name}</span><span className="sub ht-mono">{p.id} · {p.startDate}{p.endDate !== '—' ? ` → ${p.endDate}` : ''}</span></td>
+                    <td><span className="strong">{p.name}</span><span className="sub ht-mono">{p.id} · {p.startDate}{p.endDate ? ` → ${p.endDate}` : ''}</span></td>
                     <td className="strong">{p.horseName}</td>
                     <td>{p.type}<span className="sub" data-testid={`admin-plan-track-${p.id}`}>{p.track ? trackLabel(p.track) : 'Chưa có loại đường'}</span></td>
                     <td><Badge tone={p.tone}>{p.statusLabel}</Badge></td>
