@@ -9,6 +9,8 @@ import { SESSION_LABEL } from '../../../api/trainerApi';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { HorsePhotoEditor } from '../../../features/horse-photo';
 import { TrainingResults } from '../../../features/owner-training-results';
+import { HorseStaffRows } from '../../../features/horse-staff';
+import { RequestDeletionButton } from '../../../features/horse-deletion';
 import { HealthTab } from './HealthTab';
 import { PerformanceTab } from './PerformanceTab';
 
@@ -31,7 +33,8 @@ export const OwnerHorseDetail: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader crumbs={<BackButton fallback={PATH.owner.home} />} title={h.name}
         sub={<>{h.breed} · {h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · chuồng {h.stall}</>}
-        badge={<HorseBadges horse={h} compact />} />
+        badge={<HorseBadges horse={h} compact />}
+        actions={<RequestDeletionButton horse={h} />} />
       <Tabs.Group value={tab} onChange={openTab}>
       <Tabs.List label="Hồ sơ ngựa">
         <Tabs.Tab value="INFO">Tổng quan</Tabs.Tab>
@@ -87,6 +90,7 @@ export const OwnerHorseDetail: React.FC = () => {
                   <dt>Chiều cao</dt><dd data-testid="owner-horse-height">{h.heightCm ? `${Number(h.heightCm).toLocaleString("vi-VN")} cm` : "—"}</dd>
                   <dt>Cân nặng</dt><dd data-testid="owner-horse-weight">{h.weightKg ? `${Number(h.weightKg).toLocaleString("vi-VN")} kg` : "—"}</dd>
                   <dt>Chuồng</dt><dd>{h.stall}</dd><dt>Chủ sở hữu</dt><dd>{h.owner}</dd>
+                  <HorseStaffRows horse={h} />
                 </dl>
               </div>
             </Panel>

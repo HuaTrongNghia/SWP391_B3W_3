@@ -1,18 +1,22 @@
 import { DEMO_NOW, http } from '../../api/http';
+import type { ApiResponse } from '../../api/beClient';
 import { USE_BACKEND, be } from '../../api/beClient';
 import { invalidate } from '../../api/hybridAdapter';
 import { addAudit, type Actor } from '../../api/managerApi';
 import { groomApi } from '../../api/groomApi';
+import { nextId } from '../../api/groomApi/shared';
 import { hrAlert, minHrOf } from '../../api/trainerApi/labels';
 import type { Reading, TrainingAlert, TrainingPlan, TrainingSession } from '../../api/trainerApi/types';
 import {
-  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, isRecoveredHr, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
+  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
 } from './engine';
 
 const DEFAULT_DISTANCE_M = 1200;
+const TRAINER_WAIT_LABEL = '10 phút';
+export type GroomStopSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 const running = (s: TrainingSession) => s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
 const fresh = async (id: string) => {
-  invalidate('trainingSessions', 'trainingPlans');
+  invalidate('trainingSessions', 'trainingPlans', 'tasks');
   return (await http.get<TrainingSession>(`/trainingSessions/${id}`)).data;
 };
 const save = async (id: string, patch: Partial<TrainingSession>) => (await http.patch<TrainingSession>(`/trainingSessions/${id}`, patch)).data;
@@ -59,13 +63,13 @@ export const simulationApi = {
     const segmentNo = segmentNoAt(total, Math.min(before, total - 0.01));
     const bounds = segmentBounds(total, segmentNo);
     const base: Reading = {
-      t: clockLabel(Date.now()), hr: sample.hr, speed: sample.speed, simulated: true, distanceM: covered,
+      t: clockLabel(Date.now()), hr: sample.hr, speed: moving ? sample.speed : 0, simulated: true, distanceM: covered,
       segmentNo, segmentStartM: bounds.fromM, segmentEndM: bounds.toM, hrMin: minHrOf(s.thresholds), hrMax: s.thresholds.hr,
     };
 
     if (inRecovery) {
       const recovered = s.recoveryState === 'RECOVERED' || isRecoveredHr(s, sample.hr);
-      const reading: Reading = { ...base, speed: sample.speed, recovery: true, exceeded: !isRecoveredHr(s, sample.hr), alertReasons: [] };
+      const reading: Reading = { ...base, speed: 0, recovery: true, exceeded: !isRecoveredHr(s, sample.hr), alertReasons: [] };
       const justRecovered = recovered && s.recoveryState === 'RECOVERING';
       return save(s.id, {
         readings: [...s.readings, reading], consecutiveExceedCount: 0, monitoringStatus: recovered ? 'RECOVERED' : 'EXCEEDED',
@@ -126,7 +130,36 @@ export const simulationApi = {
     return data;
   },
 
+  async groomStop(s: TrainingSession, input: { description: string; severity: GroomStopSeverity }, actor: Actor) {
+    const description = input.description.trim();
+    if (description.length < 5) throw new Error('Mô tả tình trạng ngựa ít nhất 5 ký tự.');
+    if (USE_BACKEND) {
+      const res = await be.put<ApiResponse<{ caseCode?: string | null }>>(`/training-sessions/${s.id}/groom-stop`, { description, severity: input.severity });
+      const caseCode = res.data.data?.caseCode ?? null;
+      invalidate('trainingSessions', 'trainingPlans', 'vetCases');
+      return { session: await fresh(s.id), caseCode };
+    }
+    if (!groomMayStop(s)) throw new Error(`Chỉ dừng được khi HLV chưa xác nhận cảnh báo sau ${TRAINER_WAIT_LABEL}.`);
+    const cases = (await http.get<{ id: string }[]>('/vetCases')).data;
+    const caseCode = nextId(cases.map((c) => c.id), 'C-');
+    const alert = unseenAlerts(s).slice(-1)[0];
+    await http.post('/vetCases', {
+      id: caseCode, horseId: s.horseId, horse: s.horseName, source: 'GROOM_REPORT', sessionId: s.id, type: 'Vượt ngưỡng khi tập',
+      severity: input.severity, status: 'NEW', sender: actor.name, at: DEMO_NOW.short,
+      note: `${description} | HLV chưa phản hồi sau ${TRAINER_WAIT_LABEL}${alert ? ` (nhịp tim ${alert.hr} bpm, tốc độ ${alert.speed} km/h lúc vượt ngưỡng)` : ''}`,
+    });
+    await http.patch(`/horses/${s.horseId}`, { pendingCase: caseCode });
+    const session = await save(s.id, {
+      status: 'STOPPED', stoppedBy: 'GROOM', stopCaseCode: caseCode, canGroomStop: false,
+      trainingAlerts: resolveAlerts(s.trainingAlerts), recoveryState: null, recoveryStartedMs: null, consecutiveExceedCount: 0,
+      decision: { type: 'STOP_VET', by: 'Mã phu', at: DEMO_NOW.time, caseId: caseCode, note: description },
+    });
+    await addAudit(actor, { action: 'GROOM_STOP_SESSION', label: 'Mã phu dừng phiên, gửi bác sĩ (HLV không phản hồi)', object: `${s.id} · ${s.horseName}`, area: 'train', from: 'PAUSED_PENDING_TRAINER', to: `STOPPED · tạo ${caseCode}`, reason: description });
+    return { session, caseCode };
+  },
+
   async acknowledge(s: TrainingSession, actor: Actor) {
+    if (s.stoppedBy === 'GROOM') throw new Error(`Phiên đã được Mã phu dừng và gửi bác sĩ (ca ${s.stopCaseCode ?? ''}).`);
     if (!unseenAlerts(s).length) throw new Error('Không có cảnh báo mới cần xác nhận.');
     if (USE_BACKEND) {
       await be.put(`/training-sessions/${s.id}/acknowledge-alert`);

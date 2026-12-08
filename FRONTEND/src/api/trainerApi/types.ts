@@ -2,7 +2,7 @@ export type HealthStatus = 'HEALTHY' | 'WATCH' | 'INJURED' | 'QUARANTINE';
 export interface Injury { id?: string; part: string; severity: string; date: string; vet: string; note: string; x: number; y: number; caseId?: string }
 export interface Horse {
   id: string; name: string; breed: string; sex: '♂' | '♀'; age: number; owner: string; stall: string;
-  trainerId: string;
+  trainerId: string; trainerName?: string | null; groomNames?: string[] | null;
   health: HealthStatus; trainingLocked: boolean; form: 'GOOD' | null; pendingCase: string | null;
   lock: { by: string; at: string; reason: string; review: string } | null;
   injuries: Injury[];
@@ -28,9 +28,9 @@ export interface TrainingPlan {
 
 export type SessionStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'PAUSED_PENDING_TRAINER' | 'RESUMED' | 'STOPPED' | 'COMPLETED';
 export type MonitoringStatus = 'NO_READINGS' | 'NORMAL' | 'EXCEEDED' | 'RECOVERED';
-export interface Segment { segmentNo: number; fromM: number; toM: number; recorded: boolean }
+export interface Segment { segmentNo: number; fromM: number; toM: number; recorded: boolean; label?: string | null; stageNo?: number | null; subsegmentNo?: number | null }
 export interface Adjustment { intensity?: Intensity; distanceM?: number; targetSpeedKmh?: number; hrMin?: number; hrLimit?: number }
-export interface Reading { t: string; hr: number; speed: number; segmentNo?: number; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null; simulated?: boolean; recovery?: boolean; distanceM?: number }
+export interface Reading { t: string; hr: number; speed: number; at?: number; readingId?: number; segmentNo?: number; segmentLabel?: string | null; segmentStartM?: number; segmentEndM?: number; exceeded?: boolean; alertReasons?: string[] | null; hrMin?: number | null; hrMax?: number | null; simulated?: boolean; recovery?: boolean; distanceM?: number }
 export type AlertStatus = 'UNSEEN' | 'ACKNOWLEDGED' | 'RESOLVED';
 export interface TrainingAlert { id: string; count: number; hr: number; speed: number; at: string; status: AlertStatus }
 export interface SimSummary { avgHeartRate: number; maxHeartRate: number; avgSpeed: number; maxSpeed: number; alertCount: number; recoveryDurationSeconds: number | null; adjustmentCount: number; simulated: boolean }
@@ -52,6 +52,7 @@ export interface TrainingSession {
   simulated?: boolean; consecutiveExceedCount?: number; trainingAlerts?: TrainingAlert[]; pausedAtMs?: number | null;
   recoveryState?: 'RECOVERING' | 'RECOVERED' | null; recoveryStartedMs?: number | null; recoveryDurationSeconds?: number | null;
   distanceCoveredM?: number; adjustmentCount?: number; summary?: SimSummary | null;
+  canGroomStop?: boolean | null; stoppedBy?: 'TRAINER' | 'GROOM' | null; stopCaseCode?: string | null;
 }
 
 export interface Tournament {

@@ -39,7 +39,7 @@ export const planTrack = (plan?: Pick<TrainingPlan, 'phases' | 'currentPhase' | 
 
 export const INTENSITY_CODE: Record<Intensity, string> = { 'Nhẹ': 'LOW', 'Vừa': 'MEDIUM', Cao: 'HIGH' };
 
-const RECORD_SEGMENTS = 'Nhập nhịp tim và tốc độ theo thứ tự của ba đoạn quãng đường.';
+const RECORD_SEGMENTS = 'Nhập nhịp tim và tốc độ theo thứ tự của từng đoạn quãng đường.';
 
 export const PLAN_GUIDE: Record<string, StaffGuide> = {
   'Sức bền': {

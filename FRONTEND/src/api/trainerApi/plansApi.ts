@@ -7,7 +7,7 @@ import { planAdjustable, trackLabel } from './labels';
 import type { Intensity, PlanPhase, TrainingPlan, TrainingSession } from './types';
 import { get, nextId, myHorses, ofHorses, getHorseChecked, withLiveStatus, withPlanFlags, CURRENT_PLAN } from './shared';
 
-export interface PlanInput { name: string; type: string; goal: string; startDate: string; startTime?: string; endDate: string; endTime?: string; phases: PlanPhase[] }
+export interface PlanInput { name: string; type: string; goal: string; startDate: string; startTime?: string; endDate?: string | null; endTime?: string; phases: PlanPhase[] }
 
 const PLAN_TIMES_KEY = 'horsetrack_plan_times';
 export const readPlanTimes = (): Record<string, { startTime?: string; endTime?: string }> => {
@@ -35,7 +35,7 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 const BE_INTENSITY: Record<Intensity, string> = { 'Nhẹ': 'LOW', 'Vừa': 'MEDIUM', Cao: 'HIGH' };
 
 const bePlanBody = (horseId: string, name: string, input: PlanInput) => ({
-  horseId: Number(horseId), planName: name, startDate: iso(dmyToDate(input.startDate)), endDate: iso(dmyToDate(input.endDate)),
+  horseId: Number(horseId), planName: name, startDate: iso(dmyToDate(input.startDate)), endDate: null,
   goal: input.goal.trim().slice(0, 500) || undefined, type: input.type.slice(0, 50),
   phases: input.phases.map((ph) => ({
     intensity: BE_INTENSITY[ph.intensity], trackType: ph.trackType, targetSpeedKmh: ph.targetSpeedKmh, distanceM: ph.distanceM, minHeartRate: ph.hrMin, maxHeartRate: ph.hrLimit,
@@ -46,12 +46,7 @@ const assertPlanShape = (name: string, input: PlanInput) => {
   if (name.length < 5 || name.length > 80) throw new Error('Tên giáo án từ 5 đến 80 ký tự.');
   if (input.phases.length !== 1) throw new Error('Mỗi giáo án chỉ có một bộ thông số tập.');
   if (!input.phases[0].trackType) throw new Error('Phải chọn loại đường tập: Cỏ nhân tạo, Đường đất hoặc Đường cỏ.');
-  if (dmyToDate(input.endDate) < dmyToDate(input.startDate)) throw new Error('Ngày kết thúc phải từ ngày bắt đầu trở đi.');
   if (input.startTime && !/^\d{2}:\d{2}$/.test(input.startTime)) throw new Error('Giờ bắt đầu theo dạng HH:mm.');
-  if (input.endTime && !/^\d{2}:\d{2}$/.test(input.endTime)) throw new Error('Giờ kết thúc theo dạng HH:mm.');
-  if (input.startDate === input.endDate && input.startTime && input.endTime && input.endTime <= input.startTime) {
-    throw new Error('Giờ kết thúc phải sau giờ bắt đầu khi cùng ngày.');
-  }
 };
 
 export const plansApi = {
@@ -75,7 +70,7 @@ export const plansApi = {
       const planId = await beData<number>(be.post('/training-plans', bePlanBody(horse.id, name, input)));
       savePlanTime(String(planId), input.startTime, input.endTime);
       invalidate('trainingPlans', 'trainingSessions');
-      return { id: String(planId), horseId: horse.id, horseName: horse.name, name, type: input.type, goal: input.goal, phases, currentPhase: 1, week: 1, status: 'PLANNED', startDate: input.startDate, startTime: input.startTime, endDate: input.endDate, endTime: input.endTime, createdBy: '—' } as TrainingPlan;
+      return { id: String(planId), horseId: horse.id, horseName: horse.name, name, type: input.type, goal: input.goal, phases, currentPhase: 1, week: 1, status: 'PLANNED', startDate: input.startDate, startTime: input.startTime, createdBy: '—' } as TrainingPlan;
     }
     const all = await get<TrainingPlan[]>('/trainingPlans');
     const old = all.filter((p) => p.horseId === horse.id && CURRENT_PLAN.includes(p.status));
@@ -84,11 +79,10 @@ export const plansApi = {
       id: nextId(all.map((p) => p.id), 'KH-'), horseId: horse.id, horseName: horse.name, name, type: input.type, goal: input.goal,
       phases, currentPhase: 1, week: 1, status: 'PLANNED',
       startDate: input.startDate, ...(input.startTime ? { startTime: input.startTime } : {}),
-      endDate: input.endDate, ...(input.endTime ? { endTime: input.endTime } : {}),
       createdBy: actor.name,
     };
     const { data } = await http.post<TrainingPlan>('/trainingPlans', plan);
-    const span = `${input.startDate}${input.startTime ? ` ${input.startTime}` : ''} – ${input.endDate}${input.endTime ? ` ${input.endTime}` : ''}`;
+    const span = `từ ${input.startDate}${input.startTime ? ` ${input.startTime}` : ''}`;
     await addAudit(actor, { action: 'CREATE_TRAINING_PLAN', label: 'Tạo giáo án', object: `${data.id} · ${horse.name}`, area: 'train', to: `${name} · ${input.type} · ${span}`, reason: input.goal });
     return data;
   },
@@ -103,12 +97,12 @@ export const plansApi = {
       await be.put(`/training-plans/${plan.id}`, { ...bePlanBody(horse.id, name, input), ...keptGuide });
       savePlanTime(plan.id, input.startTime, input.endTime);
       invalidate('trainingPlans', 'trainingSessions');
-      return { ...plan, name, type: input.type, goal: input.goal, startDate: input.startDate, startTime: input.startTime, endDate: input.endDate, endTime: input.endTime, phases, currentPhase: 1 };
+      return { ...plan, name, type: input.type, goal: input.goal, startDate: input.startDate, startTime: input.startTime, endDate: undefined, endTime: undefined, phases, currentPhase: 1 };
     }
     const sessions = await get<TrainingSession[]>('/trainingSessions');
     if (!planAdjustable(plan, sessions)) throw new Error('Nhân viên đã xác nhận buổi tập của giáo án này, không điều chỉnh được nữa.');
     const { data } = await http.patch<TrainingPlan>(`/trainingPlans/${plan.id}`, {
-      name, type: input.type, goal: input.goal, startDate: input.startDate, startTime: input.startTime, endDate: input.endDate, endTime: input.endTime,
+      name, type: input.type, goal: input.goal, startDate: input.startDate, startTime: input.startTime, endDate: null, endTime: null,
       phases, currentPhase: 1, ...(plan.type === input.type ? {} : { staffGuide: null }),
     });
     await addAudit(actor, { action: 'UPDATE_TRAINING_PLAN', label: 'Điều chỉnh giáo án', object: `${plan.id} · ${horse.name}`, area: 'train', from: `${plan.name} · ${plan.type}`, to: `${name} · ${input.type} · ${trackLabel(input.phases[0].trackType)}` });

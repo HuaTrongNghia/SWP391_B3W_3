@@ -5,7 +5,6 @@ export type PlanType = (typeof TYPES)[number];
 export const INTENSITIES: Intensity[] = ['Nhẹ', 'Vừa', 'Cao'];
 export const MAX_SPEED_KMH = 100;
 export const MAX_DISTANCE_M = 20000;
-export const MAX_PLAN_DAYS = 52 * 7;
 export interface PhaseDraft { intensity: Intensity; trackType: TrackType | ''; targetSpeedKmh: number; distanceM: number; hrMin: number; hrLimit: number }
 
 export const TEMPLATES: Record<PlanType, PhaseDraft> = {
@@ -30,8 +29,4 @@ export const draftOf = (plan: TrainingPlan): PhaseDraft => {
   };
 };
 
-export const shiftIso = (isoDay: string, days: number) => {
-  const [y, m, d] = isoDay.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-};
-export const planDays = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+export const OPEN_END_ISO = '9999-12-31';

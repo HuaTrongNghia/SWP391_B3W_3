@@ -27,6 +27,7 @@ export const TrainerSessionDetail: React.FC = () => {
   const peak = s.readings.length ? s.readings.reduce((m, r) => (r.hr > m.hr ? r : m), s.readings[0]) : null;
   const pending = s.status === 'PAUSED_PENDING_TRAINER';
   const incident = isIncident(s.pausedReason);
+  const groomStopped = s.status === 'STOPPED' && s.stoppedBy === 'GROOM';
   const canEvaluate = (s.status === 'COMPLETED' || (s.status === 'STOPPED' && !s.cancelled)) && !s.evaluation;
 
   return (
@@ -40,15 +41,16 @@ export const TrainerSessionDetail: React.FC = () => {
       />
 
       {(pending || s.status === 'STOPPED') && (peak || s.pausedReason) && (
-        <div className="ht-banner" role="alert" data-testid={s.status === 'STOPPED' && s.decision?.caseId ? 'session-sent-vet' : undefined}>
+        <div className="ht-banner" role="alert" data-testid={s.status === 'STOPPED' && s.decision?.caseId && !groomStopped ? 'session-sent-vet' : undefined}>
           <Icon name="alarm" />
           <div>
-            <b>{pending ? (incident ? 'MÃ PHU BÁO SỰ CỐ' : 'NGOÀI NGƯỠNG AN TOÀN (BR_02)') : 'PHIÊN TẬP ĐÃ KẾT THÚC'}</b>
+            <b>{pending ? (incident ? 'MÃ PHU BÁO SỰ CỐ' : 'NGOÀI NGƯỠNG AN TOÀN (BR_02)') : groomStopped ? 'MÃ PHU ĐÃ DỪNG PHIÊN – HLV KHÔNG PHẢN HỒI' : 'PHIÊN TẬP ĐÃ KẾT THÚC'}</b>
             <p>
               {s.pausedReason && <span data-testid="session-paused-reason">{s.pausedReason} </span>}
               {peak && <>Nhịp tim đạt <b className="ht-mono">{peak.hr} bpm</b> / ngưỡng {s.thresholds.hr}{s.pausedAt ? ' · ' : '. '}</>}
               {s.pausedAt ? <>dừng lúc <b className="ht-mono">{s.pausedAt}</b> bởi {incident ? `Mã phu ${s.groom}` : 'Hệ thống'}.{' '}</> : null}
-              {pending ? 'Đang chờ quyết định của bạn.' : s.decision?.caseId
+              {groomStopped ? <span data-testid="session-groom-stopped">Bạn chưa xác nhận cảnh báo sau 10 phút nên Mã phu {s.groom} đã dừng phiên và gửi ca <span className="ht-mono">{s.stopCaseCode ?? s.decision?.caseId ?? '—'}</span> cho bác sĩ. Bạn vẫn đánh giá được phiên này.</span>
+                : pending ? 'Đang chờ quyết định của bạn.' : s.decision?.caseId
                 ? <>Đã gửi ca <span className="ht-mono">{s.decision.caseId}</span> cho bác sĩ. Giáo án vẫn chạy; Mã phu chưa bắt đầu được buổi tập mới của ngựa cho đến khi bác sĩ đóng ca hoặc khóa huấn luyện.</>
                 : `Quyết định: ${s.decision?.by ?? 'HLV'}${s.decision?.at ? ` lúc ${s.decision.at}` : ''}.`}
             </p>

@@ -29,7 +29,8 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
       const current = sessionRef.current;
       const key = phaseKey(current);
       const asRecovery = recoveryRef.current === key;
-      const mode: SimMode = current.recoveryState || asRecovery ? 'recovery' : exceedRef.current === key ? 'exceed' : 'normal';
+      const standing = current.status === 'PAUSED_PENDING_TRAINER';
+      const mode: SimMode = current.recoveryState || asRecovery ? 'recovery' : standing ? 'standing' : exceedRef.current === key ? 'exceed' : 'normal';
       const sample = generateSample(current, mode, current.readings[current.readings.length - 1]);
       sessionRef.current = await simulationApi.addReading(current, sample, actor, asRecovery);
       setError('');

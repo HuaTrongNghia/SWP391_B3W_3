@@ -5,13 +5,14 @@ import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog } from '../../../components/ui/Ht';
 import { taskState } from './taskState';
 
-export const CompleteTaskDialog: React.FC<{ task: CareTask; onClose: () => void; onDone: () => void }> = ({ task: t, onClose, onDone }) => {
+export const CompleteTaskDialog: React.FC<{ task: CareTask; onClose: () => void; onDone: () => void; onFailed?: () => void }> = ({ task: t, onClose, onDone, onFailed }) => {
   const actor = useActor();
   const { busy, error, run } = useAction();
   const [note, setNote] = useState('');
   const late = taskState(t) === 'late';
   const save = async () => {
     if (await run(() => groomApi.completeTask(t, { note, photo: null }, actor), late ? `Đã hoàn thành ${t.title} · trễ SLA, đã báo Quản lý CLB.` : `Đã hoàn thành ${t.title}.`)) onDone();
+    else onFailed?.();
   };
   return (
     <Dialog open onClose={onClose} icon="check" tone="brand" busy={busy} busyLabel="Đang lưu…" width={520}

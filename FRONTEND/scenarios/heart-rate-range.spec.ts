@@ -6,7 +6,6 @@ test('a plan has a lower and an upper heart rate limit and the lower one must st
   await page.goto('/trainer/plans/new?horse=h-arrow');
   await page.locator('#plan-name').fill('Giáo án ngưỡng nhịp tim');
   await page.getByTestId('plan-track-select').selectOption('TURF');
-  await page.getByTestId('plan-end-input').fill('2026-10-20');
   await page.getByTestId('plan-speed-input').fill('25');
   await page.getByTestId('plan-distance-input').fill('1500');
   await expect(page.getByTestId('plan-hr-min-input')).toHaveValue('60');

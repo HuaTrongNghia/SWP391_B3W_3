@@ -79,7 +79,7 @@ export const GroomTodayTasks: React.FC = () => {
         <Link to={PATH.groom.sessions}><Icon name="calendar" /><span><b>Phiên tập được giao</b><small>Bắt đầu và nhập chỉ số phiên hôm nay</small></span></Link>
       </div>
 
-      {doneFor && <CompleteTaskDialog task={doneFor} onClose={() => setDoneFor(null)} onDone={() => { setDoneFor(null); reload(); }} />}
+      {doneFor && <CompleteTaskDialog task={doneFor} onClose={() => setDoneFor(null)} onDone={() => { setDoneFor(null); reload(); }} onFailed={reload} />}
     </div>
   );
 };

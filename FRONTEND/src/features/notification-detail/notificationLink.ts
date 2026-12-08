@@ -2,8 +2,14 @@ import type { AppNotification } from '../../api/notificationApi';
 
 const RESULT_PURPOSES = ['TRAINING_SESSION_COMPLETED', 'TRAINING_SESSION_EVALUATED'];
 
+const HORSE_DELETION_LINK: Record<string, string> = {
+  HORSE_DELETION_REQUESTED: '/manager#horse-deletion-requests',
+  HORSE_DELETION_APPROVED: '/owner#horse-deletion-requests',
+  HORSE_DELETION_REJECTED: '/owner#horse-deletion-requests',
+};
+
 export const notificationLink = (n: Pick<AppNotification, 'purpose' | 'link'>) => {
-  const link = n.link?.trim();
+  const link = n.link?.trim() || HORSE_DELETION_LINK[n.purpose];
   if (!link || !link.startsWith('/') || link.startsWith('//')) return null;
   return RESULT_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link) ? `${link}?tab=TRAIN` : link;
 };

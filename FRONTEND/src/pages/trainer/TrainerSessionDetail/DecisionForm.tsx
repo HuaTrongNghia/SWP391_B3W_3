@@ -79,7 +79,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
             <div className="ht-field" style={{ margin: 0 }}>
               <label className="ht-label" htmlFor="adj-d">Quãng đường (m)</label>
               <input id="adj-d" data-testid="adjust-distance" inputMode="numeric" className="ht-input" disabled={distanceDone} value={adj.distanceM} onChange={(e) => setAdj({ ...adj, distanceM: e.target.value })} placeholder="Giữ nguyên" />
-              <span className="ht-hint">{distanceDone ? 'Đã đủ ba đoạn, không đổi được nữa' : `Đang: ${s.totalDistanceM ?? phase.distanceM ?? 'chưa có'} m${covered ? ` · đã tập ${covered} m` : ''}`}</span>
+              <span className="ht-hint">{distanceDone ? 'Đã đo đủ các đoạn, không đổi được nữa' : `Đang: ${s.totalDistanceM ?? phase.distanceM ?? 'chưa có'} m${covered ? ` · đã tập ${covered} m` : ''}`}</span>
             </div>
             <div className="ht-field" style={{ margin: 0 }}>
               <label className="ht-label" htmlFor="adj-s">Tốc độ mục tiêu (km/h)</label>

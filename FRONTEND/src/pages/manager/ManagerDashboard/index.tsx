@@ -8,6 +8,7 @@ import { USE_BACKEND } from '../../../api/beClient';
 import { DEMO_NOW } from '../../../api/http';
 import type { Dash } from './types';
 import { AssignedCareTasks } from '../../../features/care-task-assign';
+import { HorseDeletionRequests } from '../../../features/horse-deletion';
 import { RecentRegistrations, TodaySessions, VetCostChart } from './MainPanels';
 import { LateTasks, MedicalWatch, OverdueInvoices, SystemLog } from './SidePanels';
 
@@ -69,6 +70,7 @@ export const ManagerDashboard: React.FC = () => {
           <RecentRegistrations d={d} />
           <TodaySessions d={d} />
           <AssignedCareTasks />
+          <HorseDeletionRequests canDecide />
           {d.vetCost?.some((c: { value: number }) => c.value > 0) && <VetCostChart d={d} />}
         </div>
         <div>
