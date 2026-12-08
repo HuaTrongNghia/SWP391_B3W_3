@@ -31,7 +31,7 @@ export const AuthShell: React.FC<Props> = ({ eyebrow, headline, lede, points, fo
       <div className={`ht-auth__shell${narrow ? ' ht-auth__shell--narrow' : ''}`}>
         <aside className="ht-auth__aside">
           <div className="ht-auth__logo">
-            <img src="/horsetrack-logo.png" alt="HorseTrack — Hệ thống quản lý ngựa đua" style={{ height: logoHeight }} />
+            <img src="/horsetrack-icon.png?v=2" alt="HorseTrack — Hệ thống quản lý ngựa đua" style={{ height: logoHeight }} />
           </div>
           <div>
             <div className="ht-auth__eyebrow">{eyebrow}</div>
