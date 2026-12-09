@@ -37,7 +37,7 @@ export const ManagerMedicalMonitoring: React.FC = () => {
         <StatCard icon="receipt" tone="gold" value={data.monthCost.toLocaleString('vi-VN')} unit="tr ₫" label="Chi phí thú y tháng này" meta={USE_BACKEND ? `${data.costMonth} · theo phác đồ đã lập` : 'T10 tạm tính'} />
       </div>
 
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 380px' }}>
+      <div className="ht-cols">
         <div>
           <Panel title="Phác đồ điều trị" headStyle={{ paddingBottom: 16 }}
             right={<Segmented label="Lọc" value={filter} onChange={setFilter} items={[{ value: 'open', label: 'Đang mở' }, { value: 'all', label: 'Tất cả' }]} />}>

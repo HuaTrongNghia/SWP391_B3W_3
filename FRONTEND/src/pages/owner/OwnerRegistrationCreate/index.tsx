@@ -109,7 +109,7 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
         <div>
           <Panel as="h3" title="3. Chủ ngựa">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
-              <dl className="ht-kv"><dt>Họ tên</dt><dd>{actor.name}</dd><dt>Email</dt><dd>{user?.email || '—'}</dd><dt>Số điện thoại</dt><dd className="ht-mono" data-testid="rg-owner-phone">{ownerPhone || '—'}</dd></dl>
+              <dl className="ht-kv" style={{ gridTemplateColumns: '104px minmax(0, 1fr)' }}><dt>Họ tên</dt><dd>{actor.name}</dd><dt>Email</dt><dd>{user?.email || '—'}</dd><dt>Số điện thoại</dt><dd className="ht-mono" data-testid="rg-owner-phone">{ownerPhone || '—'}</dd></dl>
               {!ownerPhone && <Callout tone="danger">Tài khoản chưa có số điện thoại. <Link className="ht-link" to="/my-profile">Cập nhật tại Hồ sơ cá nhân</Link> trước khi gửi hồ sơ.</Callout>}
             </div>
           </Panel>
