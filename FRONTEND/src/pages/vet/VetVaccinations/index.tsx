@@ -90,7 +90,7 @@ export const VetVaccinations: React.FC = () => {
       <Panel>
         <div style={{ overflowX: 'auto' }}>
           <table className="ht-table">
-            <thead><tr><th>Mã</th><th>Ngựa</th><th>Loại</th><th>Thuốc kho</th><th>Ngày dự kiến</th><th>Yêu cầu kho</th><th>Trạng thái</th><th>{tab === 'done' ? 'Thực hiện' : ''}</th></tr></thead>
+            <thead><tr><th>Mã</th><th>Ngựa</th><th>Loại</th><th>Thuốc kho</th><th>Ngày dự kiến</th><th>Yêu cầu kho</th><th>Trạng thái</th><th className="num">{tab === 'done' ? 'Thực hiện' : ''}</th></tr></thead>
             <tbody>
               {list.map((v) => {
                 const d = daysFromToday(v.due);

@@ -8,7 +8,7 @@ export const InventoryTable: React.FC<{ items: StockItem[]; incoming: Incoming; 
   <Panel title="Tồn kho hiện tại" right={<span style={{ fontSize: 12, color: 'var(--muted)' }}>{items.length} mặt hàng · chỉ hàng đã nhận mới được sử dụng</span>}>
     <div style={{ overflowX: 'auto' }}>
       <table className="ht-table">
-        <thead><tr><th>Mặt hàng</th><th>Nhóm</th><th className="num">Tồn thực tế</th><th className="num">Đã giữ</th><th className="num">Khả dụng</th><th className="num">Ngưỡng</th><th>Sắp về</th><th>Trạng thái</th><th /></tr></thead>
+        <thead><tr><th>Mặt hàng</th><th>Nhóm</th><th className="num">Tồn thực tế</th><th className="num">Đã giữ</th><th className="num">Khả dụng</th><th className="num">Ngưỡng</th><th>Sắp về</th><th>Trạng thái</th><th className="num" /></tr></thead>
         <tbody>
           {items.map((i) => {
             const low = belowSafety(i);

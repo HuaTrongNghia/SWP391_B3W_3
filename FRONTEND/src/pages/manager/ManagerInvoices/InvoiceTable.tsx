@@ -47,7 +47,17 @@ export const InvoiceTable: React.FC<Props> = ({ invoices, q, onSearch, onSuspend
       </>}
     >
       <table className="ht-table">
-        <thead><tr><th>Mã HĐ</th><th>Ngựa · chủ ngựa</th><th>Kỳ</th><th>Hạn TT</th><th className="num">Số tiền</th><th>Quá hạn</th><th>Trạng thái</th><th style={{ textAlign: 'right' }}>Thao tác</th></tr></thead>
+        <colgroup>
+          <col style={{ width: '12%' }} />
+          <col style={{ width: '16%' }} />
+          <col style={{ width: '8%' }} />
+          <col style={{ width: '11%' }} />
+          <col style={{ width: '13%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '14%' }} />
+          <col style={{ width: '12%' }} />
+        </colgroup>
+        <thead><tr><th>Mã HĐ</th><th>Ngựa · chủ ngựa</th><th>Kỳ</th><th>Hạn TT</th><th className="num">Số tiền</th><th>Quá hạn</th><th>Trạng thái</th><th className="num">Thao tác</th></tr></thead>
         <tbody>
           {invoices.map((i) => {
             const [tone, label] = BADGE[i.status];
@@ -60,7 +70,7 @@ export const InvoiceTable: React.FC<Props> = ({ invoices, q, onSearch, onSuspend
                 <td className="num strong">{money(i.amount)}</td>
                 <td><OverdueMeter inv={i} /></td>
                 <td><Badge tone={tone}>{label}</Badge>{i.paidRef && i.status === 'PAID' && <span className="sub mono">{i.paidRef}</span>}</td>
-                <td>{actions(i)}</td>
+                <td className="num">{actions(i)}</td>
               </tr>
             );
           })}
