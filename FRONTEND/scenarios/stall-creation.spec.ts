@@ -25,7 +25,7 @@ test('the manager creates an empty clean stall in an existing zone', async ({ pa
   await expect(page.getByTestId('stall-A-09')).toContainText('Trống');
   await expect(page.getByTestId('stall-A-09')).toContainText('Sạch');
   await expect(page.getByTestId('manager-stall-detail')).toContainText('Khu A');
-  await expect(page.getByTestId('manager-stall-fee')).toContainText('1.000.000');
+  await expect(page.getByTestId('manager-stall-detail')).not.toContainText('/tháng');
 });
 
 test('a new zone typed with different case reuses the existing zone name', async ({ page }) => {
@@ -44,5 +44,5 @@ test('a new zone typed with different case reuses the existing zone name', async
   await page.getByTestId('stall-create-new-zone').fill('Khu E');
   await page.getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('toast')).toContainText('Đã tạo chuồng E-01 ở Khu E');
-  await expect(page.getByTestId('manager-stable-zone').locator('option')).toContainText(['Khu E']);
+  await expect(page.getByTestId('manager-stable-zone-Khu E')).toBeVisible();
 });

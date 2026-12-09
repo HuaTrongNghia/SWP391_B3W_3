@@ -40,3 +40,39 @@ test('warehouse shipment item controls stay aligned on desktop and mobile', asyn
   expect(noOverflow).toBe(true);
   expect(dialogFits).toBe(true);
 });
+
+test('expected delivery date appears read-only at +3 days only when supplier and added line items are valid', async ({ page }) => {
+  await signIn(page, 'WarehouseManager');
+  await page.goto('/warehouse/shipments');
+  await page.getByRole('button', { name: 'Tạo đơn nhập' }).click();
+
+  const dialog = page.getByTestId('shipment-create-dialog');
+  const supplier = dialog.getByTestId('shipment-supplier-input');
+  const select = dialog.getByTestId('shipment-add-item-select');
+  const addBtn = dialog.getByTestId('shipment-add-item-btn');
+  const etaField = dialog.getByTestId('shipment-eta-field');
+  const etaInput = dialog.getByTestId('shipment-eta-input');
+
+  await expect(etaField).toHaveCount(0);
+
+  await supplier.fill('Công ty Dược thú y Sài Gòn');
+  await expect(etaField).toHaveCount(0);
+
+  await select.selectOption({ index: 1 });
+  const pickedItemId = await select.inputValue();
+  await expect(etaField).toHaveCount(0);
+
+  await addBtn.click();
+  await expect(etaField).toBeVisible();
+  await expect(etaInput).toHaveAttribute('readonly', '');
+  await expect(etaInput).toHaveValue('06/10/2026');
+
+  await supplier.fill('');
+  await expect(etaField).toHaveCount(0);
+
+  await supplier.fill('Công ty Dược thú y Sài Gòn');
+  await expect(etaField).toBeVisible();
+
+  await dialog.getByTestId(`shipment-remove-line-${pickedItemId}`).click();
+  await expect(etaField).toHaveCount(0);
+});

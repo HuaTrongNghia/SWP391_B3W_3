@@ -8,7 +8,7 @@ export const CancelInvoiceDialog: React.FC<{ invoice: Invoice & { beId?: number 
   const { busy, error, run } = useAction();
   const [reason, setReason] = useState('');
   const confirm = async () => {
-    if (await run(() => billingApi.cancelInvoice(Number(invoice.beId), reason), `Đã hủy hóa đơn ${invoice.id}.`)) onDone();
+    if (await run(() => billingApi.cancelInvoice(invoice.beId ?? invoice.id, reason), `Đã hủy hóa đơn ${invoice.id}.`)) onDone();
   };
   return (
     <Dialog open testId="cancel-invoice-dialog" onClose={onClose} icon="x" tone="danger" danger busy={busy}

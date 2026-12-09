@@ -1,6 +1,14 @@
 import type { AppNotification } from '../../api/notificationApi';
 
 const RESULT_PURPOSES = ['TRAINING_SESSION_COMPLETED', 'TRAINING_SESSION_EVALUATED'];
+const MEDICAL_OWNER_PURPOSES = ['MEDICAL_CASE_SUMMARY', 'MEDICAL_CASE_CONCLUDED', 'MEDICAL_RECOVERED_AWAITING_CLEARANCE'];
+export const MEDICAL_REFRESH_PURPOSES = [
+  'MEDICAL_CASE_SUMMARY',
+  'MEDICAL_CLEARED',
+  'MEDICAL_CASE_CONCLUDED',
+  'MEDICAL_RECOVERED_AWAITING_CLEARANCE',
+  'PROTOCOL_STOCK',
+];
 
 const HORSE_DELETION_LINK: Record<string, string> = {
   HORSE_DELETION_REQUESTED: '/manager#horse-deletion-requests',
@@ -11,7 +19,9 @@ const HORSE_DELETION_LINK: Record<string, string> = {
 export const notificationLink = (n: Pick<AppNotification, 'purpose' | 'link'>) => {
   const link = n.link?.trim() || HORSE_DELETION_LINK[n.purpose];
   if (!link || !link.startsWith('/') || link.startsWith('//')) return null;
-  return RESULT_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link) ? `${link}?tab=TRAIN` : link;
+  if (RESULT_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link)) return `${link}?tab=TRAIN`;
+  if (MEDICAL_OWNER_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link)) return `${link}?tab=HEALTH`;
+  return link;
 };
 
 export const notificationTime = (iso?: string | null) => {

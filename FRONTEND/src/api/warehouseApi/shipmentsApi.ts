@@ -1,6 +1,6 @@
-import { http } from '../http';
+import { DEMO_NOW, http } from '../http';
 import { addAudit, type Actor } from '../managerApi';
-import { dateKey, isDate, type Protocol, type StockLine } from '../vetApi';
+import { addDays, dateKey, isDate, type Protocol, type StockLine } from '../vetApi';
 import { goTo, saveProtocol } from '../vetApi/shared';
 import { available, OPEN_SHIPMENT, tracksLots } from './labels';
 import { get, min, moveStock, nextId, now, posInt } from './shared';
@@ -31,9 +31,9 @@ export const shipmentsApi = {
     return { shipments: [...shipments].sort((a, b) => b.id.localeCompare(a.id)), items, needs };
   },
 
-  async createShipment(input: { supplier: string; eta: string; lines: { itemId: string; qty: number }[]; forRef: string; requiredBy?: string }, actor: Actor) {
+  async createShipment(input: { supplier: string; eta?: string; lines: { itemId: string; qty: number }[]; forRef: string; requiredBy?: string }, actor: Actor) {
     const supplier = min(input.supplier, 3, 'Nhà cung cấp');
-    if (!isDate(input.eta)) throw new Error('Ngày dự kiến về theo dạng dd/mm/yyyy.');
+    const eta = input.eta && isDate(input.eta) ? input.eta : addDays(DEMO_NOW.date, 3);
     if (!input.lines.length) throw new Error('Thêm ít nhất 1 mặt hàng.');
     const [all, items] = await Promise.all([get<ShipmentOrder[]>('/shipments'), get<StockItem[]>('/inventory')]);
     const lines = input.lines.map((l) => {
@@ -43,7 +43,7 @@ export const shipmentsApi = {
     });
     const forRef = input.forRef || 'bổ sung tồn';
     const s: ShipmentOrder = {
-      id: nextId(all.map((x) => x.id), 'SHIP-'), supplier, orderedAt: now().slice(0, 5) + '/2026', status: 'ORDERED', eta: input.eta, forRef,
+      id: nextId(all.map((x) => x.id), 'SHIP-'), supplier, orderedAt: DEMO_NOW.date, status: 'ORDERED', eta, forRef,
       requiredBy: input.requiredBy || undefined, item: summary(lines), lines,
       history: [{ at: now(), who: actor.name, text: `tạo đơn nhập${forRef !== 'bổ sung tồn' ? ` · liên kết ${forRef}` : ''}` }],
     };
@@ -119,9 +119,10 @@ export const shipmentsApi = {
       await moveStock(it, 'RECEIVE', l.received as number, { ref: s.id, note: `Nhận từ ${s.supplier}${l.received !== l.qty ? ` (đặt ${l.qty}, nhận ${l.received})` : ''}` }, actor);
     }
     const partial = lines.some((l) => (l.received ?? 0) < l.qty);
-    const isLate = late(now().slice(0, 5) + '/2026', s.requiredBy);
+    const actualDate = DEMO_NOW.date;
+    const isLate = late(actualDate, s.requiredBy);
     const history = push(s, { at: now(), who: actor.name, text: `nhận hàng: ${lines.map((l) => `${l.name} ${l.received}/${l.qty}`).join(', ')}${partial ? ' · thiếu so với đơn' : ''}`, tone: partial ? 'warning' : 'success' });
-    const { data } = await http.patch<ShipmentOrder>(`/shipments/${s.id}`, { status: 'RECEIVED', receivedAt: now(), lines, history });
+    const { data } = await http.patch<ShipmentOrder>(`/shipments/${s.id}`, { status: 'RECEIVED', receivedAt: now(), eta: actualDate, ...(s.eta !== actualDate ? { etaOld: s.eta } : {}), lines, history });
 
     const notified: string[] = [];
     items = await get<StockItem[]>('/inventory');

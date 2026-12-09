@@ -66,36 +66,44 @@ export const protocolsApi = {
     if (input.replaces && (!replaced || !isOpenProtocol(replaced))) throw new Error('Phác đồ cũ không còn hiệu lực để thay thế.');
     const id = nextId(all.map((p) => p.id), 'PD-');
     const states: ProtocolState[] = send ? ['DRAFT', 'WAITING_STOCK_CHECK'] : ['DRAFT'];
+    if (!horse.trainingLocked) {
+      await http.patch(`/horses/${horse.id}`, {
+        trainingLocked: true,
+        clinicallyRecoveredAt: null,
+        recoveryCaseId: null,
+        lock: { by: actor.name, at: DEMO_NOW.date, reason: diagnosis, review: 'Hoàn tất phác đồ điều trị và xác nhận hồi phục' },
+      });
+    } else {
+      await http.patch(`/horses/${horse.id}`, { clinicallyRecoveredAt: null, recoveryCaseId: null });
+    }
     const draft: Protocol = {
       id, version: replaced ? replaced.version + 1 : 1, replaces: replaced?.id ?? null, supersededBy: null,
       horseId: horse.id, horse: horse.name, caseId: vetCase.id, diagnosis, vet: actor.name, createdAt: DEMO_NOW.date,
       requiredBy: input.requiredBy || input.phases[0].startDate,
       phases: input.phases.map((ph, i) => ({ ...ph, no: i + 1, name: ph.name.trim(), goal: ph.goal.trim() })),
       state: states[states.length - 1], path: states, stock: null, wait: null, delayed: false, progress: [], outcome: null,
-      label: '', tone: 'neutral', cost: 0, open: true, materials: [], note: send ? 'Đã gửi kho kiểm tra tồn, chờ phản hồi.' : 'Bản nháp chưa gửi kho.',
-      phaseProgress: input.phases.map((ph) => ({ phaseNo: ph.no, status: 'WAITING_PAYMENT' as const })),
+      label: '', tone: 'neutral', cost: 0, open: true, materials: [], note: send ? 'Đã gửi kho kiểm tra tồn toàn phác đồ, chờ phản hồi.' : 'Bản nháp chưa gửi kho.',
+      phaseProgress: input.phases.map((ph, idx) => ({
+        phaseNo: ph.no,
+        status: idx === 0 ? (input.emergency ? 'WAITING_DISPENSING' as const : 'WAITING_PAYMENT' as const) : 'PENDING' as const,
+      })),
       emergency: !!input.emergency,
-      phaseBilling: input.phases.map((ph) => ({ phaseNo: ph.no, invoiceId: null, amount: ph.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0), status: 'UNPAID' as const })),
+      paymentGate: input.emergency ? 'EMERGENCY' : 'CLEAR',
+      medicalFrozen: false,
+      phaseBilling: input.phases.map((ph) => ({
+        phaseNo: ph.no,
+        invoiceId: null,
+        amount: ph.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0),
+        status: ph.items.reduce((sum, item) => sum + item.qty * item.unitPrice, 0) === 0 ? 'PAID' as const : 'UNPAID' as const,
+        dueDate: ph.startDate,
+      })),
       log: [{ who: `BS ${actor.name}`, text: send ? `gửi kiểm tồn${replaced ? ` · thay thế ${replaced.id}` : ''}` : 'lưu bản nháp', at: now() }],
     };
-    const { data } = await http.post<Protocol>('/protocols', { ...draft, ...watchFields(draft, horse.trainingLocked) });
-    const invoices = await get<{ id: string }[]>('/invoices');
-    const phaseBilling = (data.phaseBilling ?? []).map((billing) => ({
-      ...billing,
-      status: billing.amount === 0 ? 'PAID' as const : billing.status,
-      invoiceId: billing.amount === 0 ? null : nextId(invoices.map((invoice) => invoice.id), 'INV-', 4),
-    }));
-    for (const billing of phaseBilling.filter((item) => item.invoiceId)) {
-      const phase = data.phases.find((item) => item.no === billing.phaseNo)!;
-      const invoiceId = billing.invoiceId as string;
-      await http.post('/invoices', { id: invoiceId, horse: horse.name, owner: horse.owner, horseId: horse.id, period: DEMO_NOW.date.slice(3), dueDate: DEMO_NOW.date, amount: billing.amount, overdueDays: 0, status: 'UNPAID', issuedAt: DEMO_NOW.date, service: `Phác đồ ${data.id} · giai đoạn ${billing.phaseNo}`, lines: [{ label: `Phác đồ ${data.id} · ${phase.name} · GĐ${billing.phaseNo}`, kind: 'MED', period: DEMO_NOW.date.slice(3), amount: billing.amount, protocolId: data.id, phaseNo: billing.phaseNo }] });
-      invoices.push({ id: invoiceId });
-    }
-    const saved = await http.patch<Protocol>(`/protocols/${data.id}`, { phaseBilling });
+    const { data } = await http.post<Protocol>('/protocols', { ...draft, ...watchFields(draft, true) });
     await http.patch(`/vetCases/${vetCase.id}`, { protocolId: data.id });
     if (send && replaced) await protocolsApi.supersede(replaced, data.id, actor);
     await addAudit(actor, { action: send ? 'SEND_STOCK_CHECK' : 'CREATE_PROTOCOL_DRAFT', label: send ? 'Gửi kiểm tra tồn kho' : 'Lưu phác đồ nháp', object: `${data.id} · ${horse.name}`, area: 'med', to: data.state, reason: replaced ? `Phiên bản ${data.version}, thay ${replaced.id}` : diagnosis });
-    return saved.data;
+    return data;
   },
 
   async sendStockCheck(p: Protocol, actor: Actor) {
@@ -112,6 +120,33 @@ export const protocolsApi = {
   async addItemsDuringTreatment(p: Protocol, adds: ItemAddition[], reason: string, actor: Actor) {
     if (p.state !== 'IN_TREATMENT') throw new Error('Chỉ bổ sung thuốc khi phác đồ đang điều trị.');
     const why = min(reason, 5, 'Lý do bổ sung thuốc');
+    const horse = await get<Horse>(`/horses/${p.horseId}`);
+    const extraAmount = adds.reduce((s, a) => s + a.qty * a.unitPrice, 0);
+    if (extraAmount > 0) {
+      const invoices = await get<{ id: string }[]>('/invoices');
+      const invoiceId = nextId(invoices.map((inv) => inv.id), 'INV-', 4);
+      await http.post('/invoices', {
+        id: invoiceId,
+        horse: horse.name,
+        owner: horse.owner,
+        horseId: horse.id,
+        period: DEMO_NOW.date.slice(3),
+        dueDate: DEMO_NOW.date,
+        amount: extraAmount,
+        overdueDays: 0,
+        status: 'UNPAID',
+        issuedAt: DEMO_NOW.date,
+        service: `Thuốc bổ sung phác đồ ${p.id}`,
+        lines: adds.map((a) => ({
+          label: `Thuốc bổ sung ${p.id} · ${a.name} × ${a.qty} ${a.unit}`,
+          kind: 'MED',
+          period: DEMO_NOW.date.slice(3),
+          amount: a.qty * a.unitPrice,
+          protocolId: p.id,
+          phaseNo: a.phaseNo,
+        })),
+      });
+    }
     const data = await saveProtocol(p, { phases: withAddedItems(p.phases, adds) }, { who: `BS ${actor.name}`, text: `bổ sung ${adds.length} thuốc: ${why}`, at: now() });
     await addAudit(actor, { action: 'ADD_PROTOCOL_ITEMS', label: 'Bổ sung thuốc khi điều trị', object: `${p.id} · ${p.horse}`, area: 'med', to: `${adds.length} dòng`, reason: why });
     return data;
@@ -180,8 +215,15 @@ export const protocolsApi = {
     const current = progress.find((item) => !['COMPLETED', 'STOPPED'].includes(item.status));
     if (!p.phases.some((item) => item.no === phaseNo) || !current || current.phaseNo !== phaseNo) throw new Error('Chỉ được bắt đầu giai đoạn kế tiếp theo thứ tự.');
     if (!phaseReadyToStart(p, phaseNo)) throw new Error(`Giai đoạn ${phaseNo} chưa đủ điều kiện bắt đầu: cần chủ ngựa thanh toán và kho cấp thuốc nếu giai đoạn có thuốc.`);
+    const targetPhase = p.phases.find((ph) => ph.no === phaseNo);
+    const startedEarly = !!targetPhase && dateKey(DEMO_NOW.date) < dateKey(targetPhase.startDate);
+    const phases = startedEarly ? p.phases.map((ph) => (ph.no === phaseNo ? { ...ph, startDate: DEMO_NOW.date } : ph)) : p.phases;
+    const billing = p.phaseBilling?.find((b) => b.phaseNo === phaseNo);
+    if (startedEarly && billing?.invoiceId) {
+      await http.patch(`/invoices/${billing.invoiceId}`, { dueDate: DEMO_NOW.date });
+    }
     const phaseProgress: PhaseProgress[] = progress.map((item) => item.phaseNo === phaseNo ? { ...item, status: 'IN_PROGRESS' } : item);
-    return saveProtocol(p, { phaseProgress, note: `Bắt đầu giai đoạn ${phaseNo} sau khi đã thanh toán và nhận thuốc.` }, { tone: 'success', who: `BS ${actor.name}`, text: `bắt đầu giai đoạn ${phaseNo}`, at: now() });
+    return saveProtocol(p, { phases, phaseProgress, note: `Bắt đầu giai đoạn ${phaseNo} sau khi đã thanh toán và nhận thuốc.` }, { tone: 'success', who: `BS ${actor.name}`, text: `bắt đầu giai đoạn ${phaseNo}`, at: now() });
   },
 
   async completePhase(p: Protocol, phaseNo: number, decision: 'CONTINUE' | 'STOP', reason: string, actor: Actor, startNext = false) {
@@ -193,9 +235,71 @@ export const protocolsApi = {
     const why = reason.trim();
     const phaseProgress: PhaseProgress[] = progress.map((item) => item.phaseNo === phaseNo ? { ...item, status: decision === 'CONTINUE' ? 'COMPLETED' : 'STOPPED', reason: why } : item);
     const next = p.phases.find((item) => item.no > phaseNo && !phaseProgress.some((state) => state.phaseNo === item.no && ['COMPLETED', 'STOPPED'].includes(state.status)));
-    const startNextNow = decision === 'CONTINUE' && startNext && !!next && phaseReadyToStart(p, next.no);
-    const nextProgress = next && decision === 'CONTINUE' ? phaseProgress.map((item) => item.phaseNo === next.no ? { ...item, status: startNextNow ? 'IN_PROGRESS' as const : 'WAITING_PAYMENT' as const } : item) : phaseProgress;
-    return saveProtocol(p, { phaseProgress: nextProgress, outcome: decision === 'STOP' ? `Ngưng sau giai đoạn ${phaseNo}: ${why}` : p.outcome, note: decision === 'CONTINUE' && next ? (startNextNow ? `Đã hoàn thành giai đoạn ${phaseNo} và bắt đầu giai đoạn ${next.no}.` : `Đã hoàn thành giai đoạn ${phaseNo}. Giai đoạn ${next.no} chờ đủ điều kiện bắt đầu.`) : `Đã ngưng sau giai đoạn ${phaseNo}: ${why}` }, { tone: decision === 'CONTINUE' ? 'success' : 'warning', who: `BS ${actor.name}`, text: decision === 'CONTINUE' ? (startNextNow ? `hoàn thành giai đoạn ${phaseNo}, bắt đầu giai đoạn ${next?.no ?? ''}` : `hoàn thành giai đoạn ${phaseNo}, tiếp tục điều trị`) : `ngưng sau giai đoạn ${phaseNo}: ${why}`, at: now() });
+    let phaseBilling = p.phaseBilling ?? [];
+    let paymentGate = p.paymentGate ?? (p.emergency ? 'EMERGENCY' : 'CLEAR');
+    let medicalFrozen = !!p.medicalFrozen;
+    let awaitingPaymentPhaseNo: number | null = null;
+    let awaitingPaymentPhaseName: string | null = null;
+    let awaitingPaymentInvoiceCode: string | null = null;
+
+    if (decision === 'CONTINUE' && next) {
+      const horse = await get<Horse>(`/horses/${p.horseId}`);
+      const existingBilling = phaseBilling.find((b) => b.phaseNo === next.no);
+      const amount = existingBilling?.amount ?? next.items.reduce((s, it) => s + it.qty * it.unitPrice, 0);
+      let invoiceId = existingBilling?.invoiceId ?? null;
+      const paidAlready = existingBilling?.status === 'PAID' || amount === 0;
+      if (!invoiceId && amount > 0) {
+        const invoices = await get<{ id: string }[]>('/invoices');
+        invoiceId = nextId(invoices.map((inv) => inv.id), 'INV-', 4);
+        await http.post('/invoices', {
+          id: invoiceId,
+          horse: horse.name,
+          owner: horse.owner,
+          horseId: horse.id,
+          period: next.startDate.slice(3),
+          dueDate: next.startDate,
+          amount,
+          overdueDays: 0,
+          status: 'UNPAID',
+          issuedAt: DEMO_NOW.date,
+          service: `Phác đồ ${p.id} · giai đoạn ${next.no}`,
+          lines: [{ label: `Phác đồ ${p.id} · ${next.name} · GĐ${next.no}`, kind: 'MED', period: next.startDate.slice(3), amount, protocolId: p.id, phaseNo: next.no }],
+        });
+      }
+      phaseBilling = phaseBilling.some((b) => b.phaseNo === next.no)
+        ? phaseBilling.map((b) => (b.phaseNo === next.no ? { ...b, invoiceId, status: paidAlready ? 'PAID' as const : 'UNPAID' as const, dueDate: next.startDate } : b))
+        : [...phaseBilling, { phaseNo: next.no, invoiceId, amount, status: paidAlready ? 'PAID' as const : 'UNPAID' as const, dueDate: next.startDate }];
+      if (!p.emergency && !paidAlready) {
+        medicalFrozen = dateKey(DEMO_NOW.date) > dateKey(next.startDate);
+        paymentGate = medicalFrozen ? 'MEDICAL_FREEZE' : 'WAITING_PAYMENT';
+        awaitingPaymentPhaseNo = next.no;
+        awaitingPaymentPhaseName = next.name;
+        awaitingPaymentInvoiceCode = invoiceId;
+      } else if (!p.emergency) {
+        medicalFrozen = false;
+        paymentGate = 'CLEAR';
+      }
+    }
+
+    const updatedProto = { ...p, phaseBilling };
+    const startNextNow = decision === 'CONTINUE' && startNext && !!next && phaseReadyToStart(updatedProto, next.no);
+    const nextStatus = startNextNow
+      ? 'IN_PROGRESS' as const
+      : (p.emergency || (next && phaseIsPaid(updatedProto, next.no)))
+        ? ((next && (p.dispensedPhases ?? []).includes(next.no)) ? 'READY_TO_START' as const : 'WAITING_DISPENSING' as const)
+        : 'WAITING_PAYMENT' as const;
+    const nextProgress = next && decision === 'CONTINUE' ? phaseProgress.map((item) => item.phaseNo === next.no ? { ...item, status: nextStatus } : item) : phaseProgress;
+    return saveProtocol(p, {
+      phaseBilling,
+      phaseProgress: nextProgress,
+      paymentGate,
+      medicalFrozen,
+      awaitingPaymentPhaseNo,
+      awaitingPaymentPhaseName,
+      awaitingPaymentInvoiceCode,
+      outcome: decision === 'STOP' ? `Ngưng sau giai đoạn ${phaseNo}: ${why}` : p.outcome,
+      note: decision === 'CONTINUE' && next ? (startNextNow ? `Đã hoàn thành giai đoạn ${phaseNo} và bắt đầu giai đoạn ${next.no}.` : `Đã hoàn thành giai đoạn ${phaseNo}. Giai đoạn ${next.no} chờ đủ điều kiện bắt đầu.`) : `Đã ngưng sau giai đoạn ${phaseNo}: ${why}`,
+    }, { tone: decision === 'CONTINUE' ? 'success' : 'warning', who: `BS ${actor.name}`, text: decision === 'CONTINUE' ? (startNextNow ? `hoàn thành giai đoạn ${phaseNo}, bắt đầu giai đoạn ${next?.no ?? ''}` : `hoàn thành giai đoạn ${phaseNo}, tiếp tục điều trị`) : `ngưng sau giai đoạn ${phaseNo}: ${why}`, at: now() });
   },
 
   async completeProtocol(p: Protocol, outcome: string, actor: Actor) {

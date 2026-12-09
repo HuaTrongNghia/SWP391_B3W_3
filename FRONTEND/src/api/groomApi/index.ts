@@ -6,6 +6,7 @@ import { groomSupplyBe } from '../beActions';
 
 export * from './types';
 export { completeWindow, isFutureDay, lateBy, taskTarget } from './tasksApi';
+export { sessionStartWindow, vnClock } from './sessionsApi';
 export { CANCELLABLE, type IncidentRouting } from './reportsApi';
 
 const base = { ...tasksApi, ...sessionsApi, ...reportsApi };

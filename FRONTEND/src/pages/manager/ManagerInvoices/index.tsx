@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Invoice, managerApi } from '../../../api/managerApi';
-import { Icon } from '../../../components/ui/Icon';
-import { Loading, PageHeader, StatCard, useToast } from '../../../components/ui/Ht';
+import { Loading, PageHeader, StatCard } from '../../../components/ui/Ht';
 import { InvoiceTable } from './InvoiceTable';
 import { ReactivateDialog, SuspendDialog } from './InvoiceDialogs';
 import { useDebounce } from '../../../hooks/useDebounce';
@@ -18,7 +17,6 @@ const nextDue = (items: Invoice[]) => {
 };
 
 export const ManagerInvoices: React.FC = () => {
-  const toast = useToast();
   const [items, setItems] = useState<Invoice[] | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -42,17 +40,23 @@ export const ManagerInvoices: React.FC = () => {
   if (!items) return <div className="ht ht-page"><Loading /></div>;
 
   const total = (pred: (i: Invoice) => boolean) => items.filter(pred).reduce((s, i) => s + i.amount, 0);
+  const collected = items
+    .filter((i) => i.status === 'PAID' || i.status === 'ACTIVE')
+    .reduce((s, i) => {
+      const paid = (i as Invoice & { amountPaid?: number }).amountPaid;
+      return s + (paid && paid > 0 ? paid : i.amount);
+    }, 0);
   const update = (id: string, patch: Partial<Invoice>) => setItems((xs) => xs!.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   return (
     <div className="ht ht-page">
       <PageHeader title="Hóa đơn" sub="Theo dõi thu tiền, quá hạn và đình chỉ dịch vụ theo BR_12 · BR_13 · BR_14."
-        actions={<>{USE_BACKEND && <BillingActions onChanged={reload} />}{!USE_BACKEND && <button className="ht-btn ht-btn--secondary" onClick={() => toast('Đang xuất danh sách hóa đơn (Excel)…')}><Icon name="download" />Xuất Excel</button>}</>} />
+        actions={USE_BACKEND ? <BillingActions onChanged={reload} /> : undefined} />
 
       <div className="ht-stats">
-        <StatCard icon="card" tone="brand" value={total((i) => (i.status === 'PAID' || i.status === 'ACTIVE') && (USE_BACKEND || i.period === '09/2026')).toLocaleString('vi-VN')} unit="₫" label="Đã thu (đã xác minh)" meta={USE_BACKEND ? 'tất cả các kỳ' : 'tháng 09'} />
+        <StatCard icon="card" tone="brand" value={collected.toLocaleString('vi-VN')} unit="₫" label="Đã thu (đã xác minh)" meta="tất cả các kỳ" />
         <StatCard icon="alarm" tone="danger" value={total(isOverdue).toLocaleString('vi-VN')} unit="₫" label="Nợ quá hạn" meta={`${items.filter(isOverdue).length} hóa đơn`} metaTone="danger" alert />
-        <StatCard icon="clock" tone="info" value={total((i) => i.status === 'UNPAID').toLocaleString('vi-VN')} unit="₫" label="Chờ thanh toán" meta={USE_BACKEND ? nextDue(items) : 'hạn 10/10'} />
+        <StatCard icon="clock" tone="info" value={total((i) => i.status === 'UNPAID').toLocaleString('vi-VN')} unit="₫" label="Chờ thanh toán" meta={nextDue(items)} />
         <StatCard icon="ban" tone="warning" value={new Set(items.filter((i) => i.status === 'SUSPENDED').map((i) => i.owner)).size} label="Chủ ngựa bị đình chỉ" meta={`${items.filter((i) => i.status === 'REACTIVATION_PENDING').length} chờ kích hoạt`} />
       </div>
 
@@ -72,7 +76,7 @@ export const ManagerInvoices: React.FC = () => {
         ))}
       </div>
 
-      <InvoiceTable invoices={list} q={q} onSearch={setQ} onSuspend={(inv) => setDlg({ kind: 'suspend', inv })} onReactivate={(inv) => setDlg({ kind: 'react', inv })} onCancel={USE_BACKEND ? (inv) => setDlg({ kind: 'cancel', inv }) : undefined} />
+      <InvoiceTable invoices={list} q={q} onSearch={setQ} onSuspend={(inv) => setDlg({ kind: 'suspend', inv })} onReactivate={(inv) => setDlg({ kind: 'react', inv })} onCancel={(inv) => setDlg({ kind: 'cancel', inv })} />
 
       {dlg?.kind === 'cancel' && <CancelInvoiceDialog invoice={dlg.inv} onClose={() => setDlg(null)} onDone={() => { setDlg(null); reload(); }} />}
 

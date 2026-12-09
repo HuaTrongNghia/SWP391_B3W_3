@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { managerApi } from '../../../api/managerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { Icon } from '../../../components/ui/Icon';
-import { Loading, PageHeader, StatCard, useToast } from '../../../components/ui/Ht';
-import { USE_BACKEND } from '../../../api/beClient';
+import { Loading, PageHeader, StatCard } from '../../../components/ui/Ht';
 import { DEMO_NOW } from '../../../api/http';
 import type { Dash } from './types';
 import { AssignedCareTasks } from '../../../features/care-task-assign';
@@ -20,7 +19,6 @@ const greetingOf = (time: string) => {
 export const ManagerDashboard: React.FC = () => {
   const [d, setD] = useState<Dash | null>(null);
   const navigate = useNavigate();
-  const toast = useToast();
   const actor = useActor();
 
   useEffect(() => { managerApi.getDashboard().then(setD); }, []);
@@ -31,9 +29,9 @@ export const ManagerDashboard: React.FC = () => {
       <PageHeader
         title="Bảng điều khiển"
         sub={<>{greetingOf(DEMO_NOW.time)}, {actor.name} · {d.greeting.weekday}, <span className="ht-mono">{d.greeting.date}</span></>}
-        actions={USE_BACKEND ? undefined : <>
-          <select className="ht-select" aria-label="Khoảng thời gian"><option>Hôm nay</option><option>7 ngày</option><option>Tháng này</option></select>
-          <button className="ht-btn ht-btn--secondary" onClick={() => toast('Đang xuất báo cáo tổng quan (PDF)…')}><Icon name="download" />Xuất báo cáo</button>
+        actions={<>
+          <Link className="ht-btn ht-btn--primary" to="/manager/invoices" data-testid="dashboard-open-invoices"><Icon name="receipt" size={16} />Hóa đơn</Link>
+          <Link className="ht-btn ht-btn--secondary" to="/manager/stable" data-testid="dashboard-open-stable"><Icon name="stable" size={16} />Mở sơ đồ chuồng</Link>
         </>}
       />
 

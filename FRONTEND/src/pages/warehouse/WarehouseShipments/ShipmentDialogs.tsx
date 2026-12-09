@@ -14,6 +14,13 @@ import './shipment-dialogs.css';
 
 const DEMO_SUPPLIERS = ['Công ty Dược thú y Sài Gòn', 'Công ty Vật tư Thú y Phương Nam', 'Cửa hàng Yên cương Phú Thọ', 'Đại lý Thức ăn Chăn nuôi Bình Dương'];
 
+const vnToday = () => {
+  if (!USE_BACKEND) return DEMO_NOW.date;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date());
+  const pick = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${pick('day')}/${pick('month')}/${pick('year')}`;
+};
+
 export interface Need { ref: string; label: string; itemId: string; qty: number; requiredBy: string }
 
 export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[]; initialRef?: string; onClose: () => void; onDone: (s: ShipmentOrder) => void }> = ({ items, needs, initialRef, onClose, onDone }) => {
@@ -22,12 +29,17 @@ export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[];
   const first = needs.filter((n) => n.ref === initialRef);
   const [forRef, setForRef] = useState(initialRef && first.length ? initialRef : '');
   const [supplier, setSupplier] = useState('');
-  const [eta, setEta] = useState(addDays(DEMO_NOW.date, 5));
   const [lines, setLines] = useState<{ itemId: string; qty: string }[]>(first.map((n) => ({ itemId: n.itemId, qty: String(n.qty) })));
   const [adding, setAdding] = useState('');
   const [addingQty, setAddingQty] = useState('1');
   const { data: liveSuppliers } = useFetch(() => (USE_BACKEND ? suppliersApi.list(true) : Promise.resolve(null)), []);
   const supplierNames = liveSuppliers ? liveSuppliers.map((s) => s.name) : DEMO_SUPPLIERS;
+  const etaPreview = addDays(vnToday(), 3);
+  const validSupplier = liveSuppliers
+    ? liveSuppliers.some((s) => s.name.toLowerCase() === supplier.trim().toLowerCase())
+    : supplier.trim().length >= 3;
+  const validLines = lines.some((l) => Number.isInteger(Number(l.qty)) && Number(l.qty) > 0);
+  const showEta = validSupplier && validLines;
   const inv = Object.fromEntries(items.map((i) => [i.id, i]));
   const refs = [...new Map(needs.map((n) => [n.ref, n])).values()];
 
@@ -46,7 +58,7 @@ export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[];
   const save = async () => {
     let created: ShipmentOrder | null = null;
     const ok = await run(async () => {
-      created = await warehouseApi.createShipment({ supplier, eta, forRef, requiredBy: needs.find((n) => n.ref === forRef)?.requiredBy, lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })) }, actor);
+      created = await warehouseApi.createShipment({ supplier, eta: etaPreview, forRef, requiredBy: needs.find((n) => n.ref === forRef)?.requiredBy, lines: lines.map((l) => ({ itemId: l.itemId, qty: Number(l.qty) })) }, actor);
     }, 'Đã tạo đơn nhập hàng.');
     if (ok && created) onDone(created);
   };
@@ -63,14 +75,16 @@ export const CreateShipmentDialog: React.FC<{ items: StockItem[]; needs: Need[];
             {refs.map((n) => <option key={n.ref} value={n.ref}>{needs.filter((x) => x.ref === n.ref).map((x) => x.label).join(' · ')}</option>)}
           </select>
         </div>
-        <div className="ht-grid-2">
+        <div className={showEta ? 'ht-grid-2' : undefined}>
           <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-sup">Nhà cung cấp<span className="ht-req">*</span></label>
-            <input id="sh-sup" className="ht-input" list="sh-sups" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+            <input id="sh-sup" className="ht-input" data-testid="shipment-supplier-input" list="sh-sups" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
             <datalist id="sh-sups">{supplierNames.map((n) => <option key={n} value={n} />)}</datalist>
             {liveSuppliers?.find((s) => s.name === supplier)?.address && <span className="ht-hint" data-testid="shipment-supplier-address">Địa chỉ: {liveSuppliers.find((s) => s.name === supplier)?.address}</span>}
           </div>
-          <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-eta">Ngày dự kiến về<span className="ht-req">*</span></label>
-            <input id="sh-eta" className="ht-input ht-mono" value={eta} onChange={(e) => setEta(e.target.value)} placeholder="dd/mm/yyyy" /></div>
+          {showEta && (
+            <div className="ht-field" style={{ margin: 0 }} data-testid="shipment-eta-field"><label className="ht-label" htmlFor="sh-eta">Ngày dự kiến về</label>
+              <input id="sh-eta" className="ht-input ht-mono" data-testid="shipment-eta-input" value={etaPreview} readOnly /></div>
+          )}
         </div>
         <table className="ht-proto-items shipment-create-items">
           <colgroup><col /><col /><col /></colgroup>

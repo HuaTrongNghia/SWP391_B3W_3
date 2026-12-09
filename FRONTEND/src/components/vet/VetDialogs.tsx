@@ -6,7 +6,7 @@ import { useActor } from '../../auth/AuthContext';
 import { Callout, Dialog, ReasonField, Segmented, useToast } from '../ui/Ht';
 
 
-type ExamProps = { vetCase: VetCase | null; horse?: Horse; onClose: () => void; onDone: () => void };
+type ExamProps = { vetCase: VetCase | null; horse?: Horse; onClose: () => void; onDone: (requiresTreatment?: boolean) => void };
 export const ExamDialog: React.FC<ExamProps> = (props) => (props.vetCase ? <ExamForm key={props.vetCase.id} {...props} vetCase={props.vetCase} /> : null);
 
 type HealthStatusProps = { horse: Horse | null; onClose: () => void; onDone: () => void };
@@ -52,7 +52,15 @@ const HealthStatusForm: React.FC<HealthStatusProps & { horse: Horse }> = ({ hors
 const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, onClose, onDone }) => {
   const actor = useActor();
   const toast = useToast();
-  const [f, setF] = useState({ symptoms: vetCase.note, diagnosis: '', severity: vetCase.severity, plan: '', health: (horse?.health ?? 'WATCH') as HealthStatus, lock: false, lockReason: '', review: '' });
+  const [f, setF] = useState({
+    symptoms: vetCase.note,
+    diagnosis: '',
+    severity: vetCase.severity,
+    plan: '',
+    health: (horse?.health ?? 'WATCH') as HealthStatus,
+    requiresTreatment: true,
+    review: '',
+  });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -60,9 +68,12 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
     setBusy(true);
     try {
       await vetApi.examineCase(vetCase, f, actor);
-      if (f.lock && horse && !horse.trainingLocked) await vetApi.lockTraining(horse, { reason: f.lockReason || f.diagnosis, review: f.review }, actor);
-      toast(`Đã ghi nhận ca ${vetCase.id}${f.lock ? ' và khóa huấn luyện' : ''}.`);
-      onDone();
+      toast(
+        f.requiresTreatment
+          ? `Đã ghi nhận khám ca ${vetCase.id} và bật khóa huấn luyện (VetLock) để lập phác đồ.`
+          : `Đã kết luận tiếp tục theo dõi và đóng ca ${vetCase.id}.`,
+      );
+      onDone(f.requiresTreatment);
     } catch (e) {
       setErr((e as ApiError).message ?? 'Lưu thất bại.');
     } finally {
@@ -71,15 +82,40 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
   };
 
   return (
-    <Dialog open={!!vetCase} onClose={onClose} icon="clip" tone="brand" width={640} busy={busy} busyLabel="Đang lưu…"
-      title={`Ghi nhận ca khám · ${vetCase?.id ?? ''}`} sub={vetCase ? `${vetCase.horse} · ${vetCase.type} · gửi bởi ${vetCase.sender} lúc ${vetCase.at}` : undefined}
-      confirmLabel="Lưu kết quả khám" onConfirm={save}>
+    <Dialog open={!!vetCase} onClose={onClose} icon="clip" tone="brand" width={640} busy={busy} busyLabel="Đang lưu…" testId="exam-case-dialog"
+      title={`Khám & kết luận · ${vetCase?.id ?? ''}`} sub={vetCase ? `${vetCase.horse} · ${vetCase.type} · gửi bởi ${vetCase.sender} lúc ${vetCase.at}` : undefined}
+      confirmLabel={f.requiresTreatment ? 'Lưu & chuyển lập phác đồ' : 'Lưu kết luận & đóng ca'} onConfirm={save}>
       {err && <Callout tone="danger" style={{ marginBottom: 14 }}>{err}</Callout>}
       <div style={{ display: 'grid', gap: 14 }}>
-        <ReasonField id="ex-sym" label="Triệu chứng ghi nhận" value={f.symptoms} onChange={(v) => setF({ ...f, symptoms: v })} placeholder="VD: Sưng nóng gân gấp chân trước trái, đau khi ấn…" minHeight={72} />
         <div className="ht-field" style={{ margin: 0 }}>
-          <label className="ht-label" htmlFor="ex-dx">Chẩn đoán<span className="ht-req">*</span></label>
-          <input id="ex-dx" className="ht-input" value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} placeholder="VD: Viêm gân gấp nông chân trước trái" />
+          <span className="ht-label">Kết luận xử lý<span className="ht-req">*</span></span>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }} data-testid="exam-decision">
+            <button
+              type="button"
+              className="ht-role"
+              data-testid="exam-requires-treatment"
+              aria-pressed={f.requiresTreatment}
+              style={f.requiresTreatment ? { borderColor: 'var(--primary)', background: 'var(--primary-soft)', fontWeight: 600 } : undefined}
+              onClick={() => setF({ ...f, requiresTreatment: true })}
+            >
+              <span><b>Cần điều trị</b><br /><small style={{ color: 'var(--muted)', fontWeight: 400 }}>Tự bật VetLock & lập phác đồ theo giai đoạn</small></span>
+            </button>
+            <button
+              type="button"
+              className="ht-role"
+              data-testid="exam-continue-monitoring"
+              aria-pressed={!f.requiresTreatment}
+              style={!f.requiresTreatment ? { borderColor: 'var(--primary)', background: 'var(--primary-soft)', fontWeight: 600 } : undefined}
+              onClick={() => setF({ ...f, requiresTreatment: false })}
+            >
+              <span><b>Tiếp tục theo dõi</b><br /><small style={{ color: 'var(--muted)', fontWeight: 400 }}>Đóng ca & thông báo kết luận cho chủ ngựa</small></span>
+            </button>
+          </div>
+        </div>
+        <ReasonField id="ex-sym" label="Triệu chứng ghi nhận" value={f.symptoms} onChange={(v) => setF({ ...f, symptoms: v })} placeholder="VD: Sưng nóng gân gấp chân trước trái, đau khi ấn…" minHeight={68} />
+        <div className="ht-field" style={{ margin: 0 }}>
+          <label className="ht-label" htmlFor="ex-dx">Chẩn đoán lâm sàng<span className="ht-req">*</span></label>
+          <input id="ex-dx" data-testid="exam-diagnosis-input" className="ht-input" value={f.diagnosis} onChange={(e) => setF({ ...f, diagnosis: e.target.value })} placeholder="VD: Viêm gân gấp nông chân trước trái" />
         </div>
         <div className="ht-grid-2">
           <div className="ht-field" style={{ margin: 0 }}>
@@ -94,15 +130,15 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
             </select>
           </div>
         </div>
-        <ReasonField id="ex-plan" label="Hướng xử lý ban đầu" value={f.plan} onChange={(v) => setF({ ...f, plan: v })} placeholder="VD: Chườm lạnh 2 lần/ngày, lập phác đồ chống viêm…" minHeight={64} />
-        {horse && !horse.trainingLocked && (
-          <label className="ht-check" style={{ alignItems: 'flex-start' }}>
-            <input type="checkbox" checked={f.lock} onChange={(e) => setF({ ...f, lock: e.target.checked })} />
-            <span><b>Khóa huấn luyện {horse.name} ngay</b> — ngựa chưa đủ điều kiện sức khỏe (BR_01).</span>
-          </label>
-        )}
-        {f.lock && (
-          <ReasonField id="ex-review" label="Điều kiện đánh giá lại để mở khóa" value={f.review} onChange={(v) => setF({ ...f, review: v })} placeholder="VD: Khám lại sau 7 ngày, hết sưng và đi lại bình thường." minHeight={56} />
+        <ReasonField id="ex-plan" label={f.requiresTreatment ? 'Hướng điều trị ban đầu' : 'Kết luận gửi chủ ngựa & người báo'} value={f.plan} onChange={(v) => setF({ ...f, plan: v })} placeholder={f.requiresTreatment ? 'VD: Chườm lạnh 2 lần/ngày, lập phác đồ chống viêm…' : 'VD: Nhịp tim đã ổn định, không có tổn thương thực thể — tiếp tục theo dõi thường quy.'} minHeight={64} />
+        {f.requiresTreatment ? (
+          <Callout tone="danger" icon="lock">
+            Khi xác nhận <b>Cần điều trị</b>, hệ thống tự động bật <b>VetLock</b> ngừng tập luyện và vô hiệu xác nhận hồi phục cũ cho đến khi hoàn tất phác đồ, xác nhận hồi phục và tất toán chi phí ca.
+          </Callout>
+        ) : (
+          <Callout tone="info">
+            Ca khám sẽ được đóng ngay và gửi thông báo kết luận cho chủ ngựa cùng người báo sự cố.
+          </Callout>
         )}
       </div>
     </Dialog>

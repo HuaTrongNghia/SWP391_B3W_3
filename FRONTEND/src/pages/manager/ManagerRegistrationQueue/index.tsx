@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { managerApi, Registration, RegStatus } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Loading, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
+import { HorsePhoto } from '../../../features/horse-photo';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { useLocalStorage } from '../../../hooks/useLocalStorage';
 
@@ -66,7 +67,15 @@ export const ManagerRegistrationQueue: React.FC = () => {
             {list.map((r) => (
               <tr key={r.id} data-href tabIndex={0} onClick={() => open(r.id)} onKeyDown={(e) => e.key === 'Enter' && open(r.id)}>
                 <td className="id">{r.id}</td>
-                <td><span className="strong">{r.horse.name}</span><span className="sub">{r.horse.breed} · {r.horse.sex} {r.horse.age} tuổi · <span className="ht-mono">{r.horse.code}</span></span></td>
+                <td>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <HorsePhoto horse={{ id: String(r.beId ?? r.id), ...r.horse }} size={40} testId={`registration-row-photo-${r.id}`} />
+                    <div>
+                      <span className="strong">{r.horse.name}</span>
+                      <span className="sub">{r.horse.breed} · {r.horse.sex} {r.horse.age} tuổi · <span className="ht-mono">{r.horse.code}</span></span>
+                    </div>
+                  </div>
+                </td>
                 <td>{r.owner.fullName}<span className="sub">{r.owner.email}</span></td>
                 <td>
                   <span className="mono">{r.submittedAt.slice(0, 10)}</span>

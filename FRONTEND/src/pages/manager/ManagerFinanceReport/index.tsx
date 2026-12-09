@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { managerApi } from '../../../api/managerApi';
-import { Icon } from '../../../components/ui/Icon';
-import { Badge, Callout, Loading, PageHeader, Panel, StatCard, money, useToast } from '../../../components/ui/Ht';
+import { Badge, Callout, Loading, PageHeader, Panel, StatCard, money } from '../../../components/ui/Ht';
 import { USE_BACKEND } from '../../../api/beClient';
 
 type Report = Awaited<ReturnType<typeof managerApi.getFinanceReport>>;
 const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 
 export const ManagerFinanceReport: React.FC = () => {
-  const toast = useToast();
   const [r, setR] = useState<Report | null>(null);
   useEffect(() => { managerApi.getFinanceReport().then(setR); }, []);
   if (!r) return <div className="ht ht-page"><Loading /></div>;
@@ -22,11 +20,7 @@ export const ManagerFinanceReport: React.FC = () => {
       <PageHeader
         title="Báo cáo tài chính"
         sub="Doanh thu, tình trạng thu tiền và nợ quá hạn. Chỉ tính giao dịch VNPay đã được máy chủ xác minh."
-        actions={USE_BACKEND ? undefined : <>
-          <select className="ht-select" aria-label="Kỳ báo cáo"><option>Quý 3/2026 (T7–T9)</option><option>Tháng 09/2026</option><option>Năm 2026</option></select>
-          <button className="ht-btn ht-btn--secondary" onClick={() => toast(`Đang xuất báo cáo ${r.period} (PDF)…`)}><Icon name="file" />PDF</button>
-          <button className="ht-btn ht-btn--primary" onClick={() => toast(`Đang xuất báo cáo ${r.period} (Excel)…`)}><Icon name="download" />Xuất Excel</button>
-        </>}
+        actions={USE_BACKEND ? undefined : <select className="ht-select" aria-label="Kỳ báo cáo"><option>Quý 3/2026 (T7–T9)</option><option>Tháng 09/2026</option><option>Năm 2026</option></select>}
       />
 
       <div className="ht-stats">

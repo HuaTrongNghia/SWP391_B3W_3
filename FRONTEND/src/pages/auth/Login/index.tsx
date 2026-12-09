@@ -41,19 +41,35 @@ export const Login: React.FC = () => {
 
   return (
     <AuthShell
-      eyebrow="Câu lạc bộ đua ngựa"
-      headline="Chuồng ngựa, y tế và tài chính — trên một màn hình."
-      lede="Đăng nhập một lần, hệ thống đưa bạn đến đúng không gian làm việc theo vai trò."
+      eyebrow="Hệ sinh thái quản trị đua ngựa"
+      headline="HorseTrack Equine OS 2.0"
+      lede="Nền tảng điều hành chuồng trại thông minh, kết nối dữ liệu sinh trắc học thời gian thực và quy trình thú y chuẩn quốc tế."
       points={[
-        { icon: 'pulse', title: 'Huấn luyện an toàn', text: 'Phiên tập tự dừng khi nhịp tim vượt ngưỡng.' },
-        { icon: 'shield', title: 'Bác sĩ quyết định y tế', text: 'Khóa huấn luyện, phác đồ và kho thuốc liên thông.' },
-        { icon: 'receipt', title: 'Hóa đơn minh bạch', text: 'Nhắc hạn và thanh toán VNPay được xác minh.' },
+        { icon: 'pulse', title: 'Giám sát nhịp tim IoT trực tiếp', text: 'Theo dõi chỉ số sinh tồn và tự tạm dừng khi vượt ngưỡng 5 lần liên tiếp.' },
+        { icon: 'shield', title: 'Phác đồ thú y khép kín', text: 'Quản lý hồ sơ bệnh án, khóa huấn luyện, tiêm phòng và kho thuốc liên thông.' },
+        { icon: 'receipt', title: 'Thanh toán VNPay minh bạch', text: 'Đối soát chi phí lưu chuồng, điều trị theo giai đoạn và lệ phí giải đấu.' },
       ]}
-      foot="6 vai trò · Asia/Ho_Chi_Minh"
-      barRight={<span style={{ fontSize: 13, color: 'var(--muted)' }}>Chủ ngựa mới? <Link className="ht-link" to="/register">Đăng ký</Link></span>}
+      asideFoot={(
+        <div className="ht-auth__telemetry">
+          <div className="ht-auth__telemetry-top">
+            <span className="ht-auth__telemetry-dot">Tín hiệu chuồng trại trực tiếp</span>
+            <span className="ht-auth__telemetry-pill">Trạng thái ổn định</span>
+          </div>
+          <div className="ht-auth__telemetry-sub">Chuồng A-04 · Chiến mã #HT-09</div>
+          <div className="ht-auth__telemetry-val">
+            <b>42<small>BPM</small></b>
+            <span>((•)) IoT Active</span>
+          </div>
+        </div>
+      )}
+      barRight={(
+        <Link className="ht-btn ht-btn--secondary ht-btn--sm" to={PATH.landing}>
+          <Icon name="back" size={14} />Trang giới thiệu
+        </Link>
+      )}
     >
-      <h1 className="ht-auth__title">Đăng nhập</h1>
-      <p className="ht-auth__sub" data-testid="login-identifier-hint">Dùng tên đăng nhập, email hoặc số điện thoại.</p>
+      <h1 className="ht-auth__title">Đăng nhập hệ thống</h1>
+      <p className="ht-auth__sub" data-testid="login-identifier-hint">Đăng nhập bằng tên đăng nhập, email hoặc số điện thoại.</p>
 
       {confirmed && (
         <Callout tone={confirmed === 'true' ? 'success' : 'danger'} testId="login-confirm-result" style={{ marginBottom: 16 }}>
@@ -65,13 +81,14 @@ export const Login: React.FC = () => {
       <FormikProvider value={formik}>
       <form onSubmit={formik.handleSubmit} noValidate data-testid="login-form">
         <FocusFirstError />
-        <FormikField name="username" label="Tên đăng nhập / Email / Số điện thoại" icon="user" autoComplete="username" placeholder="vd: nguyenminh, ten@gmail.com hoặc 0912345678" />
+        <FormikField name="username" label="Tên đăng nhập / Email / SĐT" icon="user" autoComplete="username" placeholder="vd: quanly@horsetrack.vn hoặc 0901234567" />
 
         <div>
-          <FormikField name="password" label="Mật khẩu" password autoComplete="current-password" placeholder="Nhập mật khẩu" />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -4 }}>
-            <Link className="ht-link" to="/forgot-password" style={{ fontSize: 13 }}>Quên mật khẩu?</Link>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: -20 }}>
+            <span />
+            <Link className="ht-link" to="/forgot-password" style={{ fontSize: 13, position: 'relative', zIndex: 2 }}>Quên mật khẩu?</Link>
           </div>
+          <FormikField name="password" label="Mật khẩu" password autoComplete="current-password" placeholder="Nhập mật khẩu của bạn" />
         </div>
 
         <button type="submit" className="ht-btn ht-btn--primary ht-btn--block" data-testid="login-submit" style={{ marginTop: 8 }} disabled={submitting} aria-busy={submitting || undefined}>
@@ -80,7 +97,7 @@ export const Login: React.FC = () => {
       </form>
       </FormikProvider>
 
-      <div className="ht-auth__footer">Bạn là chủ ngựa mới? <Link className="ht-link" to="/register">Đăng ký tài khoản</Link> · <Link className="ht-link" to={PATH.landing}>Giới thiệu HorseTrack</Link></div>
+      <div className="ht-auth__footer">Chưa có tài khoản chủ ngựa? <Link className="ht-link" to="/register">Đăng ký ngay</Link></div>
     </AuthShell>
   );
 };

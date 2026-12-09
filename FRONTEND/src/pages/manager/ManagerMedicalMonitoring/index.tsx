@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { managerApi, ProtocolWatch, Shipment } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
-import { Badge, Callout, Loading, PageHeader, Panel, Segmented, StatCard, Timeline, money, useToast } from '../../../components/ui/Ht';
+import { Badge, Callout, Loading, PageHeader, Panel, Segmented, StatCard, Timeline, money } from '../../../components/ui/Ht';
 import { USE_BACKEND } from '../../../api/beClient';
 
 export const ManagerMedicalMonitoring: React.FC = () => {
-  const toast = useToast();
   const [data, setData] = useState<{ protocols: ProtocolWatch[]; shipments: Shipment[]; monthCost: number; costMonth: string } | null>(null);
   const [sel, setSel] = useState(USE_BACKEND ? '' : 'PD-0011');
   const [filter, setFilter] = useState<'open' | 'all'>('open');
@@ -24,7 +23,6 @@ export const ManagerMedicalMonitoring: React.FC = () => {
       <PageHeader
         title="Theo dõi y tế"
         sub="Tình trạng phác đồ, vật tư và lô thuốc trễ. Quyết định chuyên môn thuộc Bác sĩ thú y."
-        actions={USE_BACKEND ? undefined : <button className="ht-btn ht-btn--secondary" onClick={() => toast('Đang xuất chi phí y tế tháng 10 (Excel)…')}><Icon name="download" />Xuất chi phí y tế</button>}
       />
 
       <div className="ht-banner ht-banner--info">

@@ -58,9 +58,9 @@ export const VetInbox: React.FC = () => {
         </div>
       </div>
 
-      <ExamDialog vetCase={examFor} horse={examFor ? data.horses.find((h) => h.id === examFor.horseId) : undefined} onClose={() => setExamFor(null)} onDone={() => { setExamFor(null); setTab('MONITORING'); reload(); }} />
+      <ExamDialog vetCase={examFor} horse={examFor ? data.horses.find((h) => h.id === examFor.horseId) : undefined} onClose={() => setExamFor(null)} onDone={(requiresTreatment) => { if (examFor) setParams({ case: examFor.id }, { replace: true }); setExamFor(null); setTab(requiresTreatment === false ? 'CLOSED' : 'MONITORING'); reload(); }} />
       <LockDialog horse={lockOpen && horse ? horse : null} onClose={() => setLockOpen(false)} onDone={() => { setLockOpen(false); reload(); }} />
-      {closeFor && <CloseCaseDialog vetCase={closeFor} onClose={() => setCloseFor(null)} onDone={() => { setCloseFor(null); reload(); }} />}
+      {closeFor && <CloseCaseDialog vetCase={closeFor} onClose={() => setCloseFor(null)} onDone={() => { setParams({ case: closeFor.id }, { replace: true }); setCloseFor(null); setTab('CLOSED'); reload(); }} />}
     </div>
   );
 };

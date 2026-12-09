@@ -9,9 +9,9 @@ import { HorseBadges } from '../../../components/trainer/TrainerParts';
 import type { ProtocolAction } from './ActionDialog';
 import { currentPhaseOf, phaseProgressOf, phaseReadyToStart } from '../../../features/protocol-phases/phaseState';
 
-interface Props { protocol: Protocol; horse: VetHorse; vetCase: VetCase | null; onAction: (a: ProtocolAction) => void; onNewVersion: () => void; onAddItems: () => void; onReload: () => void }
+interface Props { protocol: Protocol; horse: VetHorse; vetCase: VetCase | null; onAction: (a: ProtocolAction) => void; onNewVersion: () => void; onAddItems: () => void; onRecoverCase?: () => void; onOpenSummary?: () => void; onReload: () => void }
 
-export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, onAction, onNewVersion, onAddItems, onReload }) => {
+export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, onAction, onNewVersion, onAddItems, onRecoverCase, onOpenSummary, onReload }) => {
   const actor = useActor();
   const { busy, error, run } = useAction();
   const short = stockShort(p);
@@ -62,12 +62,14 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
         </>}
 
         {p.state === 'STOCK_AVAILABLE' && <>
-          <Callout tone="success" icon="check">Kho xác nhận đủ hàng và đã giữ số lượng cần thiết. Xem lại tình trạng ngựa rồi tự xác nhận — không cần Quản lý CLB duyệt.</Callout>
-          {btn('ht-btn--primary', 'check', 'Xác nhận phác đồ', () => onAction('confirm'))}
+          <Callout tone="success" icon="check">
+            Kho đã duyệt khả năng đáp ứng toàn bộ kế hoạch{p.emergency ? ' — ca cấp cứu được kho cấp thuốc thực tế ngay.' : ' và phát hành hóa đơn giai đoạn 1. Sau khi chủ ngựa thanh toán, kho cấp thuốc thực tế để bắt đầu điều trị (không bắt buộc bấm xác nhận lại).'}
+          </Callout>
+          {short.length === 0 && btn('ht-btn--secondary', 'check', 'Chuyển thẳng chờ kho cấp phát', () => onAction('confirm'))}
         </>}
 
-        {p.state === 'READY_FOR_DISPENSING' && <Callout tone="success" icon="box">Đã xác nhận. {p.emergency ? 'Đây là phác đồ cấp cứu — kho có thể cấp phát ngay, không chờ thanh toán.' : 'Kho cấp phát xong thì phác đồ chuyển “Chờ thanh toán”. Chủ ngựa trả giai đoạn đang chờ xong mới sang “Đang điều trị”.'}</Callout>}
-        {p.state === 'ON_HOLD_PAYMENT' && <Callout tone={p.emergency ? 'success' : 'demo'} icon={p.emergency ? 'alarm' : 'warn'}>{p.emergency ? 'Phác đồ cấp cứu — kho có thể cấp phát ngay dù chưa thanh toán.' : `Đã cấp thuốc và bác sĩ đã xác nhận. Phác đồ đang chờ chủ ngựa thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentPhaseName ? ` (${p.awaitingPaymentPhaseName})` : ''}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''} — chưa bắt đầu điều trị.`}</Callout>}
+        {p.state === 'READY_FOR_DISPENSING' && <Callout tone="success" icon="box">Sẵn sàng chờ cấp thuốc. {p.emergency ? 'Phác đồ cấp cứu — kho cấp phát ngay không chờ thanh toán.' : 'Chủ ngựa thanh toán giai đoạn hiện tại xong thì kho cấp thuốc thực tế để bắt đầu điều trị.'}</Callout>}
+        {p.state === 'ON_HOLD_PAYMENT' && <Callout tone={p.emergency ? 'success' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? 'danger' : 'demo'} icon={p.emergency ? 'alarm' : 'warn'}>{p.emergency ? 'Phác đồ cấp cứu — cho phép cấp thuốc và điều trị ngay dù chưa thanh toán (công nợ vẫn ghi nhận để đối soát mở khóa).' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? `Medical Freeze: đã quá hạn thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''}. VetLock vẫn có hiệu lực.` : `Đang chờ chủ ngựa thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentPhaseName ? ` (${p.awaitingPaymentPhaseName})` : ''}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''} trước khi cấp thuốc và điều trị.`}</Callout>}
 
         {p.state === 'IN_TREATMENT' && <>
           {btn('ht-btn--secondary', 'pulse', 'Ghi tiến triển', () => onAction('progress'))}
@@ -105,6 +107,16 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
         )}
 
         {!isOpenProtocol(p) && p.state !== 'SUPERSEDED' && <Callout tone="info">Phác đồ đã đóng.</Callout>}
+        {p.state === 'COMPLETED' && vetCase && vetCase.status !== 'CLOSED' && onRecoverCase && (
+          <button type="button" className="ht-btn ht-btn--primary ht-btn--block" data-testid="protocol-recover-case-btn" onClick={onRecoverCase}>
+            <Icon name="check" />Xác nhận hồi phục ca #{vetCase.id}
+          </button>
+        )}
+        {p.caseId && p.caseId !== '—' && onOpenSummary && (
+          <button type="button" className="ht-btn ht-btn--ghost ht-btn--block" data-testid="protocol-case-summary-btn" onClick={onOpenSummary}>
+            <Icon name="receipt" />Xem tổng kết ca & công nợ
+          </button>
+        )}
       </div>
     </Panel>
   );
