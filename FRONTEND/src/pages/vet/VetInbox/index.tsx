@@ -46,7 +46,7 @@ export const VetInbox: React.FC = () => {
         { value: 'CLOSED', label: 'Đã đóng', count: count('CLOSED') },
       ]} />
 
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 380px' }}>
+      <div className="ht-cols">
         <div><CaseTable cases={list} horses={data.horses} selectedId={sel?.id} onSelect={(id) => setParams({ case: id }, { replace: true })} /></div>
         <div>
           {sel && horse

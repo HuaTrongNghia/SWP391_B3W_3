@@ -46,7 +46,7 @@ export const TrainerRaces: React.FC = () => {
       ]} />
 
       {tab === 'proposals' ? (
-        <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 400px' }}>
+        <div className="ht-cols">
           <div><ProposalTable proposals={proposals} tournaments={data.tournaments} selectedId={p?.id} onSelect={setSel} /></div>
           {p && <div><ProposalDetail proposal={p} tournament={tournament} /></div>}
         </div>

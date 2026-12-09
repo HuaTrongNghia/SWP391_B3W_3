@@ -40,7 +40,7 @@ export const WarehouseRequisitions: React.FC = () => {
         { value: 'waiting', label: 'Chờ hàng về', count: count('waiting') },
         { value: 'done', label: 'Đã xử lý', count: count('done') },
       ]} />
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 400px' }}>
+      <div className="ht-cols">
         <div><RequisitionTable rows={list} items={data.items} selectedId={current?.id} onSelect={setSel} /></div>
         <div>{current
           ? <RequisitionDetail req={current} item={data.items.find((i) => i.id === current.itemId)} openShipments={data.openShipments} onAction={setAction} />

@@ -57,7 +57,7 @@ export const WarehouseShipments: React.FC = () => {
         { value: 'cancelled', label: 'Đã hủy', count: count('cancelled') },
       ]} />
 
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 400px' }}>
+      <div className="ht-cols">
         <div><ShipmentTable shipments={list} selectedId={current?.id} onSelect={setSel} /></div>
         <div>{current ? <ShipmentDetail shipment={current} onAction={onAction} /> : <Panel><div className="ht-empty">Chọn một đơn để xem chi tiết.</div></Panel>}</div>
       </div>

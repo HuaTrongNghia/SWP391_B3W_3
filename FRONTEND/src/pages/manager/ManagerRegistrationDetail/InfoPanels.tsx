@@ -5,7 +5,7 @@ import { HorsePhoto } from '../../../features/horse-photo';
 import { AttachmentPreviewDialog, type PreviewAttachment } from '../../../features/registration-attachments';
 import { Badge, Panel, Timeline, TimelineItem } from '../../../components/ui/Ht';
 
-const twoCols: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' };
+const twoCols: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px', alignItems: 'start' };
 
 export const HorseInfo: React.FC<{ reg: Registration }> = ({ reg: d }) => (
   <Panel title="Thông tin ngựa" right={<Badge tone="neutral" plain>Khai báo bởi chủ ngựa</Badge>}>
@@ -18,9 +18,9 @@ export const HorseInfo: React.FC<{ reg: Registration }> = ({ reg: d }) => (
         <dt>Giống</dt><dd>{d.horse.breed}</dd>
         <dt>Giới tính · tuổi</dt><dd>{d.horse.sex === '♂' ? 'Đực' : 'Cái'} · {d.horse.age} tuổi</dd>
         <dt>Màu lông</dt><dd>{d.horseExtra.color}</dd>
-        <dt>Chiều cao</dt><dd>{d.horseExtra.height}</dd>
       </dl>
       <dl className="ht-kv">
+        <dt>Chiều cao</dt><dd>{d.horseExtra.height}</dd>
         <dt>Cân nặng</dt><dd>{d.horseExtra.weight} kg</dd>
         <dt>Mã ngựa</dt><dd className="ht-mono">{d.horse.code}</dd>
       </dl>
