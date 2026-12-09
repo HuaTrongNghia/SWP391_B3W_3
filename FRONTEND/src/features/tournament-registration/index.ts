@@ -1,6 +1,5 @@
 export { ManagerTournaments } from './ManagerTournaments';
 export { ManagerTournamentDetail } from './ManagerTournamentDetail';
-export { ManagerComplaints } from './ManagerComplaints';
 export { OwnerTournaments } from './OwnerTournaments';
 export { OwnerEntries } from './OwnerEntries';
 export { TrainerConfirmations } from './TrainerConfirmations';
