@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { DEMO_NOW } from '../../../api/http';
 import { USE_BACKEND } from '../../../api/beClient';
-import { groomApi } from '../../../api/groomApi';
+import { groomApi, sessionStartWindow } from '../../../api/groomApi';
 import { adjustmentText, guideOf, HR_TOLERANCE, hrAlert, minHrOf, planTrack, readingIssue, SESSION_LABEL, trackLabel, type Reading } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
@@ -20,9 +19,16 @@ export const GroomSessionRun: React.FC = () => {
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => groomApi.getSession(id, actor), [id, actor]);
   const act = useAction(reload);
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    if (!USE_BACKEND || data?.session.status !== 'SCHEDULED') return undefined;
+    const timer = window.setInterval(() => setClockTick((n) => n + 1), 15_000);
+    return () => window.clearInterval(timer);
+  }, [data?.session.status]);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
   const { session: s, horse, plan } = data;
+  const win = sessionStartWindow(s);
   const running = s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
   const paused = s.status === 'PAUSED_PENDING_TRAINER';
   const last = s.readings[s.readings.length - 1];
@@ -142,11 +148,17 @@ export const GroomSessionRun: React.FC = () => {
               )}
               {s.status === 'SCHEDULED' && (
                 <>
-                  <button type="button" className="ht-btn ht-btn--primary" data-testid="start-session-btn" disabled={act.busy || s.date !== DEMO_NOW.date || !!horse.trainingLocked || (USE_BACKEND && !s.confirmed)}
+                  <button type="button" className="ht-btn ht-btn--primary" data-testid="start-session-btn" disabled={act.busy || !win.open || !!horse.trainingLocked || (USE_BACKEND && !s.confirmed)}
                     onClick={() => act.run(() => simulationApi.start(s, actor), `Đã bắt đầu phiên ${s.id}.`)}>
                     <Icon name="pulse" size={16} />Bắt đầu phiên tập
                   </button>
-                  {s.date !== DEMO_NOW.date && <small style={{ color: 'var(--muted)' }}>Phiên lịch ngày {s.date} — chỉ bắt đầu đúng ngày.</small>}
+                  <small data-testid="session-start-window" style={{ color: win.valid ? 'var(--muted)' : 'var(--danger)' }}>
+                    {!win.valid
+                      ? 'Phiên chưa có ngày giờ lịch hợp lệ.'
+                      : !win.sameDay
+                        ? `Được bắt đầu từ ${win.openTime} ngày ${s.date} — chỉ bắt đầu đúng ngày.`
+                        : `Được bắt đầu từ ${win.openTime}`}
+                  </small>
                 </>
               )}
               {running && !simulated && (

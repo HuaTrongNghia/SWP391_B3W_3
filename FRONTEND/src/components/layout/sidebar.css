@@ -2,8 +2,8 @@
   width: 68px;
   min-width: 68px;
   height: 100vh;
-  background: #fff;
-  border-right: 1px solid #e8ede9;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,8 +23,8 @@
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: #1b4332;
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,8 +64,8 @@
   text-decoration: none;
   color: inherit;
 }
-.sidebar-icon-btn:hover { background: #f0f4f1; }
-.sidebar-icon-btn.active { background: #d8f3dc; }
+.sidebar-icon-btn:hover { background: var(--surface-subtle); }
+.sidebar-icon-btn.active { background: var(--primary-soft); }
 .sidebar-icon-btn.active .sidebar-icon-emoji { transform: scale(1.08); }
 
 .sidebar-icon-emoji {
@@ -79,8 +79,8 @@
   left: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%) scale(0.95);
-  background: #1b4332;
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: 12px;
   font-weight: 500;
   padding: 6px 10px;
@@ -99,7 +99,7 @@
   top: 50%;
   transform: translateY(-50%);
   border: 5px solid transparent;
-  border-right-color: #1b4332;
+  border-right-color: var(--primary);
 }
 .sidebar-icon-btn:hover .sidebar-tooltip {
   opacity: 1;

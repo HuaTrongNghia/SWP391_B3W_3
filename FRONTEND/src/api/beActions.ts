@@ -179,7 +179,7 @@ export const warehouseBe = {
     const r = await beData<Parameters<typeof mapPo>[0]>(be.post('/inventory/purchase-orders', {
       supplierId: sup.supplierId, purpose: ref.startsWith('PD-') ? 'PROTOCOL' : ref.startsWith('RQ-') ? 'REQUISITION' : 'RESTOCK',
       protocolId, requisitionId: ref.startsWith('RQ-') ? numOrUndef(ref) : undefined,
-      expectedDeliveryDate: iso(input.eta), requiredBy: iso(input.requiredBy), note: ref || undefined,
+      requiredBy: iso(input.requiredBy), note: ref || undefined,
       lines: input.lines.map((l) => ({ itemId: ids.get(l.itemId) ?? numOrUndef(l.itemId), quantity: l.qty })),
     }));
     after('shipments', 'requisitions', 'protocols');

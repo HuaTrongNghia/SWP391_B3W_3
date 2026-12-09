@@ -8,7 +8,35 @@ import { mockMonitoring, mockSegments } from '../../features/session-segments/mo
 import { allSegmentsRecorded, isSegmented, nextSegment } from '../../features/session-segments/segments';
 import { get, me, toMin } from './shared';
 
+const EARLY_START_MINUTES = 30;
+const isDate = (d: string) => /^\d{2}\/\d{2}\/\d{4}$/.test(d);
 const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const hhmmOf = (minutes: number) => `${String(Math.floor(Math.max(0, minutes) / 60)).padStart(2, '0')}:${String(Math.max(0, minutes) % 60).padStart(2, '0')}`;
+
+export const vnClock = (): { date: string; time: string } => {
+  if (!USE_BACKEND) return { date: DEMO_NOW.date, time: DEMO_NOW.time };
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const pick = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return { date: `${pick('day')}/${pick('month')}/${pick('year')}`, time: `${pick('hour')}:${pick('minute')}` };
+};
+
+export const sessionStartWindow = (s: Pick<TrainingSession, 'date' | 'time'>, clock = vnClock()) => {
+  const valid = isDate(s.date) && isTime(s.time);
+  if (!valid) return { valid: false, openTime: '', sameDay: false, open: false };
+  const openMin = Math.max(0, toMin(s.time) - EARLY_START_MINUTES);
+  const openTime = hhmmOf(openMin);
+  const sameDay = s.date === clock.date;
+  return { valid: true, openTime, sameDay, open: sameDay && toMin(clock.time) >= openMin };
+};
+
 const reload = async (id: string) => {
   invalidate('trainingSessions', 'trainingPlans');
   return get<TrainingSession>(`/trainingSessions/${id}`);
@@ -39,12 +67,14 @@ export const sessionsApi = {
 
   async start(s: TrainingSession, actor: Actor) {
     if (s.status !== 'SCHEDULED') throw new Error('Phiên không ở trạng thái chờ bắt đầu.');
-    if (USE_BACKEND && !s.confirmed) throw new Error('Xác nhận nhận phiên tập trước khi bắt đầu.');
-    if (s.date !== DEMO_NOW.date) throw new Error(`Phiên được lịch ngày ${s.date} — chỉ bắt đầu đúng ngày.`);
     if (USE_BACKEND) {
       await be.put(`/training-sessions/${s.id}/start`);
       return reload(s.id);
     }
+    const win = sessionStartWindow(s);
+    if (!win.valid) throw new Error('Phiên chưa có ngày giờ lịch hợp lệ.');
+    if (!win.sameDay) throw new Error(`Phiên được lịch ngày ${s.date} — chỉ bắt đầu đúng ngày (được bắt đầu từ ${win.openTime}).`);
+    if (!win.open) throw new Error(`Phiên lịch ${s.time} ngày ${s.date} — được bắt đầu từ ${win.openTime}.`);
     const horse = await get<Horse>(`/horses/${s.horseId}`);
     if (horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện bởi BS ${horse.lock?.by} — không được bắt đầu (BR_01).`);
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);

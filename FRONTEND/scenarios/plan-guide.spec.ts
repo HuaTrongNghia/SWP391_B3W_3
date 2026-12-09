@@ -5,7 +5,7 @@ test('the trainer rewrites the guide of a running plan and can restore the defau
   await signIn(page, 'HeadTrainer', 'Trần Đức Hùng');
   await page.goto('/trainer/plans');
   await page.getByTestId('edit-guide-KH-0013').click();
-  await expect(page.getByTestId('plan-guide-steps')).toHaveValue(/ba đoạn quãng đường/);
+  await expect(page.getByTestId('plan-guide-steps')).toHaveValue(/(ba|từng) đoạn quãng đường/);
   await expect(page.getByTestId('plan-guide-steps')).not.toHaveValue(/phút/);
   await page.getByTestId('plan-guide-summary').fill('Giữ nhịp chạy đều và theo dõi ngựa.');
   await page.getByTestId('plan-guide-steps').fill(Array.from({ length: 16 }, (_, i) => `Bước ${i}`).join('\n'));

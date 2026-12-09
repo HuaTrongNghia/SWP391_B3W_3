@@ -1,5 +1,6 @@
 .ht-tasks { display: grid; gap: var(--space-3); }
-.ht-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px 20px; border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+.ht-task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px 20px; border: 1px solid var(--glass-border); border-left: 4px solid var(--emerald); border-radius: var(--radius-lg); background: var(--glass-bg); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-card); transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.ht-task:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
 .ht-task[data-state="late"] { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--danger-soft); }
 .ht-task[data-state="soon"] { border-color: var(--warning-line); border-left-color: var(--warning); }
 .ht-task[data-state="done"] { border-color: var(--success-soft); border-left-color: var(--success); }
@@ -18,8 +19,8 @@
 .ht-sla { height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
 .ht-sla i { display: block; height: 100%; background: var(--warning); }
 .ht-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-.ht-quick a { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: inherit; text-decoration: none; font-size: 13px; }
-.ht-quick a:hover { border-color: var(--primary); }
+.ht-quick a { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--glass-border); border-radius: var(--radius-lg); background: var(--glass-bg); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-card); color: inherit; text-decoration: none; font-size: 13px; transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+.ht-quick a:hover { border-color: rgba(16, 185, 129, 0.45); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
 .ht-quick a b { display: block; font-size: 14px; }
 .ht-quick a small { color: var(--muted); }
 

@@ -45,7 +45,7 @@ export const Login: React.FC = () => {
       headline="Chuồng ngựa, y tế và tài chính — trên một màn hình."
       lede="Đăng nhập một lần, hệ thống đưa bạn đến đúng không gian làm việc theo vai trò."
       points={[
-        { icon: 'pulse', title: 'Huấn luyện an toàn', text: 'Phiên tập tự dừng khi nhịp tim vượt ngưỡng.' },
+        { icon: 'pulse', title: 'Huấn luyện an toàn', text: 'Phiên tập tạm dừng khi nhịp tim vượt ngưỡng 5 lần liên tiếp.' },
         { icon: 'shield', title: 'Bác sĩ quyết định y tế', text: 'Khóa huấn luyện, phác đồ và kho thuốc liên thông.' },
         { icon: 'receipt', title: 'Hóa đơn minh bạch', text: 'Nhắc hạn và thanh toán VNPay được xác minh.' },
       ]}

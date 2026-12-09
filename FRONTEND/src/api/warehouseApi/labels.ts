@@ -3,7 +3,7 @@ import type { ReqStatus, ShipmentStatus, StockItem, TxType } from './types';
 
 type Tone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
 export const SHIPMENT_LABEL: Record<ShipmentStatus, [string, Tone]> = {
-  ORDERED: ['Đã đặt', 'neutral'], IN_TRANSIT: ['Đang giao', 'info'], DELAYED: ['Bị trễ', 'danger'], RECEIVED: ['Đã nhận', 'success'], CANCELLED: ['Đã hủy', 'neutral'],
+  ORDERED: ['Đã đặt', 'neutral'], IN_TRANSIT: ['Đang giao', 'info'], DELAYED: ['Bị trễ', 'danger'], PARTIALLY_RECEIVED: ['Nhận một phần', 'warning'], RECEIVED: ['Đã nhận', 'success'], CANCELLED: ['Đã hủy', 'neutral'],
 };
 export const REQ_LABEL: Record<ReqStatus, [string, Tone]> = {
   SUBMITTED: ['Mới gửi', 'info'], CHECKING_STOCK: ['Đang kiểm tồn', 'info'], APPROVED_FOR_ISSUE: ['Sẵn sàng cấp', 'success'],
@@ -13,7 +13,7 @@ export const TX_LABEL: Record<TxType, [string, Tone]> = {
   RECEIVE: ['Nhập kho', 'success'], ISSUE: ['Cấp phát / xuất', 'info'], ADJUST: ['Điều chỉnh', 'warning'], HOLD: ['Giữ tồn', 'neutral'], RELEASE: ['Trả giữ', 'neutral'], RETURN: ['Trả hàng', 'neutral'],
 };
 export const txLabel = (type: string): [string, Tone] => TX_LABEL[type as TxType] ?? [type || 'Khác', 'neutral'];
-export const OPEN_SHIPMENT: ShipmentStatus[] = ['ORDERED', 'IN_TRANSIT', 'DELAYED'];
+export const OPEN_SHIPMENT: ShipmentStatus[] = ['ORDERED', 'IN_TRANSIT', 'DELAYED', 'PARTIALLY_RECEIVED'];
 
 export const available = (i: Pick<StockItem, 'onHand' | 'held'>) => Math.max(0, i.onHand - i.held);
 export const belowSafety = (i: StockItem) => available(i) < i.safety;

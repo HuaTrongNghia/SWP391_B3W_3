@@ -1011,3 +1011,18 @@ BE cần chạy lần lượt `tournament_rules.sql`, `training_heart_rate_range
 - FE đọc thêm từ `GET /training-sessions/{id}` (`hybridAdapter` → `simulationFromBe`): `simulated`, `consecutiveExceedCount`, `trainerDeadline`, `alerts[]` (`alertId`, `exceedCount`, `heartRateBpm`, `speedKmh`, `status`, `createdAt`), `adjustments[]`, `recoveryDurationSeconds`, `summary`, `recoveryState` (NULL / `RECOVERING` / `RECOVERED`, trạng thái phiên giữ nguyên), `distanceCoveredM`, `trainerOverdue`. Phiên mô phỏng gộp `readings` + `recovery` theo `readingId` (giờ HH:mm:ss) để vẽ biểu đồ.
 - Dữ liệu mẫu: đếm vượt liên tiếp, cảnh báo mỗi 5 lần, tạm dừng ở lần 5, hạn HLV 10 phút, tổng hợp 8 trường đều làm ở FE để demo khi chưa có BE.
 - Đã chạy `scenarios/heart-rate-simulation.spec.ts` với dữ liệu mẫu. BE đã viết, `mvnw test` qua; chưa thử FE với BE thật (cần chạy `src/main/resources/db/training_heart_rate_simulation.sql` trước).
+
+
+## 53. Đồng bộ BE `deploy-be` `feaf2558` (09/12/2026)
+
+Đã kéo nhánh `origin/deploy-be` (`25ad494a` → `feaf2558`, +9 commit) và kiểm tra toàn bộ tài liệu `docs/FE_SYNC_*.md` cùng `RELEASE_2026-12-07_SIMULATION.md`:
+
+- `FE_SYNC_2026-12-07_GROOM_STOP.md` & `FE_SYNC_2026-12-07_NEED_FIX.md`: đã khớp trên `deploy-fe` / `test-fe` (`34c8c42d`, `fc6743c3` — `PUT /training-sessions/{id}/groom-stop`, `canGroomStop`, `stoppedBy`, `stopCaseCode`, `LiveHrChart` hai trục nhịp tim + tốc độ, 9 đoạn `1.1–3.3`).
+- `FE_SYNC_2026-12-07_PURCHASE_ORDER_DATES.md` (`POST /inventory/purchase-orders`, `PUT /inventory/purchase-orders/{id}/receive`):
+  - `CreateShipmentDialog` chỉ hiển thị ô chỉ đọc “Ngày dự kiến về” (`shipment-eta-field`, `shipment-eta-input`) bằng `hôm nay + 3 ngày` (giờ Việt Nam `Asia/Ho_Chi_Minh`) khi đã có nhà cung cấp hợp lệ và ít nhất 1 dòng mặt hàng có số lượng > 0; xóa nhà cung cấp hoặc bỏ hết dòng hàng thì ẩn lại.
+  - `beActions.createShipment` không gửi `expectedDeliveryDate` để BE tự tính `orderedAt + 3 ngày`.
+  - Bổ sung trạng thái `PARTIALLY_RECEIVED` (“Nhận một phần”) trong `ShipmentStatus`, `SHIPMENT_LABEL`, `OPEN_SHIPMENT` và `beDomain.mapPo`; ở dữ liệu mẫu khi nhận hàng cập nhật `eta` theo ngày nhận thực tế.
+- `FE_SYNC_2026-12-05_TRAINING_START_WINDOW.md` (`PUT /training-sessions/{id}/start`):
+  - `GroomSessions` và `GroomSessionRun` tính giờ mở cửa sổ theo múi giờ `Asia/Ho_Chi_Minh` (`max(00:00, sessionTime - 30 phút)` trong đúng `sessionDate`), hiển thị “Được bắt đầu từ HH:mm” và khóa nút `start-session-btn` trước mốc mở hoặc khác ngày.
+  - Nút `confirm-session-btn` giữ mở độc lập để Mã phu xác nhận nhận phân công trước cửa sổ 30 phút.
+  - Khi nối BE (`USE_BACKEND`), `sessionsApi.start` gọi thẳng `PUT /training-sessions/{id}/start` để BE quyết định cuối cùng và hiển thị nguyên văn lỗi HTTP 400 nếu bị từ chối.

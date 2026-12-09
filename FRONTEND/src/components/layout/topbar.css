@@ -1,7 +1,7 @@
 .topbar {
   height: 64px;
-  background: #fff;
-  border-bottom: 1px solid #e8ede9;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -23,7 +23,7 @@
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  color: #1b4332;
+  color: var(--primary);
   font-weight: 700;
   font-size: 16px;
   letter-spacing: -0.01em;
@@ -35,8 +35,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f7faf8;
-  border: 1px solid #e0e9e3;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 5px 12px;
   flex-shrink: 0;
@@ -50,7 +50,7 @@
 .clock-label {
   font-size: 12px;
   font-weight: 600;
-  color: #1b4332;
+  color: var(--primary);
 }
 .clock-sub {
   font-size: 10px;
@@ -58,19 +58,19 @@
 }
 
 .topbar-time-btn {
-  background: #1b4332;
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 8px 14px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color var(--dur-fast) var(--ease-out);
   flex-shrink: 0;
   font-family: inherit;
 }
-.topbar-time-btn:hover { background: #14352a; }
+.topbar-time-btn:hover { background: var(--primary-hover); }
 
 .topbar-right {
   display: flex;
@@ -149,8 +149,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #1b4332;
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   display: flex;
   align-items: center;
   justify-content: center;

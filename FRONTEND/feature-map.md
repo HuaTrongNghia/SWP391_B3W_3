@@ -54,8 +54,8 @@ Quy ước `data-testid`: menu trái `nav-<đường dẫn bỏ / đầu, / đ�
 | Bác sĩ · Khám trước thi đấu | `src/pages/vet/VetRaceExams/` | `/vet/race-exams` | `nav-vet-race-exams` |
 | Mã phu · Việc hôm nay | `src/pages/groom/GroomTodayTasks/` | `/groom` · hộp phân công khu chờ xác nhận · chọn ngày xem việc (`my-tasks?date=`), việc ngày sau chỉ xem trước; mỗi việc chỉ xác nhận được từ 30 phút trước giờ hẹn | `nav-groom`, `task-day-input`, `task-day-today`, `task-day-preview`, `task-<mã>`, `task-target-<id>`, `task-done-<mã>`, `task-locked-<mã>`, `task-blocked-<mã>` (BE trả `canComplete=false` kèm `completionBlockedReason`, vd dọn chuồng khi còn phiên tập), `assignment-inbox`, `assignment-accept-<id>`, `assignment-reject-<id>`, `assignment-reject-dialog`, `assignment-reject-reason` |
 | Mã phu · Chuồng phụ trách | `src/pages/groom/GroomStable/` | `/groom/stable` | `nav-groom-stable` |
-| Mã phu · Phiên tập | `src/pages/groom/GroomSessions/` | `/groom/sessions` | `nav-groom-sessions` |
-| Mã phu · Thực hiện phiên | `src/pages/groom/GroomSessionRun/` | `/groom/sessions/:id` · một nút “Bắt đầu phiên tập” chạy mô phỏng nhịp tim · biểu đồ nhịp tim thời gian thực cho mọi phiên | `back-btn`, `confirm-session-btn`, `start-session-btn`, `session-adjusted` |
+| Mã phu · Phiên tập | `src/pages/groom/GroomSessions/` | `/groom/sessions` · phiên chờ bắt đầu hiện giờ mở cửa sổ sớm 30 phút (`Được bắt đầu từ HH:mm`, không lùi qua `00:00` cùng ngày) | `nav-groom-sessions`, `session-window-<id>` |
+| Mã phu · Thực hiện phiên | `src/pages/groom/GroomSessionRun/` | `/groom/sessions/:id` · nút nhận phiên độc lập với cửa sổ 30 phút; nút “Bắt đầu phiên tập” khóa trước mốc `sessionTime - 30 phút` hoặc khác ngày, chạy mô phỏng nhịp tim · biểu đồ nhịp tim thời gian thực cho mọi phiên | `back-btn`, `confirm-session-btn`, `start-session-btn`, `session-start-window`, `session-adjusted` |
 | Mã phu · Báo sự cố | `src/pages/groom/GroomIncidents/` | `/groom/incidents` · ngựa đang trong phiên: gửi HLV trưởng; ngoài phiên: gửi bác sĩ | `nav-groom-incidents`, `incident-horse-select`, `incident-routing`, `incident-routing-error`, `incident-routing-retry`, `incident-submit`, `incident-waiting-trainer` |
 | Mã phu · Yêu cầu vật tư | `src/pages/groom/GroomRequests/` | `/groom/requests` | `nav-groom-requests`, `cancel-requisition-btn` |
 | Chủ ngựa · Ngựa của tôi | `src/pages/owner/OwnerHorses/` | `/owner` | `nav-owner` |
@@ -71,7 +71,7 @@ Quy ước `data-testid`: menu trái `nav-<đường dẫn bỏ / đầu, / đ�
 | Kho · Phác đồ cần cấp | `src/pages/warehouse/WarehouseMedical/` | `/warehouse/medical` · tab “Bác sĩ đã đổi / hủy” | `nav-warehouse-medical`, `replaces-<mã>` |
 | Kho · Chi tiết cấp phát | `src/pages/warehouse/WarehouseMedicalDetail/` | `/warehouse/medical/:id` · duyệt thuốc bổ sung khi đang điều trị | `back-btn`, `protocol-changes` (so với bản cũ), `protocol-superseded`, `protocol-cancelled`, `warehouse-review-supplement` |
 | Kho · Yêu cầu vật tư | `src/pages/warehouse/WarehouseRequisitions/` | `/warehouse/requisitions` | `nav-warehouse-requisitions` |
-| Kho · Lô hàng nhập | `src/pages/warehouse/WarehouseShipments/` | `/warehouse/shipments` · hộp tạo đơn căn cột mặt hàng, số lượng, thao tác; có thể nhập số lượng trước khi thêm | `nav-warehouse-shipments`, `shipment-create-dialog`, `shipment-add-item-select`, `shipment-add-qty-input`, `shipment-add-item-btn`, `shipment-remove-line-<id>` |
+| Kho · Lô hàng nhập | `src/pages/warehouse/WarehouseShipments/` | `/warehouse/shipments` · hộp tạo đơn căn cột mặt hàng, số lượng, thao tác; có thể nhập số lượng trước khi thêm; ô “Ngày dự kiến về” chỉ hiện (chỉ đọc, hôm nay + 3 ngày theo giờ Việt Nam) khi đã có nhà cung cấp và mặt hàng hợp lệ | `nav-warehouse-shipments`, `shipment-create-dialog`, `shipment-supplier-input`, `shipment-eta-field`, `shipment-eta-input`, `shipment-add-item-select`, `shipment-add-qty-input`, `shipment-add-item-btn`, `shipment-remove-line-<id>` |
 | Kho · Kiểm kê | `src/pages/warehouse/WarehouseStockCheck/` | `/warehouse/check` · mở biên bản cũ thì tải chi tiết phiếu | `nav-warehouse-check`, `stock-check-<mã>` |
 | Kho · Nhật ký kho | `src/pages/warehouse/WarehouseLog/` | `/warehouse/log` | `nav-warehouse-log` |
 | QL CLB · Phát hành / hủy hóa đơn, phí lưu chuồng (tính năng mới) | `src/features/invoice-billing/` | Nút trên trang `/manager/invoices` (chỉ khi chạy backend) | `generate-invoices-btn`, `stall-fee-btn`, `cancel-invoice-btn` |
@@ -120,7 +120,7 @@ Quy ước `data-testid`: menu trái `nav-<đường dẫn bỏ / đầu, / đ�
 | `scenarios/assign-session.spec.ts` | Hộp phân công phiên tập: ngày mặc định hôm nay, không chọn được ngày đã qua |
 | `scenarios/registration-validation.spec.ts` | Đăng ký chủ ngựa: SĐT/email đúng định dạng, họ tên không bắt buộc; đăng ký phải nhập OTP (mã sai báo lỗi, đúng thì thành công); hồ sơ ngựa: gợi ý + validate giống, không còn hộ chiếu, chặn tệp đổi đuôi |
 | `scenarios/layout-alignment.spec.ts` | Mọi trang menu + trang tạo (giáo án, đề xuất, phác đồ, hồ sơ ngựa, hồ sơ cá nhân, đổi mật khẩu, đăng ký) của 6 vai trò ở 1280px và 1920px: ô nhập cùng hàng phải thẳng hàng, ô chọn không bị cắt chữ, trang không cuộn ngang |
-| `scenarios/shipment-dialog-layout.spec.ts` | Hộp tạo đơn nhập hàng: cột mặt hàng/số lượng/thao tác căn thẳng và không tràn ngang ở desktop/điện thoại |
+| `scenarios/shipment-dialog-layout.spec.ts` | Hộp tạo đơn nhập hàng: cột mặt hàng/số lượng/thao tác căn thẳng và không tràn ngang ở desktop/điện thoại; ngày dự kiến về (+3 ngày, chỉ đọc) chỉ hiện khi đã có nhà cung cấp và dòng hàng hợp lệ |
 | `scenarios/plan-cancel-resume.spec.ts` | HLV hủy giáo án phải ghi lý do, giáo án chuyển sang Lịch sử; giáo án tạm dừng có nút “Chạy lại” |
 | `scenarios/protocol-add-items.spec.ts` | Bác sĩ thêm thuốc vào phác đồ đủ hàng → tạo phiên bản 2 gửi kho kiểm tồn; số lượng < 1 bị chặn; có nút ở phác đồ thiếu hàng, không có khi đang điều trị; đang điều trị thì bổ sung thuốc kèm lý do (không tạo phiên bản); bác sĩ hủy phác đồ chờ kiểm tồn với lý do ngắn; kho thấy bản bị thay ở tab “Bác sĩ đã đổi / hủy” và bảng thay đổi giữa 2 phiên bản |
 | `scenarios/session-stop-evaluate.spec.ts` | Phiên HLV dừng và gửi bác sĩ kết thúc ngay (không còn “chờ bác sĩ”), HLV đánh giá được phiên đã dừng |
@@ -148,6 +148,7 @@ Quy ước `data-testid`: menu trái `nav-<đường dẫn bỏ / đầu, / đ�
 | `scenarios/training-admin.spec.ts` | QL CLB gán đường cho giáo án cũ, hủy cưỡng chế giáo án (bắt buộc lý do), đóng cưỡng chế buổi tập chưa kết thúc |
 | `scenarios/staff-cleanup.spec.ts` | Chỉ nhân viên chưa xác nhận có nút gửi lại mail / sửa email / xóa; sửa email trùng bị chặn; xóa tài khoản; xóa hồ sơ ngựa chưa duyệt có lý do |
 | `scenarios/plan-track-adjust.spec.ts` | Giáo án bắt buộc chọn loại đường, xem trước 5 bước theo loại, điều chỉnh giáo án chưa bắt đầu; hai ngựa dùng chung một đường được |
+| `scenarios/session-start-window.spec.ts` | Mã phu chỉ bắt đầu phiên tập từ 30 phút trước giờ lịch trong đúng ngày tập (`Được bắt đầu từ HH:mm`), phiên `00:15` ngày hôm sau kẹp về `00:00` đúng ngày |
 
 ## Kịch bản chạy với backend thật (`scenarios-live/`, lệnh `npm run scenarios:live`)
 

@@ -131,7 +131,7 @@ export const mapPo = (o: BePo): Row => {
   const forRef = o.protocolId ? `PD-${String(o.protocolId).padStart(4, '0')}` : o.requisitionId ? `RQ-${String(o.requisitionId).padStart(4, '0')}` : 'Bổ sung tồn';
   const lines = o.lines.map((l) => ({
     itemId: l.itemCode, beItemId: l.itemId, poLineId: l.poLineId, name: l.itemName, unit: l.unit, qty: Number(l.quantityOrdered) || 0,
-    received: o.status === 'RECEIVED' ? Number(l.quantityReceived) || 0 : null, lot: l.lotNo ?? null, expiry: l.expiryDate ? mmYYYY(l.expiryDate) : null,
+    received: o.status === 'RECEIVED' || o.status === 'PARTIALLY_RECEIVED' ? Number(l.quantityReceived) || 0 : null, lot: l.lotNo ?? null, expiry: l.expiryDate ? mmYYYY(l.expiryDate) : null,
   }));
   const cancel = o.note?.split('Hủy đơn:')[1]?.trim();
   return {
