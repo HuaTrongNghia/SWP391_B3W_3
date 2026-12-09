@@ -30,7 +30,7 @@ export const ManagerFinanceReport: React.FC = () => {
         <StatCard icon="trend" tone="info" value={vn(r.rate)} unit="%" label="Tỷ lệ thu trên phát hành" meta={r.rateDelta === null ? undefined : `${r.rateDelta} điểm so với Q2`} metaTone={(r.rateDelta ?? 0) < 0 ? 'danger' : 'up'} />
       </div>
 
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 420px' }}>
+      <div className="ht-cols">
         <div>
           <Panel title="Phát hành và đã thu theo tháng" sub="Triệu ₫ · quý đang xem tô đậm"
             right={<div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--muted)' }}>

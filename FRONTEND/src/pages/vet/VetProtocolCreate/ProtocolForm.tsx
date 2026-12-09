@@ -89,7 +89,7 @@ export const ProtocolForm: React.FC<{ data: FormData; horseParam: string; casePa
         </Callout>
       )}
 
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px' }}>
+      <div className="ht-cols">
         <div>
           <HorseCaseFields horses={data.horses.filter((h) => data.cases.some((c) => c.horseId === h.id))} cases={cases} locked={!!r}
             horseId={horseId} caseId={caseId} diagnosis={diagnosis} requiredBy={requiredBy}

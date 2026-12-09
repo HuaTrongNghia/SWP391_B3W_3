@@ -19,7 +19,7 @@ export const WarehouseStockCheck: React.FC = () => {
   return (
     <div className="ht ht-page">
       <PageHeader title="Kiểm kê tháng" sub="Mỗi chênh lệch được ghi thành giao dịch điều chỉnh trong nhật ký kho, kèm lý do." />
-      <div className="ht-cols" style={{ gridTemplateColumns: 'minmax(0,1fr) 360px' }}>
+      <div className="ht-cols">
         <div><CountSheet key={data.checks.length} items={data.items} onDone={reload} /></div>
         <div>
           <Panel as="h3" title="Biên bản đã lưu">
