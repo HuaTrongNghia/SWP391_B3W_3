@@ -26,7 +26,7 @@ import { ManagerAuditLogs } from '../pages/manager/ManagerAuditLogs';
 import { EmailLogs } from '../features/email-logs';
 import { Refunds } from '../features/refunds';
 import { TrainingAdmin } from '../features/training-admin';
-import { ManagerComplaints, ManagerTournamentDetail, ManagerTournaments, OwnerEntries, OwnerTournaments, RACE_FLOW_V2, TrainerConfirmations, VetRaceEntryExams } from '../features/tournament-registration';
+import { ManagerTournamentDetail, ManagerTournaments, OwnerEntries, OwnerTournaments, RACE_FLOW_V2, TrainerConfirmations, VetRaceEntryExams } from '../features/tournament-registration';
 
 import { TrainerHerdOverview } from '../pages/trainer/TrainerHerdOverview';
 import { StableMap } from '../pages/trainer/StableMap';
@@ -92,7 +92,6 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
     [PATH.manager.stable, <ManagerStable />],
     [PATH.manager.tournaments, <ManagerTournaments />],
     [PATH.manager.tournament, <ManagerTournamentDetail />],
-    [PATH.manager.raceComplaints, <ManagerComplaints />],
   ] },
   { role: 'HeadTrainer', routes: [
     [PATH.trainer.home, <TrainerHerdOverview />],
