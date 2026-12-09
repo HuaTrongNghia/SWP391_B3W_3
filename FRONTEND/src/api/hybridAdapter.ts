@@ -177,7 +177,7 @@ const noteTrack = (notes?: string | null) => (notes ?? '').split(' · Ghi nhận
 interface BePlanDetail { planId: number; planName: string; horseId: number | null; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null; sessions: (BeMonitor & { sessionId: number; canForceClose?: boolean | null; phaseNo?: number | null; sessionDate: string; activityType: string; status: string; notes: string | null; assignedToId: number | null; assignedToName: string | null; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null })[] }
 interface BeSchedule extends BeMonitor { sessionId: number; sessionDate: string; activityType: string; status: string; planName: string; planType?: string | null; trackType?: string | null; staffGuide?: string | null; steps?: string[] | null; notes?: string | null; horseName: string; stallZone: string; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null }
 interface BeTask { taskId: number; taskCode?: string | null; taskType: string; title?: string | null; status: string; taskDate?: string | null; scheduledTime?: string | null; dueDate?: string | null; instructions?: string | null; completedAt?: string | null; horseName: string; stallCode?: string | null; stallZone: string; groomName?: string | null; warningNote?: string | null; dietNote?: string | null; overdue?: boolean | null; lateMinutes?: number | null; canComplete?: boolean | null; completableFrom?: string | null; completionBlockedReason?: string | null }
-interface BeCase { caseId: string; id?: number; horseId: number; horseName: string; source: string; issueType: string; severity: string; status: string; description: string; imageUrl?: string | null; reportedByName?: string | null; assignedVetName?: string | null; maxHeartRate: number; vetResult: string | null; createdAt: string; closedAt?: string | null }
+interface BeCase { caseId: string; id?: number; horseId: number; horseName: string; source: string; issueType: string; severity: string; status: string; description: string; imageUrl?: string | null; reportedByName?: string | null; assignedVetName?: string | null; maxHeartRate: number; vetResult: string | null; createdAt: string; closedAt?: string | null; clinicallyRecoveredAt?: string | null }
 interface BeVacc {
   id: number; recordCode: string; horseId: number; horseName: string; kind?: string | null; typeName: string; category?: string | null;
   expectedDate: string; countdown?: string | null; cycleMonths?: number | null; statusCode?: string | null; status: string;
@@ -361,6 +361,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
         id: c.caseId, beId: c.id, horseId: String(c.horseId), horse: c.horseName, source: SRC[(c.source ?? '').toUpperCase()] ?? 'SESSION_STOP',
         type: c.issueType ?? 'Khám', severity, status, sender: c.reportedByName ?? '—', at: stamp(c.createdAt), note: c.description ?? '',
         photo: c.imageUrl ?? null, protocolId: null, outcome: status === 'CLOSED' ? c.vetResult ?? undefined : undefined,
+        clinicallyRecoveredAt: c.clinicallyRecoveredAt ? stamp(c.clinicallyRecoveredAt) : null,
         exam: examined ? { symptoms: c.description ?? '', diagnosis: c.vetResult ?? '', plan: '', severity, health: 'WATCH', by: c.assignedVetName ?? 'Bác sĩ thú y', at: '—' } : null,
       };
     });
@@ -681,11 +682,18 @@ const WRITES: Record<string, Partial<Record<'post' | 'patch' | 'put', Write>>> =
     async patch(id, body) {
       const exam = body.exam as { diagnosis: string; plan: string } | undefined;
       if (exam) {
-        await be.post('/medical/cases/action', { caseId: id, vetNotes: exam.diagnosis, treatmentDirection: exam.plan });
+        await be.post('/medical/cases/action', {
+          caseId: id,
+          vetNotes: exam.diagnosis,
+          treatmentDirection: exam.plan,
+          requiresTreatment: typeof body.requiresTreatment === 'boolean' ? body.requiresTreatment : true,
+        });
+        invalidate('vetCases', 'horses', 'trainingPlans', 'trainingSessions');
         return true;
       }
       if (body.status === 'CLOSED') {
-        await be.put(`/medical/cases/${encodeURIComponent(id ?? '')}/close`, { outcome: body.outcome });
+        await be.put(`/medical/cases/${encodeURIComponent(id ?? '')}/recover`, { outcome: body.outcome });
+        invalidate('vetCases', 'horses', 'protocols', 'invoices', 'trainingPlans', 'trainingSessions');
         return true;
       }
       return false;

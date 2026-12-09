@@ -4,35 +4,39 @@ import { Icon, IconName } from '../ui/Icon';
 import { BrandMark, DemoClock } from '../ui/Ht';
 import { PATH } from '../../routers/routerPath';
 
-export interface AuthPoint { icon?: IconName; step?: number; active?: boolean; title: string; text: string }
+export interface AuthPoint { icon?: IconName; step?: number; active?: boolean; done?: boolean; statusLabel?: string; title: string; text: string }
 
 interface Props {
   eyebrow: string;
   headline: string;
   lede?: string;
   points: AuthPoint[];
-  foot: string;
+  foot?: string;
+  asideFoot?: React.ReactNode;
   barRight: React.ReactNode;
   narrow?: boolean;
   logoHeight?: number;
   children: React.ReactNode;
 }
 
-export const AuthShell: React.FC<Props> = ({ eyebrow, headline, lede, points, foot, barRight, narrow, logoHeight = 72, children }) => (
-  <div className="ht ht-auth" style={{ minHeight: '100vh' }}>
+export const AuthShell: React.FC<Props> = ({ eyebrow, headline, lede, points, foot, asideFoot, barRight, narrow, children }) => (
+  <div className="ht ht-auth">
     <header className="ht-auth__bar">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link className="ht-brand" to={PATH.landing}><BrandMark />HorseTrack</Link>
+      <Link className="ht-brand" to={PATH.landing}>
+        <BrandMark />
+        <span className="ht-brand__text">
+          <span>HorseTrack</span>
+          <small>Equine OS 2.0</small>
+        </span>
+      </Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <DemoClock />
+        {barRight}
       </div>
-      {barRight}
     </header>
     <main className="ht-auth__main">
       <div className={`ht-auth__shell${narrow ? ' ht-auth__shell--narrow' : ''}`}>
         <aside className="ht-auth__aside">
-          <div className="ht-auth__logo">
-            <img src="/horsetrack-icon.png?v=2" alt="HorseTrack — Hệ thống quản lý ngựa đua" style={{ height: logoHeight }} />
-          </div>
           <div>
             <div className="ht-auth__eyebrow">{eyebrow}</div>
             <h2 className="ht-auth__headline">{headline}</h2>
@@ -40,18 +44,24 @@ export const AuthShell: React.FC<Props> = ({ eyebrow, headline, lede, points, fo
           </div>
           <ul className="ht-auth__points">
             {points.map((p) => (
-              <li key={p.title}>
+              <li key={p.title} data-active={p.active || undefined} data-done={p.done || undefined}>
                 <span
                   className="ht-tile"
-                  style={p.step ? { font: '700 13px/1 var(--font-sans)', ...(p.active ? { background: 'var(--accent)', color: 'var(--on-primary)' } : {}) } : undefined}
+                  style={p.step ? { font: '700 13px/1 var(--font-sans)', ...(p.active || p.done ? { background: 'var(--emerald)', color: '#ffffff' } : {}) } : undefined}
                 >
-                  {p.step ?? (p.icon && <Icon name={p.icon} />)}
+                  {p.done ? <Icon name="check" size={15} /> : (p.step ?? (p.icon && <Icon name={p.icon} />))}
                 </span>
-                <span><strong>{p.title}</strong>{p.text}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong>
+                    <span>{p.title}</span>
+                    {p.statusLabel && <em className="ht-auth__step-tag" style={{ fontStyle: 'normal' }}>{p.statusLabel}</em>}
+                  </strong>
+                  {p.text}
+                </span>
               </li>
             ))}
           </ul>
-          <div className="ht-auth__foot">{foot}</div>
+          {asideFoot ?? (foot && <div className="ht-auth__foot">{foot}</div>)}
         </aside>
         <section className="ht-auth__form">{children}</section>
       </div>

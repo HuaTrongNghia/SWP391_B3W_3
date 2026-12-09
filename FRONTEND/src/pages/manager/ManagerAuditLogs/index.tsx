@@ -1,14 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AuditArea, AuditLog, managerApi } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
-import { Badge, Callout, Loading, PageHeader, Panel, useToast } from '../../../components/ui/Ht';
+import { Badge, Callout, Loading, PageHeader, Panel } from '../../../components/ui/Ht';
 import { useDebounce } from '../../../hooks/useDebounce';
 
 const AREA_TONE: Record<AuditArea, React.ComponentProps<typeof Badge>['tone']> = { reg: 'success', med: 'warning', train: 'danger', fin: 'info', acct: 'neutral' };
 const AREA_LABEL: Record<AuditArea, string> = { reg: 'Hồ sơ ngựa', med: 'Y tế · kho', train: 'Phiên tập', fin: 'Tài chính', acct: 'Tài khoản' };
 
 export const ManagerAuditLogs: React.FC = () => {
-  const toast = useToast();
   const [data, setData] = useState<{ total: number; items: AuditLog[] } | null>(null);
   const [q, setQ] = useState('');
   const query = useDebounce(q);
@@ -39,7 +38,6 @@ export const ManagerAuditLogs: React.FC = () => {
       <PageHeader
         title="Nhật ký hệ thống"
         sub="Mọi thao tác quản trị và thay đổi trạng thái quan trọng (BR_10). Chỉ đọc — không thể sửa hoặc xóa."
-        actions={<button className="ht-btn ht-btn--secondary" onClick={() => toast('Đang xuất nhật ký 30 ngày (CSV)…')}><Icon name="download" />Xuất CSV</button>}
       />
 
       <Panel

@@ -2,9 +2,10 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { notificationApi, type AppNotification } from '../../api/notificationApi';
+import { invalidate } from '../../api/hybridAdapter';
 import { Icon } from '../../components/ui/Icon';
 import { Callout } from '../../components/ui/Ht';
-import { notificationLink, notificationTime } from './notificationLink';
+import { MEDICAL_REFRESH_PURPOSES, notificationLink, notificationTime } from './notificationLink';
 
 export const NotificationDialog: React.FC<{ id: number; onClose: () => void; onRead: (id: number) => void }> = ({ id, onClose, onRead }) => {
   const navigate = useNavigate();
@@ -23,6 +24,9 @@ export const NotificationDialog: React.FC<{ id: number; onClose: () => void; onR
     notificationApi.detail(id).then((n) => {
       if (cancelled) return;
       setItem(n);
+      if (MEDICAL_REFRESH_PURPOSES.includes(n.purpose)) {
+        invalidate('horses', 'vetCases', 'protocols', 'invoices', 'trainingPlans', 'trainingSessions');
+      }
       if (!n.read) notificationApi.markRead(id).then(() => onReadRef.current(id), () => {});
     }, (e: Error) => { if (!cancelled) setError(e.message || 'Không mở được thông báo.'); });
     return () => { cancelled = true; };

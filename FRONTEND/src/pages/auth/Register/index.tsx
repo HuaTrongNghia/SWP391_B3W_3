@@ -98,34 +98,45 @@ export const Register: React.FC = () => {
     }
   };
 
+  const step1Done = !!otpFor || !!doneUser;
+  const step2Active = !!otpFor && !doneUser;
+
   return (
     <AuthShell
       narrow
-      logoHeight={60}
-      eyebrow="Dành cho Chủ ngựa"
-      headline="Theo dõi ngựa của bạn từ chuồng đến đường đua."
+      eyebrow="Cổng Chủ ngựa Cao cấp"
+      headline="Đăng ký tài khoản Chủ ngựa"
+      lede="Hoàn tất xác thực bảo mật 2 lớp để kích hoạt quyền truy cập dữ liệu sinh trắc học và hồ sơ thú y thời gian thực."
       points={[
         {
           step: 1,
-          active: true,
-          title: 'Tạo tài khoản',
-          text: 'Mất khoảng 1 phút — bạn đang ở bước này.',
+          active: !step1Done,
+          done: step1Done,
+          statusLabel: step1Done ? 'Đã hoàn thành' : 'Đang thực hiện',
+          title: 'Bước 1 · Thông tin tài khoản',
+          text: 'Tên đăng nhập, số điện thoại, email nhận thông báo và mật khẩu.',
         },
-        { step: 2, title: 'Gửi hồ sơ ngựa', text: 'Giấy sở hữu và giấy chứng nhận sức khỏe.' },
         {
-          step: 3,
-          title: 'Quản lý CLB duyệt',
-          text: 'Hồ sơ hợp lệ sẽ được đưa vào danh sách quản lý.',
+          step: 2,
+          active: step2Active,
+          done: !!doneUser,
+          statusLabel: doneUser ? 'Đã hoàn thành' : step2Active ? 'Đang thực hiện' : 'Chờ xác thực',
+          title: 'Bước 2 · Xác thực OTP Email',
+          text: 'Nhập mã OTP 6 chữ số gửi tới email để kích hoạt tài khoản Chủ ngựa.',
         },
       ]}
-      foot="Vai trò: HorseOwner"
+      asideFoot={(
+        <div className="ht-auth__benefits">
+          <div className="ht-auth__benefits-title">Quyền lợi cổng Chủ ngựa</div>
+          <div className="ht-auth__benefits-item"><i><Icon name="pulse" size={14} /></i><span>Giám sát sinh trắc học IoT 24/7</span></div>
+          <div className="ht-auth__benefits-item"><i><Icon name="heart" size={14} /></i><span>Hồ sơ y tế & phác đồ thú y minh bạch</span></div>
+          <div className="ht-auth__benefits-item"><i><Icon name="shield" size={14} /></i><span>Đối soát VNPay & đăng ký giải đấu</span></div>
+        </div>
+      )}
       barRight={
-        <span style={{ fontSize: 13, color: 'var(--muted)' }}>
-          Đã có tài khoản?{' '}
-          <Link className="ht-link" to="/login">
-            Đăng nhập
-          </Link>
-        </span>
+        <Link className="ht-btn ht-btn--secondary ht-btn--sm" to="/login">
+          <Icon name="back" size={14} />Quay lại Đăng nhập
+        </Link>
       }
     >
       {doneUser ? (

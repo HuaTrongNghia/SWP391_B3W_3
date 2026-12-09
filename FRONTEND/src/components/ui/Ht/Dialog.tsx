@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon, IconName } from '../Icon';
 import { Busy } from './Busy';
 
@@ -32,8 +33,8 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, icon, tone, title
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.(); };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
-  return (
-    <div className="ht-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+  return createPortal(
+    <div className="ht ht-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <div className="ht-dialog" data-testid={testId} role="dialog" aria-modal="true" aria-labelledby={titleId} ref={boxRef} style={width ? { maxWidth: width } : undefined}>
         <div className="ht-dialog__head">
           <span className={`ht-dialog__icon ht-tone-${tone}`}><Icon name={icon} /></span>
@@ -47,6 +48,7 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, icon, tone, title
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

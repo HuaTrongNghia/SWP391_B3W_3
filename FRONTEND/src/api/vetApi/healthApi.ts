@@ -85,6 +85,35 @@ export const healthApi = {
   async unlockTraining(horse: Horse, note: string, actor: Actor) {
     if (!horse.trainingLocked) throw new Error(`${horse.name} không bị khóa huấn luyện.`);
     const why = note.trim();
+    if (!USE_BACKEND) {
+      const [cases, protocols, invoices, fresh] = await Promise.all([
+        get<VetCase[]>('/vetCases', { horseId: horse.id }),
+        get<Protocol[]>('/protocols', { horseId: horse.id }),
+        get<{ id: string; status: string; service?: string; lines?: { label: string; protocolId?: string }[] }[]>('/invoices'),
+        get<VetHorse & { clinicallyRecoveredAt?: string | null; recoveryCaseId?: string | null }>(`/horses/${horse.id}`),
+      ]);
+      const openProto = protocols.find((p) => p.state !== 'SUPERSEDED' && p.state !== 'CANCELLED' && p.state !== 'COMPLETED');
+      if (openProto) throw new Error(`Chưa thể mở khóa: phác đồ ${openProto.id} của ${horse.name} vẫn đang mở.`);
+      const openCase = cases.find((c) => c.status !== 'CLOSED');
+      if (openCase) throw new Error(`Chưa thể mở khóa: ca y tế ${openCase.id} chưa được xác nhận hồi phục.`);
+      if (!fresh.clinicallyRecoveredAt && cases.length > 0) {
+        const latestClosed = cases[0];
+        const protoIds = new Set(protocols.filter((p) => p.caseId === latestClosed.id).map((p) => p.id));
+        const unpaid = invoices.find((inv) =>
+          !['PAID', 'ACTIVE', 'SETTLED', 'REFUNDED', 'REFUND_PENDING', 'CANCELLED'].includes(inv.status.toUpperCase())
+          && ((inv.lines ?? []).some((l) => l.protocolId && protoIds.has(l.protocolId)) || [...protoIds].some((pid) => (inv.service ?? '').includes(pid))),
+        );
+        if (unpaid) throw new Error(`Chưa thể mở khóa: ca ${latestClosed.id} còn hóa đơn ${unpaid.id} chưa tất toán.`);
+      }
+      if (fresh.recoveryCaseId) {
+        const protoIds = new Set(protocols.filter((p) => p.caseId === fresh.recoveryCaseId).map((p) => p.id));
+        const unpaid = invoices.find((inv) =>
+          !['PAID', 'ACTIVE', 'SETTLED', 'REFUNDED', 'REFUND_PENDING', 'CANCELLED'].includes(inv.status.toUpperCase())
+          && ((inv.lines ?? []).some((l) => l.protocolId && protoIds.has(l.protocolId)) || [...protoIds].some((pid) => (inv.service ?? '').includes(pid))),
+        );
+        if (unpaid) throw new Error(`Chưa thể mở khóa: ca ${fresh.recoveryCaseId} còn hóa đơn ${unpaid.id} chưa tất toán.`);
+      }
+    }
     const { data } = await http.patch<VetHorse>(`/horses/${horse.id}`, { trainingLocked: false, lock: null });
     await addHistory({ ...horse, ...data }, 'Mở khóa huấn luyện — đủ điều kiện y tế', 'success');
     await addAudit(actor, { action: 'UNLOCK_TRAINING', label: 'Mở khóa huấn luyện', object: horse.name, area: 'med', from: 'Khóa tập', to: 'Được tập', reason: why });

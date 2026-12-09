@@ -92,22 +92,26 @@ export const vetProtocolBe = {
     return mapProtocol(r) as unknown as Protocol;
   },
   async completeProtocol(p: Protocol, outcome: string) {
-    const done = new Set(p.progress.map((n) => Number(n.text.match(/Hoàn thành giai đoạn (\d+)/)?.[1])).filter((n) => n > 0));
-    const missing = p.phases.find((ph) => !done.has(ph.no));
-    if (missing) throw new Error(`Phải hoàn thành giai đoạn ${missing.no} (${missing.name}) trước khi kết thúc phác đồ.`);
+    const doneFromProgress = new Set((p.phaseProgress ?? []).filter((ph) => ['COMPLETED', 'STOPPED'].includes(ph.status)).map((ph) => ph.phaseNo));
+    const doneFromNotes = new Set(p.progress.map((n) => Number(n.text.match(/Hoàn thành giai đoạn (\d+)/)?.[1])).filter((n) => n > 0));
+    const stoppedEarly = (p.phaseProgress ?? []).some((ph) => ph.status === 'STOPPED');
+    if (!stoppedEarly) {
+      const missing = p.phases.find((ph) => !doneFromProgress.has(ph.no) && !doneFromNotes.has(ph.no));
+      if (missing) throw new Error(`Phải hoàn thành giai đoạn ${missing.no} (${missing.name}) trước khi kết thúc phác đồ.`);
+    }
     const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/medical-management/protocols/${beId(p)}/complete`, { content: outcome.trim() }));
     after('protocols');
     return mapProtocol(r) as unknown as Protocol;
   },
   async startPhase(p: Protocol, phaseNo: number) {
     const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/medical-management/protocols/${beId(p)}/phases/${phaseNo}/start-early`, { note: `Bắt đầu giai đoạn ${phaseNo}` }));
-    after('protocols');
+    after('protocols', 'invoices');
     return mapProtocol(r) as unknown as Protocol;
   },
   async completePhase(p: Protocol, phaseNo: number, decision: 'CONTINUE' | 'STOP', reason: string) {
     const note = reason.trim();
     const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/medical-management/protocols/${beId(p)}/phases/${phaseNo}/complete`, { note, continueTreatment: decision === 'CONTINUE' }));
-    after('protocols');
+    after('protocols', 'invoices');
     return mapProtocol(r) as unknown as Protocol;
   },
 };
@@ -148,8 +152,8 @@ export const warehouseBe = {
       const ship = etaId ? ships.data.find((s) => s.id === etaId) : undefined;
       return [{ itemId: beId(it), qtyNeeded: qty, qtyShort: qty - avail, eta: iso(ship?.eta), purchaseOrderId: ship ? beId(ship) : undefined }];
     });
-    const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/stock-check`, { shortages, note: shortages.length ? 'Kho báo thiếu' : 'Kho đủ hàng, đã giữ' }));
-    after('protocols', 'inventory', 'stockTx');
+    const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/stock-check`, { shortages, note: shortages.length ? 'Kho đối chiếu toàn phác đồ kèm đơn nhập' : 'Kho đủ hàng, đã giữ' }));
+    after('protocols', 'inventory', 'stockTx', 'invoices');
     return mapProtocol(r) as unknown as Protocol;
   },
   async reviewSupplements(p: Protocol) {
@@ -160,8 +164,10 @@ export const warehouseBe = {
   },
   async dispense(p: Protocol, input?: { phaseNos?: number[] }) {
     const phaseNos = input?.phaseNos?.filter((n) => Number.isInteger(n));
-    if (p.state === 'ON_HOLD_PAYMENT' && !p.emergency) throw new Error('Phác đồ đang chờ thanh toán, chưa cấp thêm thuốc.');
-    if (p.state !== 'READY_FOR_DISPENSING' && !(p.state === 'IN_TREATMENT' && !!phaseNos?.length)) throw new Error('Chỉ cấp phát phác đồ đã được bác sĩ xác nhận.');
+    if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị đóng băng do quá hạn thanh toán (Medical Freeze), chưa cấp thêm thuốc.');
+    const dispensableStates = ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT'];
+    if (!dispensableStates.includes(p.state)) throw new Error('Phác đồ chưa ở bước được phép cấp phát.');
+    if (p.state === 'ON_HOLD_PAYMENT' && !p.emergency && !phaseNos?.length) throw new Error('Phác đồ đang chờ thanh toán, chọn rõ giai đoạn đã thanh toán để cấp thuốc.');
     const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/dispense`, phaseNos?.length ? { phaseNos } : {}));
     after('protocols', 'inventory', 'stockTx');
     return mapProtocol(r) as unknown as Protocol;

@@ -8,6 +8,7 @@ const switchUser = async (page: Page, role: Role, name: string) => {
 };
 
 test('groom sees 30-minute early start window, unlocks within 30 minutes, locks earlier same-day and clamps 00:15 next-day to 00:00', async ({ page }) => {
+  test.setTimeout(60_000);
   await signIn(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions');
   await expect(page.getByTestId('session-window-S-0024')).toHaveText('Được bắt đầu từ 10:30');

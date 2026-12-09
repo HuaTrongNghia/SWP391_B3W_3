@@ -35,12 +35,21 @@ export const ManagerStable: React.FC = () => {
         <StatCard icon="check" tone="info" value={stalls.filter((s) => !s.horseId && s.status === 'CLEAN').length} label="Trống và sạch" />
         <StatCard icon="warn" tone="warning" value={stalls.filter((s) => s.status === 'NEEDS_CLEANING').length} label="Cần dọn" />
       </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div className="ht-tabs" role="tablist" aria-label="Khu chuồng" data-testid="manager-stable-zone" style={{ marginBottom: 0 }}>
+          <button type="button" role="tab" className="ht-tab" aria-selected={zone === ''} data-testid="manager-stable-zone-all" onClick={() => setZone('')}>
+            Tất cả khu <span className="ht-tab__n">{stalls.length}</span>
+          </button>
+          {zones.map((z) => (
+            <button key={z} type="button" role="tab" className="ht-tab" aria-selected={zone === z} data-testid={`manager-stable-zone-${z}`} onClick={() => setZone(z)}>
+              {z} <span className="ht-tab__n">{stalls.filter((s) => s.zone === z).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="ht-search-input"><Icon name="search" /><input data-testid="manager-stable-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã chuồng hoặc tên ngựa…" aria-label="Tìm chuồng" /></div>
+      </div>
       <div className="ht-cols">
         <div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-            <select className="ht-select" data-testid="manager-stable-zone" value={zone} onChange={(e) => setZone(e.target.value)} aria-label="Khu chuồng"><option value="">Khu chuồng: Tất cả</option>{zones.map((z) => <option key={z}>{z}</option>)}</select>
-            <div className="ht-search-input"><Icon name="search" /><input data-testid="manager-stable-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã chuồng hoặc tên ngựa…" aria-label="Tìm chuồng" /></div>
-          </div>
           {zones.map((z) => {
             const list = visible.filter((s) => s.zone === z);
             if (!list.length) return null;
@@ -65,7 +74,7 @@ export const ManagerStable: React.FC = () => {
             <Panel as="h3" title={<>Chuồng <span className="ht-mono">{cur.id}</span></>} right={<Badge tone={STALL[cur.status][1]}>{STALL[cur.status][0]}</Badge>}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 12 }} data-testid="manager-stall-detail">
                 <b style={{ fontSize: 18 }}>{cur.horse ?? 'Chuồng trống'}</b>
-                <dl className="ht-kv"><dt>Khu</dt><dd>{cur.zone}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd>{cur.monthlyFee != null && <><dt>Phí lưu chuồng</dt><dd data-testid="manager-stall-fee">{cur.monthlyFee.toLocaleString('vi-VN')} ₫/tháng</dd></>}</dl>
+                <dl className="ht-kv"><dt>Khu</dt><dd>{cur.zone}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd></dl>
                 {cur.horseId && <button type="button" className="ht-btn ht-btn--primary" data-testid="stall-transfer-btn" onClick={() => setMoving(cur)}><Icon name="arrow" size={16} />Chuyển chuồng</button>}
               </div>
             </Panel>

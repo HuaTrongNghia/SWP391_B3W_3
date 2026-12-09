@@ -68,6 +68,7 @@ interface BeProtocol {
   replacesProtocolCode?: string | null; replacedByProtocolCode?: string | null; diagnosis: string; state: string; requiredBy?: string | null;
   isDelayed?: boolean; trainingLocked?: boolean; waitEta?: string | null; waitNote?: string | null; note?: string | null; outcome?: string | null;
   createdAt?: string; totalCost?: number; emergency?: boolean | null; isEmergency?: boolean | null;
+  paymentGate?: string | null; medicalFrozen?: boolean | null;
   awaitingPaymentPhaseNo?: number | null; awaitingPaymentPhaseName?: string | null; awaitingPaymentInvoiceCode?: string | null;
   phaseProgress?: { phaseNo: number; status: string; canFinish?: boolean; canStart?: boolean; finishBlockedReason?: string | null }[] | null;
   phases?: { phaseNo: number; phaseName: string; startDate: string; durationDays: number; goal?: string | null; invoiceStatus?: string | null; items: { itemId: number; itemCode: string; itemName: string; unit: string; quantity: number; unitPrice: number; dosage?: string | null }[] }[] | null;
@@ -83,13 +84,19 @@ export const mapProtocol = (p: BeProtocol): Row => {
     no: ph.phaseNo, name: ph.phaseName, startDate: dmy(ph.startDate), days: ph.durationDays, goal: ph.goal ?? '', invoiceStatus: ph.invoiceStatus ?? null,
     items: ph.items.map((it) => ({ itemId: it.itemCode, beItemId: it.itemId, name: it.itemName, unit: it.unit, unitPrice: Number(it.unitPrice) || 0, qty: Number(it.quantity) || 0, dosage: it.dosage ?? undefined })),
   }));
+  const dispensedFromProgress = (p.phaseProgress ?? [])
+    .filter((ph) => ['READY_TO_START', 'IN_PROGRESS', 'COMPLETED'].includes(String(ph.status).toUpperCase()))
+    .map((ph) => ph.phaseNo);
   const dispensedMarked = (p.progressNotes ?? []).flatMap((n) => {
     const m = n.content.match(/Đã cấp thuốc giai đoạn (\d+)/);
     return m ? [Number(m[1])] : [];
   });
   const codeOf = new Map(phases.flatMap((ph) => ph.items.map((it) => [it.beItemId, it.itemId] as const)));
   const answer = p.stockAnswer ?? [];
-  const tone = state === 'STOCK_SHORTAGE' || state === 'REQUIRES_VET_REVIEW' ? 'danger' : CLOSED.includes(state) ? 'neutral' : state === 'IN_TREATMENT' || state === 'READY_FOR_DISPENSING' ? 'success' : 'info';
+  const isEmergency = !!p.emergency || !!p.isEmergency;
+  const medicalFrozen = !!p.medicalFrozen || p.paymentGate === 'MEDICAL_FREEZE';
+  const paymentGate = (p.paymentGate ?? (medicalFrozen ? 'MEDICAL_FREEZE' : isEmergency ? 'EMERGENCY' : state === 'ON_HOLD_PAYMENT' ? 'WAITING_PAYMENT' : null)) as string | null;
+  const tone = medicalFrozen || state === 'STOCK_SHORTAGE' || state === 'REQUIRES_VET_REVIEW' ? 'danger' : CLOSED.includes(state) ? 'neutral' : state === 'IN_TREATMENT' || state === 'READY_FOR_DISPENSING' ? 'success' : 'info';
   return {
     id: p.protocolCode, beId: p.protocolId, version: p.versionNo ?? 1, replaces: p.replacesProtocolCode ?? null, supersededBy: p.replacedByProtocolCode ?? null,
     horseId: String(p.horseId), horse: p.horseName, caseId: p.caseId ? String(p.caseId) : '—', diagnosis: p.diagnosis, vet: p.vetName ?? '—',
@@ -98,19 +105,20 @@ export const mapProtocol = (p: BeProtocol): Row => {
       at: dmhm(answer[0].checkedAt), by: answer[0].checkedByName ?? 'Kho',
       lines: answer.map((a) => ({
         itemId: codeOf.get(a.itemId) ?? String(a.itemId), name: a.itemName, unit: a.unit, need: a.qtyNeeded, available: a.qtyAvailable, held: a.qtyHeld,
-        short: a.qtyShort, eta: a.eta ? dmy(a.eta) : null, lot: null, expiry: null, shipment: a.purchaseOrderId ? `SHIP-${String(a.purchaseOrderId).padStart(4, '0')}` : undefined, issued: a.status === 'ISSUED',
+        short: a.qtyShort, eta: a.eta ? dmy(a.eta) : null, lot: null, expiry: null, shipment: a.purchaseOrderId ? `SHIP-${String(a.purchaseOrderId).padStart(4, '0')}` : undefined,
+        issued: a.status === 'ISSUED', status: a.status ?? (a.qtyShort > 0 ? 'SHORT' : 'HELD'),
       })),
     } : null,
     wait: p.waitEta ? { eta: dmy(p.waitEta), requiredBy: dmy(p.requiredBy), at: '—', note: p.waitNote ?? '' } : null,
     delayed: !!p.isDelayed, progress: (p.progressNotes ?? []).map((n) => ({ at: dmhm(n.writtenAt), by: n.writtenByName, text: n.content })),
-    outcome: p.outcome ?? null, emergency: !!p.emergency || !!p.isEmergency,
+    outcome: p.outcome ?? null, emergency: isEmergency, paymentGate, medicalFrozen,
     awaitingPaymentPhaseNo: p.awaitingPaymentPhaseNo ?? null,
     awaitingPaymentPhaseName: p.awaitingPaymentPhaseName ?? null,
     awaitingPaymentInvoiceCode: p.awaitingPaymentInvoiceCode ?? null,
     phaseProgress: p.phaseProgress ?? undefined,
-    dispensedPhases: dispensedMarked.length ? [...new Set(dispensedMarked)] : answer.length > 0 && answer.every((a) => a.status === 'ISSUED') ? phases.map((ph) => ph.no) : [],
+    dispensedPhases: [...new Set([...dispensedMarked, ...dispensedFromProgress, ...(answer.length > 0 && answer.every((a) => a.status === 'ISSUED') ? phases.map((ph) => ph.no) : [])])],
     label: PROTOCOL_LABEL[state][0], tone, cost: Number(p.totalCost) || 0, trainingLocked: !!p.trainingLocked,
-    open: !CLOSED.includes(state), materials: answer.map((a) => ({ item: `${a.itemName} · ${a.qtyNeeded} ${a.unit}`, status: a.qtyShort > 0 ? `Thiếu ${a.qtyShort}` : 'Đủ', tone: a.qtyShort > 0 ? 'danger' : 'success' })),
+    open: !CLOSED.includes(state), materials: answer.map((a) => ({ item: `${a.itemName} · ${a.qtyNeeded} ${a.unit}`, status: a.status === 'ISSUED' ? 'Đã cấp' : a.qtyShort > 0 ? `Giữ ${a.qtyHeld} · chờ ${a.qtyShort}` : 'Đủ thực tế', tone: a.qtyShort > 0 && state === 'REQUIRES_VET_REVIEW' ? 'danger' : 'success' })),
     note: p.note ?? '', log: [],
   };
 };

@@ -10,7 +10,7 @@ import { warehouseBe } from '../beActions';
 export * from './types';
 export * from './labels';
 export * from './nutritionApi';
-export { needs, previewStock, WAREHOUSE_STATES } from './medicalApi';
+export { aggregateStockPreview, needs, poUnreceivedFor, previewStock, WAREHOUSE_STATES } from './medicalApi';
 export type { MoveKind } from './inventoryApi';
 
 const base = {

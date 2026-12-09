@@ -10,6 +10,8 @@ import { ActionDialog, ProtocolAction } from './ActionDialog';
 import { DecisionPanel } from './DecisionPanel';
 import { AddItemsDialog } from './AddItemsDialog';
 import { DispensingHistory } from '../../../features/dispensing-history';
+import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
+import { CloseCaseDialog } from '../VetInbox/CloseCaseDialog';
 import { LogPanel, PhaseList, ProgressPanel, ProtocolBanners, StockPanel, VersionsPanel } from './ProtocolSections';
 
 export const VetProtocolDetail: React.FC = () => {
@@ -18,6 +20,8 @@ export const VetProtocolDetail: React.FC = () => {
   const { data, loading, error, reload } = useFetch(() => vetApi.getProtocol(id), [id]);
   const [action, setAction] = useState<ProtocolAction | null>(null);
   const [adding, setAdding] = useState(false);
+  const [recoverOpen, setRecoverOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
   const { protocol: p, horse, vetCase, versions, shipments } = data;
@@ -45,7 +49,7 @@ export const VetProtocolDetail: React.FC = () => {
           <ProgressPanel protocol={p} onAdd={() => setAction('progress')} />
         </div>
         <div>
-          <DecisionPanel protocol={p} horse={horse} vetCase={vetCase} onAction={setAction} onNewVersion={newVersion} onAddItems={() => setAdding(true)} onReload={reload} />
+          <DecisionPanel protocol={p} horse={horse} vetCase={vetCase} onAction={setAction} onNewVersion={newVersion} onAddItems={() => setAdding(true)} onRecoverCase={() => setRecoverOpen(true)} onOpenSummary={() => setSummaryOpen(true)} onReload={reload} />
           <VersionsPanel current={p.id} versions={versions} />
           <LogPanel protocol={p} />
         </div>
@@ -53,6 +57,8 @@ export const VetProtocolDetail: React.FC = () => {
 
       {adding && <AddItemsDialog protocol={p} onClose={() => setAdding(false)} onDone={(newId) => { setAdding(false); if (newId === p.id) reload(); else navigate(`/vet/protocols/${newId}`); }} />}
       {action && <ActionDialog protocol={p} action={action} onClose={() => setAction(null)} onDone={() => { setAction(null); reload(); }} />}
+      {recoverOpen && vetCase && <CloseCaseDialog vetCase={vetCase} onClose={() => setRecoverOpen(false)} onDone={() => { setRecoverOpen(false); reload(); }} />}
+      <MedicalCaseSummaryDialog caseRef={summaryOpen && p.caseId && p.caseId !== '—' ? p.caseId : null} onClose={() => setSummaryOpen(false)} />
     </div>
   );
 };

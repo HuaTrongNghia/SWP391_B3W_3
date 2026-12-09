@@ -16,12 +16,12 @@ import { DispensingHistory } from '../../../features/dispensing-history';
 
 const WAIT_TEXT: Record<string, string> = {
   STOCK_SHORTAGE: 'Đã báo thiếu. Bác sĩ đang quyết định đổi thuốc hoặc chờ hàng — kho không tự đổi thuốc.',
-  STOCK_AVAILABLE: 'Đã giữ đủ hàng. Chờ bác sĩ xác nhận phác đồ rồi mới cấp phát.',
-  WAITING_RESTOCK: 'Bác sĩ chọn chờ hàng. Khi nhận lô hàng ở trang Đơn nhập, hệ thống tự giữ hàng và báo bác sĩ rà soát lại.',
-  REQUIRES_VET_REVIEW: 'Chờ bác sĩ đánh giá lại (hàng trễ hoặc hàng vừa về). Chưa được cấp phát.',
-  IN_TREATMENT: 'Đã cấp phát — đang điều trị.',
-  ON_HOLD_PAYMENT: 'Đã cấp phát — chờ chủ ngựa thanh toán. Chưa chuyển sang điều trị.',
-  COMPLETED: 'Đã cấp phát — điều trị hoàn tất.',
+  STOCK_AVAILABLE: 'Đã duyệt kế hoạch toàn phác đồ và phát hành hóa đơn GĐ 1. Khi giai đoạn đã thanh toán (hoặc phác đồ cấp cứu) và đủ hàng thực tế, kho cấp thuốc ngay mà không cần chờ bác sĩ xác nhận lại.',
+  WAITING_RESTOCK: 'Bác sĩ chọn chờ hàng. Khi nhận lô hàng ở trang Đơn nhập, hệ thống tự đánh giá lại phần hàng thiếu.',
+  REQUIRES_VET_REVIEW: 'Chờ bác sĩ điều chỉnh đơn thuốc (thiếu hàng hoặc đơn nhập về trễ mốc bắt đầu). Chưa được cấp phát.',
+  IN_TREATMENT: 'Đang điều trị theo thứ tự giai đoạn.',
+  ON_HOLD_PAYMENT: 'Chờ chủ ngựa thanh toán giai đoạn hiện tại trước khi cấp thuốc thực tế.',
+  COMPLETED: 'Điều trị hoàn tất.',
 };
 
 const SupplementReview: React.FC<{ protocol: Protocol; onDone: () => void }> = ({ protocol, onDone }) => {
@@ -48,6 +48,10 @@ export const WarehouseMedicalDetail: React.FC = () => {
   const changes = previous ? protocolChanges(previous, p) : [];
   const related = shipments.filter((s) => s.forRef === p.id || (p.stock?.lines ?? []).some((l) => l.shipment === s.id));
 
+  const hasUndispensedPhases = p.phases.some((ph) => ph.items.length > 0 && !(p.dispensedPhases ?? []).includes(ph.no));
+  const canShowDispense = hasUndispensedPhases && ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT'].includes(p.state);
+  const planApproved = ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT', 'COMPLETED'].includes(p.state);
+
   return (
     <div className="ht ht-page">
       <PageHeader
@@ -57,12 +61,17 @@ export const WarehouseMedicalDetail: React.FC = () => {
         sub={<>{p.diagnosis} · BS {p.vet} · chuồng <b>{horse.stall}</b> · cần thuốc từ <b className="ht-mono">{p.requiredBy}</b></>}
       />
       <div style={{ marginBottom: 20 }}><ProtocolPath protocol={p} /></div>
-      {p.emergency && <Callout tone="success" icon="alarm">Phác đồ cấp cứu: không cần chờ thanh toán. Nếu còn báo thiếu, kho chỉ có thể cấp phần hàng đang có.</Callout>}
+      {p.emergency && <Callout tone="success" icon="alarm" style={{ marginBottom: 16 }}>Phác đồ cấp cứu: bỏ qua chờ thanh toán, vẫn kiểm tra đúng thứ tự giai đoạn và hàng thực tế trong kho.</Callout>}
+      {(p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) && !p.emergency && (
+        <Callout tone="danger" icon="lock" testId="warehouse-medical-freeze" style={{ marginBottom: 16 }}>
+          Medical Freeze: giai đoạn hiện tại đã quá hạn thanh toán{p.awaitingPaymentInvoiceCode ? ` (HĐ ${p.awaitingPaymentInvoiceCode})` : ''} — tạm chặn cấp thêm thuốc cho đến khi chủ ngựa tất toán.
+        </Callout>
+      )}
 
       <div className="ht-cols">
         <div>
           {p.state === 'WAITING_STOCK_CHECK' && <StockCheckForm protocol={p} items={items} openShipments={openShipments} onDone={reload} />}
-          {(p.state === 'READY_FOR_DISPENSING' || (p.state === 'ON_HOLD_PAYMENT' && p.emergency) || (p.state === 'IN_TREATMENT' && (p.dispensedPhases?.length ?? 0) > 0 && p.phases.some((ph) => !p.dispensedPhases!.includes(ph.no)))) && <DispenseForm protocol={p} items={items} onDone={reload} />}
+          {canShowDispense && <DispenseForm protocol={p} items={items} onDone={reload} />}
           {p.state === 'SUPERSEDED' && (
             <Callout tone="danger" icon="warn" title="Bác sĩ đã đổi phác đồ" testId="protocol-superseded">
               Bản này đã được thay bằng {p.supersededBy ? <Link to={`/warehouse/medical/${p.supersededBy}`} className="ht-mono">{p.supersededBy}</Link> : 'phiên bản mới'} — <b>không cấp phát theo bản này</b>. Hàng đã giữ cho bản này đã được trả lại kho.
@@ -101,15 +110,25 @@ export const WarehouseMedicalDetail: React.FC = () => {
 
           <DispensingHistory protocolBeId={(p as { beId?: number }).beId} />
           {p.stock && p.state !== 'WAITING_STOCK_CHECK' && (
-            <Panel title="Phản hồi kho đã gửi" sub={`${p.stock.at} · ${p.stock.by}`}>
+            <Panel
+              title="Thẩm định kế hoạch & hàng thực tế"
+              sub={`${p.stock.at} · ${p.stock.by}`}
+              right={planApproved ? <Badge tone="success">Kế hoạch: Đã duyệt</Badge> : <Badge tone="danger">Kế hoạch: Cần BS xem xét</Badge>}
+            >
               <table className="ht-table">
-                <thead><tr><th>Vật tư</th><th className="num">Cần</th><th className="num">Đã giữ</th><th>Lô</th><th>Thiếu · ETA</th></tr></thead>
+                <thead><tr><th>Vật tư</th><th className="num">Tổng cần</th><th className="num">Đã giữ thực tế</th><th>Lô</th><th>Tình trạng hàng thực tế</th></tr></thead>
                 <tbody>
-                  {stockLines(p).map((l) => (
-                    <tr key={l.itemId}>
+                  {stockLines(p).map((l, idx) => (
+                    <tr key={`${l.itemId}-${l.phaseNo ?? idx}`}>
                       <td className="strong">{l.name}</td><td className="num">{l.need} {l.unit}</td><td className="num">{l.held}</td>
                       <td className="mono" style={{ fontSize: 12 }}>{l.lot ? `${l.lot} · ${l.expiry}` : '—'}</td>
-                      <td>{l.issued ? <Badge tone="success">Đã cấp {l.need} {l.unit}</Badge> : l.short > 0 ? <Badge tone="danger">Thiếu {l.short} · {l.eta ? `ETA ${l.eta.slice(0, 5)}${l.shipment ? ` (${l.shipment})` : ''}` : 'ETA chưa xác định'}</Badge> : <Badge tone="success">Đủ</Badge>}</td>
+                      <td>
+                        {l.issued || l.status === 'ISSUED'
+                          ? <Badge tone="success">Đã cấp thực tế</Badge>
+                          : l.short > 0
+                            ? <Badge tone={planApproved ? 'warning' : 'danger'}>Giữ {l.held}/{l.need} · chờ nhập {l.short} · {l.eta ? `ETA ${l.eta.slice(0, 5)}${l.shipment ? ` (${l.shipment})` : ''}` : 'chưa có PO'}</Badge>
+                            : <Badge tone="success">Đã giữ đủ thực tế</Badge>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
