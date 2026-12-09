@@ -25,7 +25,6 @@ export const PATH = {
     stable: '/manager/stable',
     tournaments: '/manager/tournaments',
     tournament: '/manager/tournaments/:id',
-    raceComplaints: '/manager/race-complaints',
   },
   trainer: {
     home: '/trainer',

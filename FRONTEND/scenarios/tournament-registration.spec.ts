@@ -55,8 +55,9 @@ test('vet pass issues the entry fee invoice for the owner', async ({ page }) => 
   await expect(page.getByTestId('entry-pay-btn')).toHaveAttribute('href', /\/owner\/invoices\/INV-/);
 });
 
-test('manager records results with prize money and resolves a complaint', async ({ page }) => {
+test('manager records results with prize money and has no race-complaints menu', async ({ page }) => {
   await signIn(page, 'ClubManager');
+  await expect(page.getByTestId('nav-manager-race-complaints')).toHaveCount(0);
   await page.goto('/manager/tournaments');
   await expect(page.getByTestId('tournament-row-GD-0005')).toContainText('Chờ nhập kết quả');
   await page.goto('/manager/tournaments/GD-0005');
@@ -68,12 +69,6 @@ test('manager records results with prize money and resolves a complaint', async 
   await page.getByTestId('tournament-results-dialog').getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('entry-row-DK-0012')).toContainText('20.000.000 ₫');
   await expect(page.getByTestId('tournament-results-btn')).toHaveCount(0);
-
-  await page.getByTestId('nav-manager-race-complaints').click();
-  await page.getByTestId('complaint-accept-DK-0009').click();
-  await page.getByTestId('complaint-note').fill('Đã xem kết quả tập, ngựa đủ thể lực cho cự ly này.');
-  await page.getByTestId('complaint-decision-dialog').getByTestId('dialog-confirm').click();
-  await expect(page.getByTestId('complaint-empty')).toBeVisible();
 });
 
 test('manager imports an external tournament with complete data, VND fee and date rules, then publishes it', async ({ page }) => {
