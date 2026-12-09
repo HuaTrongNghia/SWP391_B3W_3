@@ -37,7 +37,7 @@ export const Refunds: React.FC = () => {
       <Panel>
         <div style={{ overflowX: 'auto' }}>
           <table className="ht-table" data-testid="refunds-table">
-            <thead><tr><th>Hóa đơn</th><th>Ngựa</th><th>Chủ ngựa</th><th style={{ textAlign: 'right' }}>Số tiền</th><th>Lý do</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+            <thead><tr><th>Hóa đơn</th><th>Ngựa</th><th>Chủ ngựa</th><th className="num">Số tiền</th><th>Lý do</th><th>Trạng thái</th><th className="num" aria-label="Thao tác" /></tr></thead>
             <tbody>
               {list.map((r) => (
                 <tr key={r.id} data-testid={`refund-row-${r.id}`}>

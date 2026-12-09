@@ -64,19 +64,29 @@ export const OwnerInvoices: React.FC = () => {
       <Panel>
         <div style={{ overflowX: 'auto' }}>
           <table className="ht-table">
-            <thead><tr><th>Hóa đơn</th><th>Ngựa</th><th>Kỳ</th><th>Hạn thanh toán</th><th style={{ textAlign: 'right' }}>Số tiền</th><th style={{ textAlign: 'right' }}>Phải trả</th><th>Trạng thái</th><th /></tr></thead>
+            <colgroup>
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '19%' }} />
+              <col style={{ width: '9%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '11%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '10%' }} />
+            </colgroup>
+            <thead><tr><th>Hóa đơn</th><th>Ngựa</th><th>Kỳ</th><th>Hạn thanh toán</th><th className="num">Số tiền</th><th className="num">Phải trả</th><th>Trạng thái</th><th className="num" /></tr></thead>
             <tbody>
               {rows.map(({ invoice: i, due }) => {
                 const [label, tone] = invoiceLabel(i);
                 return (
                   <tr key={i.id}>
-                    <td className="ht-mono">{i.id}</td><td><b>{i.horse}</b><div style={{ fontSize: 12, color: 'var(--muted)' }}>{i.service}</div></td>
-                    <td className="ht-mono">{i.period}</td>
-                    <td className="ht-mono">{i.dueDate}{due.overdueDays > 0 && <div style={{ fontSize: 12, color: 'var(--danger)' }}>quá {due.overdueDays} ngày</div>}</td>
-                    <td className="ht-mono" style={{ textAlign: 'right' }}>{money(i.amount)}</td>
-                    <td className="ht-mono" style={{ textAlign: 'right', fontWeight: 600 }}>{money(due.total)}</td>
+                    <td className="id">{i.id}</td><td><b>{i.horse}</b><div style={{ fontSize: 12, color: 'var(--muted)' }}>{i.service}</div></td>
+                    <td className="mono">{i.period}</td>
+                    <td className="mono">{i.dueDate}{due.overdueDays > 0 && <div style={{ fontSize: 12, color: 'var(--danger)' }}>quá {due.overdueDays} ngày</div>}</td>
+                    <td className="num mono">{money(i.amount)}</td>
+                    <td className="num mono strong">{money(due.total)}</td>
                     <td><Badge tone={tone}>{label}</Badge></td>
-                    <td><Link className="ht-more" data-testid={i.status === 'REFUNDED' ? `owner-refunded-invoice-${i.id}` : undefined} to={toPath(PATH.owner.invoice, { id: i.id })}>{i.status === 'REFUNDED' || i.status === 'REFUND_PENDING' ? 'Xem hóa đơn' : 'Thanh toán'} <Icon name="arrow" /></Link></td>
+                    <td className="num"><Link className="ht-more" data-testid={i.status === 'REFUNDED' ? `owner-refunded-invoice-${i.id}` : undefined} to={toPath(PATH.owner.invoice, { id: i.id })}>{i.status === 'REFUNDED' || i.status === 'REFUND_PENDING' ? 'Xem hóa đơn' : 'Thanh toán'} <Icon name="arrow" /></Link></td>
                   </tr>
                 );
               })}
