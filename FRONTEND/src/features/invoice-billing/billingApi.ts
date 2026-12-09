@@ -1,4 +1,4 @@
-import { be, beData } from '../../api/beClient';
+import { USE_BACKEND, be, beData } from '../../api/beClient';
 import { http } from '../../api/http';
 import { invalidate } from '../../api/hybridAdapter';
 
@@ -20,13 +20,18 @@ export const billingApi = {
     return result;
   },
 
-  async cancelInvoice(invoiceBeId: number, reason: string) {
+  async cancelInvoice(invoiceRef: number | string, reason: string) {
     const text = reason.trim();
+    if (text.length < 5) throw new Error('Lý do hủy ít nhất 5 ký tự.');
     if (text.length > 255) throw new Error('Lý do hủy tối đa 255 ký tự.');
-    const latest = await beData<{ status: string; transactions?: { status?: string | null }[] | null }>(be.get(`/billing/invoices/${invoiceBeId}`));
+    if (!USE_BACKEND) {
+      await http.delete(`/invoices/${encodeURIComponent(String(invoiceRef))}`);
+      return;
+    }
+    const latest = await beData<{ status: string; transactions?: { status?: string | null }[] | null }>(be.get(`/billing/invoices/${invoiceRef}`));
     if (['PAID', 'CANCELLED', 'REFUNDED'].includes(String(latest.status).toUpperCase())) throw new Error('Hóa đơn đã được thanh toán hoặc đã hủy, tải lại trang để xem.');
     if ((latest.transactions ?? []).some((t) => t.status === 'VERIFIED' || t.status === 'PENDING_VERIFICATION')) throw new Error('Hóa đơn đã có giao dịch thanh toán, không thể hủy.');
-    await be.put(`/billing/invoices/${invoiceBeId}/cancel`, { reason: text });
+    await be.put(`/billing/invoices/${invoiceRef}/cancel`, { reason: text });
     invalidate('invoices', 'auditLogs');
   },
 

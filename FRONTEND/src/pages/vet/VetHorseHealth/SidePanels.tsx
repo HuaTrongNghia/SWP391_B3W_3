@@ -5,6 +5,7 @@ import { Protocol, VetHorse } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Panel, Timeline } from '../../../components/ui/Ht';
 import { ProtocolBadge } from '../../../components/vet/VetParts';
+import { HorseStaffRows } from '../../../features/horse-staff';
 
 const muted: React.CSSProperties = { margin: 0, fontSize: 13, color: 'var(--muted)' };
 
@@ -14,6 +15,7 @@ export const StatusPanel: React.FC<{ horse: VetHorse; onEdit: () => void }> = ({
       <dl className="ht-kv" style={{ gridTemplateColumns: '100px 1fr' }}>
         <dt>Sức khỏe</dt><dd><Badge tone={HEALTH_LABEL[horse.health][1]}>{HEALTH_LABEL[horse.health][0]}</Badge></dd>
         <dt>Huấn luyện</dt><dd>{horse.trainingLocked ? <Badge tone="danger" plain><Icon name="lock" size={12} />&nbsp;KHÓA TẬP</Badge> : 'Được tập'}</dd>
+        <HorseStaffRows horse={horse} />
         {horse.lock && <><dt>Lý do</dt><dd>{horse.lock.reason}</dd><dt>Khóa bởi</dt><dd>{horse.lock.by}</dd><dt>Ngày khóa</dt><dd className="ht-mono">{horse.lock.at}</dd></>}
       </dl>
     </div>

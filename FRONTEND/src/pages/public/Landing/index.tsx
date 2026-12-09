@@ -5,7 +5,7 @@ import { USE_BACKEND } from '../../../api/beClient';
 import { useAuth } from '../../../auth/AuthContext';
 import { PATH } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
-import { CONTENT, PHOTOS, type Lang } from './content';
+import { CONTENT, PHOTOS, type Lang, type LandingContent } from './content';
 
 const LANG_KEY = 'horsetrack_landing_lang';
 const PROMISE_INTERVAL_MS = 7000;
@@ -34,31 +34,68 @@ const useServerState = (): ServerState => {
   return state;
 };
 
-const HR_POINTS = [128, 134, 142, 150, 158, 165, 170, 168, 174, 176, 179, 183, 186, 181];
-const HR_MIN = 124;
-const HR_MAX = 190;
-const HR_LIMIT = 180;
-const hrY = (bpm: number) => 120 - ((bpm - HR_MIN) / (HR_MAX - HR_MIN)) * 110;
+const HR_POINTS = [118, 132, 141, 128, 146, 138, 124, 140, 150, 136, 163, 168, 172, 170, 166, 150, 136, 124];
+const SPEED_POINTS = [22, 24, 23, 25, 24, 23, 25, 24, 26, 25, 27, 28, 28, 27, 26, 0, 0, 0];
+const HR_UPPER = 160;
+const HR_LOWER = 55;
+const HR_AXIS = [40, 190] as const;
+const SPEED_AXIS_MAX = 40;
+const PAUSE_AT = 14;
+const CHART = { w: 560, h: 190, l: 34, r: 34, t: 14, b: 16 };
 
-const HeartRateVisual: React.FC<{ label: string }> = ({ label }) => {
-  const step = 560 / (HR_POINTS.length - 1);
-  const line = HR_POINTS.map((v, i) => `${(i * step).toFixed(1)},${hrY(v).toFixed(1)}`).join(' ');
-  const peak = HR_POINTS.indexOf(Math.max(...HR_POINTS));
+const chartX = (i: number) => CHART.l + (i * (CHART.w - CHART.l - CHART.r)) / (HR_POINTS.length - 1);
+const hrY = (bpm: number) => CHART.h - CHART.b - ((bpm - HR_AXIS[0]) / (HR_AXIS[1] - HR_AXIS[0])) * (CHART.h - CHART.t - CHART.b);
+const speedY = (kmh: number) => CHART.h - CHART.b - (kmh / SPEED_AXIS_MAX) * (CHART.h - CHART.t - CHART.b);
+
+const smoothPath = (pts: { x: number; y: number }[]) => {
+  const n = pts.length;
+  const d = pts.slice(1).map((p, i) => (p.y - pts[i].y) / (p.x - pts[i].x));
+  const m = pts.map((_, i) => (i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2));
+  let path = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const h = (pts[i + 1].x - pts[i].x) / 3;
+    path += ` C${(pts[i].x + h).toFixed(1)},${(pts[i].y + m[i] * h).toFixed(1)} ${(pts[i + 1].x - h).toFixed(1)},${(pts[i + 1].y - m[i + 1] * h).toFixed(1)} ${pts[i + 1].x.toFixed(1)},${pts[i + 1].y.toFixed(1)}`;
+  }
+  return path;
+};
+
+const HeartRateVisual: React.FC<{ chart: LandingContent['services']['chart'] }> = ({ chart }) => {
+  const right = CHART.w - CHART.r;
+  const bottom = CHART.h - CHART.b;
+  const hrLine = smoothPath(HR_POINTS.map((v, i) => ({ x: chartX(i), y: hrY(v) })));
+  const speedLine = SPEED_POINTS.map((v, i) => `${i ? 'L' : 'M'}${chartX(i).toFixed(1)},${speedY(v).toFixed(1)}`).join(' ');
+  const pauseX = chartX(PAUSE_AT);
   return (
     <div className="ht-landing__hr" aria-hidden="true">
-      <svg viewBox="0 0 560 128" preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${CHART.w} ${CHART.h}`}>
         <defs>
           <linearGradient id="landing-hr-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="rgba(27, 67, 50, .2)" />
-            <stop offset="1" stopColor="rgba(27, 67, 50, 0)" />
+            <stop offset="0" stopColor="var(--info)" stopOpacity="0.22" />
+            <stop offset="1" stopColor="var(--info)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
-        <polygon points={`0,128 ${line} 560,128`} fill="url(#landing-hr-fill)" />
-        <line x1="0" x2="560" y1={hrY(HR_LIMIT)} y2={hrY(HR_LIMIT)} className="ht-landing__hr-limit" />
-        <polyline points={line} className="ht-landing__hr-line" />
-        <circle cx={peak * step} cy={hrY(HR_POINTS[peak])} r="6" className="ht-landing__hr-peak" />
+        <rect x={CHART.l} y={CHART.t} width={right - CHART.l} height={hrY(HR_UPPER) - CHART.t} fill="var(--danger-soft)" opacity="0.8" />
+        <rect x={CHART.l} y={hrY(HR_UPPER)} width={right - CHART.l} height={hrY(HR_LOWER) - hrY(HR_UPPER)} fill="var(--success-soft)" opacity="0.6" />
+        <rect x={CHART.l} y={hrY(HR_LOWER)} width={right - CHART.l} height={bottom - hrY(HR_LOWER)} fill="var(--danger-soft)" opacity="0.4" />
+        <rect x={pauseX} y={CHART.t} width={right - pauseX} height={bottom - CHART.t} className="ht-landing__hr-pause-zone" />
+        <path d={`${hrLine} L${right},${bottom} L${CHART.l},${bottom} Z`} fill="url(#landing-hr-fill)" />
+        <line x1={CHART.l} x2={right} y1={hrY(HR_UPPER)} y2={hrY(HR_UPPER)} className="ht-landing__hr-limit" />
+        <line x1={CHART.l} x2={right} y1={hrY(HR_LOWER)} y2={hrY(HR_LOWER)} className="ht-landing__hr-lower" />
+        <line x1={pauseX} x2={pauseX} y1={CHART.t} y2={bottom} className="ht-landing__hr-pause" />
+        <path d={speedLine} className="ht-landing__hr-speed" />
+        <path d={hrLine} className="ht-landing__hr-line" />
+        {HR_POINTS.map((v, i) => (v > HR_UPPER ? <circle key={i} cx={chartX(i)} cy={hrY(v)} r="5" className="ht-landing__hr-peak" /> : null))}
+        <text x={CHART.l - 6} y={CHART.t + 4} textAnchor="end" className="ht-landing__hr-axis ht-landing__hr-axis--hr">bpm</text>
+        <text x={right + 6} y={CHART.t + 4} textAnchor="start" className="ht-landing__hr-axis ht-landing__hr-axis--speed">km/h</text>
+        <text x={CHART.l + 6} y={hrY(HR_UPPER) - 6} className="ht-landing__hr-tag ht-landing__hr-tag--upper">{chart.upper} ({HR_UPPER})</text>
+        <text x={CHART.l + 6} y={hrY(HR_LOWER) - 6} className="ht-landing__hr-tag ht-landing__hr-tag--lower">{chart.lower} ({HR_LOWER})</text>
+        <text x={pauseX + 6} y={CHART.t + 14} className="ht-landing__hr-tag ht-landing__hr-tag--pause">{chart.paused}</text>
       </svg>
-      <div className="ht-landing__hr-legend"><span>{HR_LIMIT} bpm</span><span>{label}</span></div>
+      <div className="ht-landing__hr-legend">
+        <span className="ht-landing__hr-key ht-landing__hr-key--hr">{chart.hr}</span>
+        <span className="ht-landing__hr-key ht-landing__hr-key--speed">{chart.speed}</span>
+        <span className="ht-landing__hr-caption">{chart.caption}</span>
+      </div>
     </div>
   );
 };
@@ -114,7 +151,7 @@ export const Landing: React.FC = () => {
       <header className="ht-landing__bar">
         <div className="ht-landing__bar-inner">
           <Link className="ht-landing__logo" to={PATH.landing} data-testid="landing-logo">
-            <img src="/horsetrack-logo.png" alt="" />
+            <img src="/horsetrack-icon.png?v=2" alt="" />
             <span>HorseTrack</span>
           </Link>
           <nav className="ht-landing__nav" aria-label="Mục lục trang">
@@ -186,7 +223,7 @@ export const Landing: React.FC = () => {
                   <span className="ht-landing__icon"><Icon name={s.icon} size={20} /></span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
-                  {s.size === 'lg' && <HeartRateVisual label={c.services.chart} />}
+                  {s.size === 'lg' && <HeartRateVisual chart={c.services.chart} />}
                   <ul>{s.points.map((p) => <li key={p}><Icon name="check" size={14} />{p}</li>)}</ul>
                 </article>
               ))}
@@ -244,7 +281,7 @@ export const Landing: React.FC = () => {
 
         <section className="ht-landing__section ht-landing__rules" aria-labelledby="landing-promises-title" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           <div className="ht-landing__inner ht-landing__rules-inner">
-            <img className="ht-landing__rules-mark" src="/horsetrack-logo.png" alt="" />
+            <img className="ht-landing__rules-mark" src="/horsetrack-icon.png?v=2" alt="" />
             <span className="ht-landing__kicker">{c.promises.kicker}</span>
             <h2 id="landing-promises-title">{c.promises.title}</h2>
             <figure className="ht-landing__rule" key={promise} data-testid="landing-promise">
@@ -298,7 +335,7 @@ export const Landing: React.FC = () => {
 
       <footer className="ht-landing__foot">
         <div className="ht-landing__inner ht-landing__foot-grid">
-          <img className="ht-landing__foot-mark" src="/horsetrack-logo.png" alt="HorseTrack" />
+          <img className="ht-landing__foot-mark" src="/horsetrack-icon.png?v=2" alt="HorseTrack" />
           <div className="ht-landing__foot-col">
             <h3>{c.footer.details}</h3>
             {c.footer.detailLines.map((l) => <span key={l}>{l}</span>)}

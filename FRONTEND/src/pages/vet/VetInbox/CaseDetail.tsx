@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HEALTH_LABEL, TrainingSession } from '../../../api/trainerApi';
-import { CASE_LABEL, Protocol, PROTOCOL_LABEL, SEVERITY_LABEL, SOURCE_LABEL, VetCase, VetHorse } from '../../../api/vetApi';
+import { CASE_LABEL, isOpenProtocol, Protocol, PROTOCOL_LABEL, SEVERITY_LABEL, SOURCE_LABEL, VetCase, VetHorse } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, useToast } from '../../../components/ui/Ht';
 import { SeverityTag } from '../../../components/vet/VetParts';
+import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
 
 interface Props {
   vetCase: VetCase; horse: VetHorse; session?: TrainingSession; protocol?: Protocol;
@@ -13,8 +14,10 @@ interface Props {
 
 export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protocol, onExam, onClose, onLock }) => {
   const toast = useToast();
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const maxHr = session?.readings.length ? Math.max(...session.readings.map((r) => r.hr)) : null;
   const maxSpeed = session?.readings.length ? Math.max(...session.readings.map((r) => r.speed)) : null;
+  const hasOpenProto = !!protocol && isOpenProtocol(protocol);
 
   return (
     <Panel as="h3" title={<span className="ht-mono" style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 400 }}>Ca khám #{c.id}</span>}
@@ -47,24 +50,28 @@ export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protoc
           </div>
         )}
         {protocol && <Link className="ht-more" to={`/vet/protocols/${protocol.id}`}>Phác đồ <span className="ht-mono">{protocol.id}</span> · {PROTOCOL_LABEL[protocol.state][0]} <Icon name="arrow" /></Link>}
-        {c.outcome && <Callout tone="success" title="Kết luận">{c.outcome}</Callout>}
+        {c.outcome && <Callout tone="success" title={c.clinicallyRecoveredAt ? `Kết luận hồi phục · ${c.clinicallyRecoveredAt}` : 'Kết luận'}>{c.outcome}</Callout>}
 
         {c.status !== 'CLOSED' && (
           <div className="ht-actions-grid">
             {c.status === 'NEW'
-              ? <button type="button" className="ht-btn ht-btn--secondary" onClick={onExam}><Icon name="clip" />Ghi nhận khám</button>
-              : <button type="button" className="ht-btn ht-btn--secondary" onClick={onClose}><Icon name="check" />Đóng ca</button>}
+              ? <button type="button" className="ht-btn ht-btn--secondary" data-testid="exam-case-btn" onClick={onExam}><Icon name="clip" />Khám & kết luận</button>
+              : <button type="button" className="ht-btn ht-btn--secondary" data-testid="recover-case-btn" disabled={hasOpenProto} title={hasOpenProto ? `Hoàn tất hoặc hủy phác đồ ${protocol?.id} trước khi xác nhận hồi phục` : undefined} onClick={onClose}><Icon name="check" />Xác nhận hồi phục</button>}
             <button type="button" className="ht-btn ht-btn--danger" disabled={horse.trainingLocked} onClick={onLock}
               title={horse.trainingLocked ? 'Ngựa đã bị khóa huấn luyện' : undefined}><Icon name="lock" />{horse.trainingLocked ? 'Đã khóa' : 'Khóa huấn luyện'}</button>
             {protocol && protocol.state !== 'CANCELLED'
               ? <button data-testid="create-protocol-btn" type="button" className="ht-btn ht-btn--primary ht-btn--block" disabled title={`Ca này đã có phác đồ ${protocol.id}; chỉ tạo lại sau khi hủy phác đồ của ca.`}>{`Đã có phác đồ ${protocol.id}`}</button>
               : <Link className="ht-btn ht-btn--primary ht-btn--block" to={`/vet/protocols/new?horse=${horse.id}&case=${c.id}`} aria-disabled={!c.exam}
                   data-testid="create-protocol-btn"
-                  onClick={(e) => { if (!c.exam) { e.preventDefault(); toast('Ghi nhận khám trước khi lập phác đồ.'); } }}><Icon name="file" />Tạo phác đồ điều trị</Link>}
+                  onClick={(e) => { if (!c.exam) { e.preventDefault(); toast('Khám & kết luận cần điều trị trước khi lập phác đồ.'); } }}><Icon name="file" />Tạo phác đồ điều trị</Link>}
           </div>
         )}
-        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}><Icon name="info" size={12} /> Khóa huấn luyện chặn mọi lịch tập của {horse.name} và tạm dừng giáo án đang chạy (BR_01).</p>
+        <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="case-summary-open-btn" onClick={() => setSummaryOpen(true)}>
+          <Icon name="receipt" size={14} />Xem tổng kết ca & chi phí điều trị
+        </button>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}><Icon name="info" size={12} /> Mở khóa VetLock yêu cầu bác sĩ xác nhận hồi phục ca hiện tại và chủ ngựa tất toán chi phí điều trị (BR_01).</p>
       </div>
+      <MedicalCaseSummaryDialog caseRef={summaryOpen ? c.id : null} onClose={() => setSummaryOpen(false)} />
     </Panel>
   );
 };

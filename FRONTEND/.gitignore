@@ -7,3 +7,4 @@ docs/figma/
 playwright-report
 test-results
 *.tmp.*
+.vite/

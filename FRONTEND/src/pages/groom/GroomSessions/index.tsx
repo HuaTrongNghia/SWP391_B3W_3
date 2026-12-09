@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DEMO_NOW } from '../../../api/http';
-import { groomApi } from '../../../api/groomApi';
+import { USE_BACKEND } from '../../../api/beClient';
+import { groomApi, sessionStartWindow, vnClock } from '../../../api/groomApi';
 import { SESSION_LABEL, type TrainingSession } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
@@ -18,9 +18,16 @@ export const GroomSessions: React.FC = () => {
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => groomApi.getMySessions(actor), [actor]);
   const [tab, setTab] = useState<Tab>('TODAY');
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    if (!USE_BACKEND) return undefined;
+    const timer = window.setInterval(() => setClockTick((n) => n + 1), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
-  const today = key(DEMO_NOW.date);
+  const clock = vnClock();
+  const today = key(clock.date);
   const group = (s: TrainingSession): Tab => (key(s.date) === today ? 'TODAY' : key(s.date) > today ? 'UPCOMING' : 'PAST');
   const list = data.sessions.filter((s) => group(s) === tab).sort((a, b) => (tab === 'PAST' ? 0 : key(a.date).localeCompare(key(b.date)) || a.time.localeCompare(b.time)));
   const count = (t: Tab) => data.sessions.filter((s) => group(s) === t).length;
@@ -36,18 +43,28 @@ export const GroomSessions: React.FC = () => {
           <table className="ht-table">
             <thead><tr><th>Mã phiên</th><th>Ngày · giờ</th><th>Ngựa</th><th>Nội dung</th><th>Đường chạy</th><th>Ngưỡng</th><th>Trạng thái</th><th /></tr></thead>
             <tbody>
-              {list.map((s) => (
-                <tr key={s.id}>
-                  <td className="ht-mono">{s.id}</td>
-                  <td><span className="ht-mono">{s.date}</span> · {s.time}</td>
-                  <td><b>{s.horseName}</b></td>
-                  <td>{s.label}</td>
-                  <td>{s.track}</td>
-                  <td className="ht-mono" style={{ fontSize: 12 }}>{s.thresholds.hr} bpm · {s.thresholds.speed} km/h</td>
-                  <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge></td>
-                  <td><Link className="ht-more" to={toPath(PATH.groom.session, { id: s.id })}>{s.status === 'SCHEDULED' && tab === 'TODAY' ? 'Bắt đầu' : isOpen(s) ? 'Tiếp tục' : 'Xem'} <Icon name="arrow" /></Link></td>
-                </tr>
-              ))}
+              {list.map((s) => {
+                const win = sessionStartWindow(s, clock);
+                return (
+                  <tr key={s.id}>
+                    <td className="ht-mono">{s.id}</td>
+                    <td>
+                      <span className="ht-mono">{s.date}</span> · {s.time}
+                      {s.status === 'SCHEDULED' && win.valid && (
+                        <small data-testid={`session-window-${s.id}`} style={{ display: 'block', color: 'var(--muted)' }}>
+                          Được bắt đầu từ {win.openTime}
+                        </small>
+                      )}
+                    </td>
+                    <td><b>{s.horseName}</b></td>
+                    <td>{s.label}</td>
+                    <td>{s.track}</td>
+                    <td className="ht-mono" style={{ fontSize: 12 }}>{s.thresholds.hr} bpm · {s.thresholds.speed} km/h</td>
+                    <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge></td>
+                    <td><Link className="ht-more" to={toPath(PATH.groom.session, { id: s.id })}>{s.status === 'SCHEDULED' && win.open ? 'Bắt đầu' : isOpen(s) ? 'Tiếp tục' : 'Xem'} <Icon name="arrow" /></Link></td>
+                  </tr>
+                );
+              })}
               {list.length === 0 && <tr><td colSpan={8} className="ht-empty">Không có phiên tập.</td></tr>}
             </tbody>
           </table>

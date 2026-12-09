@@ -5,12 +5,14 @@ import type { PhaseBilling, PhaseProgress } from '../../features/protocol-phases
 export type CaseSource = 'SESSION_STOP' | 'GROOM_REPORT' | 'TRAINER_REQUEST';
 export type Severity = 'HIGH' | 'MEDIUM' | 'LOW';
 export type CaseStatus = 'NEW' | 'MONITORING' | 'CLOSED';
+export type PaymentGate = 'CLEAR' | 'WAITING_PAYMENT' | 'MEDICAL_FREEZE' | 'EMERGENCY';
 export interface CaseExam { symptoms: string; diagnosis: string; severity: Severity; plan: string; health: HealthStatus; by: string; at: string }
 export interface VetCase {
   beId?: number;
   id: string; horseId: string; horse: string; source: CaseSource; sessionId?: string; type: string; severity: Severity;
   status: CaseStatus; sender: string; at: string; note: string;
   exam?: CaseExam | null; protocolId?: string | null; outcome?: string;
+  requiresTreatment?: boolean | null; clinicallyRecoveredAt?: string | null;
 }
 
 export interface InventoryItem {
@@ -22,8 +24,8 @@ export interface InventoryItem {
 export interface ProtoItem { itemId: string; name: string; unit: string; unitPrice: number; qty: number }
 export interface ProtoPhase { no: number; name: string; startDate: string; days: number; goal: string; items: ProtoItem[]; invoiceStatus?: string | null }
 export interface StockLine {
-  itemId: string; phaseNo?: number; name: string; unit: string; need: number; available: number; held: number; short: number;
-  eta: string | null; lot: string | null; expiry: string | null; shipment?: string; issued?: boolean;
+  itemId: string; phaseNo?: number; phasesUsed?: number[]; earliestStartDate?: string | null; name: string; unit: string; need: number; available: number; held: number; short: number;
+  eta: string | null; lot: string | null; expiry: string | null; shipment?: string; issued?: boolean; status?: string | null;
 }
 export interface Protocol {
   id: string; version: number; replaces: string | null; supersededBy: string | null;
@@ -35,6 +37,7 @@ export interface Protocol {
   delayed: boolean;
   progress: { at: string; by: string; text: string }[];
   outcome: string | null; emergency?: boolean;
+  paymentGate?: PaymentGate | null; medicalFrozen?: boolean;
   awaitingPaymentPhaseNo?: number | null; awaitingPaymentPhaseName?: string | null; awaitingPaymentInvoiceCode?: string | null;
   label: string; tone: 'danger' | 'info' | 'success' | 'neutral'; cost: number; trainingLocked?: boolean; open: boolean;
   alertState?: ProtocolState; materials: { item: string; status: string; tone: 'success' | 'danger' | 'neutral' }[]; note: string;

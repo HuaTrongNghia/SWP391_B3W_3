@@ -82,10 +82,55 @@ export const financeApi = {
     const to = inv.status === 'SUSPENDED' ? 'REACTIVATION_PENDING' : 'PAID';
     await http.patch(`/invoices/${inv.id}`, { status: to, paidRef: p.id, overdueDays: 0 });
     const linkedLine = inv.lines.find((line) => line.protocolId && line.phaseNo);
+    const allProtocols = await get<{
+      id: string;
+      horseId: string;
+      caseId: string;
+      state: string;
+      emergency?: boolean;
+      dispensedPhases?: number[];
+      phaseProgress?: { phaseNo: number; status: string }[];
+      phaseBilling?: { phaseNo: number; invoiceId: string | null; amount: number; status: string }[];
+    }[]>('/protocols');
     if (linkedLine?.protocolId && linkedLine.phaseNo) {
-      const protocols = await get<{ id: string; phaseBilling?: { phaseNo: number; invoiceId: string | null; amount: number; status: string }[] }[]>('/protocols');
-      const linked = protocols.find((protocol) => protocol.id === linkedLine.protocolId);
-      if (linked) await http.patch(`/protocols/${linked.id}`, { phaseBilling: (linked.phaseBilling ?? []).map((billing) => billing.phaseNo === linkedLine.phaseNo ? { ...billing, status: 'PAID' } : billing) });
+      const linked = allProtocols.find((protocol) => protocol.id === linkedLine.protocolId);
+      if (linked) {
+        const dispensed = (linked.dispensedPhases ?? []).includes(linkedLine.phaseNo);
+        const phaseBilling = (linked.phaseBilling ?? []).map((billing) => (billing.phaseNo === linkedLine.phaseNo ? { ...billing, status: 'PAID' } : billing));
+        const phaseProgress = (linked.phaseProgress ?? []).map((ph) => {
+          if (ph.phaseNo !== linkedLine.phaseNo || ph.status !== 'WAITING_PAYMENT') return ph;
+          return { ...ph, status: dispensed ? 'READY_TO_START' : 'WAITING_DISPENSING' };
+        });
+        await http.patch(`/protocols/${linked.id}`, {
+          phaseBilling,
+          phaseProgress,
+          paymentGate: linked.emergency ? 'EMERGENCY' : 'CLEAR',
+          medicalFrozen: false,
+          awaitingPaymentPhaseNo: null,
+          awaitingPaymentPhaseName: null,
+          awaitingPaymentInvoiceCode: null,
+        });
+      }
+    }
+    if (inv.horseId) {
+      const horse = await get<{ id: string; name: string; trainingLocked?: boolean; clinicallyRecoveredAt?: string | null; recoveryCaseId?: string | null }>(`/horses/${inv.horseId}`).catch(() => null);
+      if (horse?.trainingLocked && horse.clinicallyRecoveredAt && horse.recoveryCaseId) {
+        const [cases, invoices] = await Promise.all([
+          get<{ id: string; horseId: string; status: string }[]>('/vetCases'),
+          get<OwnerInvoice[]>('/invoices'),
+        ]);
+        const caseProtos = new Set(allProtocols.filter((pr) => pr.caseId === horse.recoveryCaseId).map((pr) => pr.id));
+        const unpaid = invoices.some((other) =>
+          !['PAID', 'ACTIVE', 'REFUNDED', 'REFUND_PENDING', 'CANCELLED'].includes(other.status)
+          && (other.lines.some((l) => l.protocolId && caseProtos.has(l.protocolId)) || [...caseProtos].some((pid) => (other.service ?? '').includes(pid))),
+        );
+        const otherOpen = cases.some((c) => c.horseId === horse.id && c.id !== horse.recoveryCaseId && c.status !== 'CLOSED')
+          || allProtocols.some((pr) => pr.horseId === horse.id && !['COMPLETED', 'SUPERSEDED', 'CANCELLED'].includes(pr.state));
+        if (!unpaid && !otherOpen) {
+          await http.patch(`/horses/${horse.id}`, { trainingLocked: false, lock: null });
+          await addAudit(SYSTEM, { action: 'AUTO_UNLOCK_AFTER_PAYMENT', label: 'Mở khóa huấn luyện tự động sau khi tất toán ca đã hồi phục', object: `${horse.name} · ${horse.recoveryCaseId}`, area: 'med', from: 'Khóa tập', to: 'Được tập' });
+        }
+      }
     }
     await addAudit(SYSTEM, { action: 'PAYMENT_VERIFIED', label: 'Xác minh thanh toán (IPN)', object: `${p.id} · ${inv.id}`, area: 'fin', from: inv.status, to, reason: `Mã NH ${bankRef} · ${p.amount.toLocaleString('vi-VN')} ₫` });
     return data;

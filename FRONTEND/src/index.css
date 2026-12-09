@@ -19,9 +19,11 @@
 }
 
 body {
-  background-color: var(--bg);
-  font-family: 'Inter', sans-serif;
+  background: var(--canvas-aura, var(--bg));
+  background-attachment: fixed;
+  font-family: var(--font-sans);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -31,16 +33,16 @@ a {
 .btn-primary {
   --bs-btn-bg: var(--primary);
   --bs-btn-border-color: var(--primary);
-  --bs-btn-hover-bg: #123526;
-  --bs-btn-hover-border-color: #123526;
-  --bs-btn-active-bg: #0e2a1d;
-  --bs-btn-active-border-color: #0e2a1d;
+  --bs-btn-hover-bg: var(--primary-hover);
+  --bs-btn-hover-border-color: var(--primary-hover);
+  --bs-btn-active-bg: var(--primary-hover);
+  --bs-btn-active-border-color: var(--primary-hover);
 }
 
 .form-control:focus,
 .form-select:focus {
   border-color: var(--primary-light);
-  box-shadow: 0 0 0 0.2rem rgba(45, 106, 79, 0.15);
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
 .register-page {

@@ -33,7 +33,7 @@ export interface LandingContent {
     middle: { stamp: string; title: string; text: string; button: string };
     right: { title: string; link: string; alt: string };
   };
-  services: { kicker: string; title: string; lead: string; items: Service[]; chart: string };
+  services: { kicker: string; title: string; lead: string; items: Service[]; chart: { caption: string; upper: string; lower: string; paused: string; hr: string; speed: string } };
   process: { kicker: string; title: string; lead: string; steps: Step[] };
   team: { kicker: string; title: string; lead: string; tabs: TeamTab[]; forYouLabel: string };
   promises: { kicker: string; title: string; items: { quote: string; by: string }[]; prev: string; next: string };
@@ -62,9 +62,9 @@ const vi: LandingContent = {
   services: {
     kicker: 'Dịch vụ', title: 'Mọi điều ngựa của bạn cần, ở một nơi',
     lead: 'Từ chỗ ở, bữa ăn, buổi tập đến những lần khám bệnh — câu lạc bộ chăm lo trọn vẹn để ngựa luôn khỏe và giữ phong độ.',
-    chart: 'Buổi tập tự dừng khi nhịp tim vượt ngưỡng',
+    chart: { caption: 'Vượt ngưỡng 5 lần liên tiếp thì buổi tập tạm dừng chờ HLV', upper: 'Ngưỡng trên', lower: 'Ngưỡng dưới − 5', paused: 'Tạm dừng', hr: 'Nhịp tim (bpm)', speed: 'Tốc độ (km/h)' },
     items: [
-      { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Huấn luyện theo giáo án', text: 'Huấn luyện viên xây dựng giáo án riêng cho từng con ngựa theo từng giai đoạn. Mỗi buổi tập đều được theo dõi nhịp tim; nếu vượt ngưỡng an toàn, buổi tập dừng ngay để huấn luyện viên điều chỉnh.', points: ['Giáo án riêng cho từng ngựa', 'Theo dõi nhịp tim mỗi buổi', 'Đánh giá sau mỗi buổi tập', 'Nghỉ ngơi hợp lý trước ngày thi'] },
+      { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Huấn luyện theo giáo án', text: 'Huấn luyện viên xây dựng giáo án riêng cho từng con ngựa theo từng giai đoạn. Mỗi buổi tập đều được theo dõi nhịp tim; nếu vượt ngưỡng an toàn 5 lần liên tiếp, buổi tập tạm dừng và báo huấn luyện viên điều chỉnh.', points: ['Giáo án riêng cho từng ngựa', 'Theo dõi nhịp tim mỗi buổi', 'Đánh giá sau mỗi buổi tập', 'Nghỉ ngơi hợp lý trước ngày thi'] },
       { id: 'service-health', icon: 'heart', size: 'md', title: 'Thú y & điều trị', text: 'Bác sĩ thú y khám định kỳ, tiêm phòng, tẩy giun và điều trị theo phác đồ khi ngựa không khỏe.', points: ['Tiêm phòng đúng lịch', 'Điều trị theo phác đồ'] },
       { id: 'service-stable', icon: 'stable', size: 'md', title: 'Lưu chuồng & dinh dưỡng', text: 'Chuồng riêng theo khu, người chăm ngựa chăm sóc hằng ngày và thực đơn dinh dưỡng được bác sĩ duyệt.', points: ['Chăm sóc hằng ngày', 'Thực đơn dinh dưỡng'] },
       { id: 'service-race', icon: 'trend', size: 'sm', title: 'Tham gia giải đấu', text: 'Xem các giải phù hợp với ngựa của bạn và đề xuất tham gia; câu lạc bộ chuẩn bị hồ sơ đăng ký giải.', points: ['Gợi ý giải phù hợp'] },
@@ -94,7 +94,7 @@ const vi: LandingContent = {
     kicker: 'Cam kết', title: 'An toàn cho ngựa của bạn', prev: 'Cam kết trước', next: 'Cam kết sau',
     items: [
       { quote: 'Ngựa đang được bác sĩ yêu cầu nghỉ sẽ không bị đưa vào tập luyện hay thi đấu, cho đến khi bác sĩ cho phép.', by: 'Sức khỏe trước tiên' },
-      { quote: 'Mỗi buổi tập đều được theo dõi nhịp tim. Vượt ngưỡng an toàn là dừng ngay để huấn luyện viên điều chỉnh.', by: 'Tập luyện an toàn' },
+      { quote: 'Mỗi buổi tập đều được theo dõi nhịp tim. Vượt ngưỡng an toàn 5 lần liên tiếp là tạm dừng và báo huấn luyện viên.', by: 'Tập luyện an toàn' },
       { quote: 'Ngựa không tập cường độ cao trong 7 ngày trước ngày thi đấu, để vào giải với thể trạng tốt nhất.', by: 'Nghỉ ngơi trước giải' },
       { quote: 'Mọi chi phí đều có hóa đơn rõ ràng; thanh toán qua VNPay và chỉ được ghi nhận khi giao dịch được xác minh.', by: 'Minh bạch chi phí' },
     ],
@@ -137,9 +137,9 @@ const en: LandingContent = {
   services: {
     kicker: 'Services', title: 'Everything your horse needs, in one place',
     lead: 'Stabling, feeding, training and veterinary care — the club looks after it all so your horse stays healthy and in form.',
-    chart: 'Sessions stop when heart rate crosses the limit',
+    chart: { caption: 'Five readings in a row above the limit pause the session for the trainer', upper: 'Upper limit', lower: 'Lower limit − 5', paused: 'Paused', hr: 'Heart rate (bpm)', speed: 'Speed (km/h)' },
     items: [
-      { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Planned training', text: 'Trainers build a phased plan for every horse. Each session is heart-rate monitored; if it crosses the safe limit the session stops so the trainer can adjust.', points: ['A plan for each horse', 'Heart rate every session', 'Feedback after each session', 'Proper rest before race day'] },
+      { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Planned training', text: 'Trainers build a phased plan for every horse. Each session is heart-rate monitored; if it stays above the safe limit for five readings in a row the session pauses and the trainer is alerted.', points: ['A plan for each horse', 'Heart rate every session', 'Feedback after each session', 'Proper rest before race day'] },
       { id: 'service-health', icon: 'heart', size: 'md', title: 'Veterinary care', text: 'Regular check-ups, vaccination, deworming and protocol-based treatment when your horse is unwell.', points: ['Vaccinations on schedule', 'Clear treatment plans'] },
       { id: 'service-stable', icon: 'stable', size: 'md', title: 'Stabling & nutrition', text: 'Stalls by zone, daily grooming and a vet-approved diet.', points: ['Daily care', 'Nutrition plans'] },
       { id: 'service-race', icon: 'trend', size: 'sm', title: 'Race entries', text: 'See races that suit your horse and propose an entry; the club prepares the dossier.', points: ['Suitable races suggested'] },
@@ -169,7 +169,7 @@ const en: LandingContent = {
     kicker: 'Our promise', title: 'Safety for your horse', prev: 'Previous', next: 'Next',
     items: [
       { quote: 'A horse the vet has told to rest is never put into training or a race until the vet allows it.', by: 'Health first' },
-      { quote: 'Every session is heart-rate monitored. Crossing the safe limit stops the session for the trainer to adjust.', by: 'Safe training' },
+      { quote: 'Every session is heart-rate monitored. Five readings in a row above the safe limit pause the session and alert the trainer.', by: 'Safe training' },
       { quote: 'No high-intensity work in the 7 days before a race, so your horse arrives in top condition.', by: 'Rest before racing' },
       { quote: 'Every cost comes with a clear invoice; VNPay payments are recorded only once verified.', by: 'Transparent costs' },
     ],
