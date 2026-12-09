@@ -144,7 +144,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
               </div>
               <div className="ht-field">
                 <label className="ht-label" htmlFor="start">Ngày &amp; giờ bắt đầu<span className="ht-req">*</span></label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 122px', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(180px, 1fr)', gap: 12 }}>
                   <input id="start" type="date" className="ht-input" value={startDate} min={MIN_START} onChange={(e) => setStartDate(e.target.value)} aria-invalid={(tried && !!errors.start && !startDate) || undefined} />
                   <input id="start-time" type="time" className="ht-input" data-testid="plan-start-time-input" aria-label="Giờ bắt đầu" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-invalid={(tried && !!errors.start && !timeOk(startTime)) || undefined} />
                 </div>

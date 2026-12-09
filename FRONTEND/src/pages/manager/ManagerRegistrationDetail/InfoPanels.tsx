@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { managerApi, type Registration } from '../../../api/managerApi';
-import type { ApiError } from '../../../api/http';
+import type { Registration } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { HorsePhoto } from '../../../features/horse-photo';
-import { Badge, Callout, Panel, Timeline, TimelineItem } from '../../../components/ui/Ht';
+import { AttachmentPreviewDialog, type PreviewAttachment } from '../../../features/registration-attachments';
+import { Badge, Panel, Timeline, TimelineItem } from '../../../components/ui/Ht';
 
 const twoCols: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 32px' };
 
@@ -50,23 +50,10 @@ const shortFileName = (name: string, max = 32) => {
 };
 
 export const Attachments: React.FC<{ reg: Registration }> = ({ reg: d }) => {
-  const [error, setError] = useState('');
-  const [opening, setOpening] = useState<number | null>(null);
-  const open = async (id: number) => {
-    setError('');
-    setOpening(id);
-    try {
-      await managerApi.openAttachment(id);
-    } catch (e) {
-      setError((e as ApiError).message ?? 'Không mở được tệp.');
-    } finally {
-      setOpening(null);
-    }
-  };
+  const [preview, setPreview] = useState<PreviewAttachment | null>(null);
   return (
     <Panel as="h3" title="Tệp đính kèm" right={<span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{d.attachments.length} tệp</span>}>
       <div className="ht-panel__body" style={{ paddingBottom: 12 }}>
-        {error && <Callout tone="danger" style={{ marginBottom: 10 }}>{error}</Callout>}
         {!d.attachments.length && <p className="ht-muted" data-testid="attachments-empty" style={{ margin: 0 }}>Chủ ngựa chưa đính kèm giấy tờ nào cho hồ sơ này.</p>}
         {d.attachments.map((a) => (
           <div key={a.beId ?? a.name} className="ht-doc">
@@ -77,13 +64,19 @@ export const Attachments: React.FC<{ reg: Registration }> = ({ reg: d }) => {
               <div className="ht-doc__meta">{a.meta}</div>
             </div>
             {a.beId !== undefined && (
-              <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`view-attachment-${a.beId}`} disabled={opening === a.beId} onClick={() => open(a.beId!)}>
-                <Icon name="eye" size={14} />{opening === a.beId ? 'Đang mở…' : 'Xem'}
+              <button
+                type="button"
+                className="ht-btn ht-btn--ghost ht-btn--sm"
+                data-testid={`view-attachment-${a.beId}`}
+                onClick={() => setPreview({ beId: a.beId!, name: a.name, file: a.file, meta: a.meta })}
+              >
+                <Icon name="eye" size={14} />Xem
               </button>
             )}
           </div>
         ))}
       </div>
+      <AttachmentPreviewDialog item={preview} onClose={() => setPreview(null)} />
     </Panel>
   );
 };
