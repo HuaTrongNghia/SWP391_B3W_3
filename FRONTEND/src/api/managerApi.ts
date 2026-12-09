@@ -193,6 +193,12 @@ export const managerApi = {
     await addAudit(actor, { action: 'RESEND_STAFF_CONFIRMATION', label: 'Gửi lại mail xác nhận tài khoản', object: `${user.username} · ${user.email}`, area: 'acct' });
     return res.data.message;
   },
+  async fetchAttachmentBlob(attachmentId: number) {
+    if (!USE_BACKEND) throw new Error('Tệp chỉ xem được khi chạy với server.');
+    const res = await be.get<Blob>(`/horses/registration-attachments/${attachmentId}/file`, { responseType: 'blob' });
+    const mimeType = res.data.type || String(res.headers['content-type'] ?? '');
+    return { url: URL.createObjectURL(res.data), mimeType };
+  },
   async openAttachment(attachmentId: number) {
     if (!USE_BACKEND) throw new Error('Tệp chỉ xem được khi chạy với server.');
     const tab = window.open('', '_blank');

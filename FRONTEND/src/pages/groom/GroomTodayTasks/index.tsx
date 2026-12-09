@@ -20,6 +20,7 @@ const weekday = (ddmmyyyy: string) => {
   return WEEKDAYS[new Date(y, m - 1, d).getDay()];
 };
 import { CompleteTaskDialog } from './CompleteTaskDialog';
+import { TodayFeedingSummary } from './TodayFeedingSummary';
 import { PendingAssignments } from '../../../features/assignment-confirm/PendingAssignments';
 
 type Tab = 'ALL' | TaskType;
@@ -71,6 +72,8 @@ export const GroomTodayTasks: React.FC = () => {
         {list.map((t) => <TaskCard key={t.id} task={t} horse={horses.find((h) => h.id === t.horseId)} onDone={setDoneFor} />)}
         {list.length === 0 && <div className="ht-empty">Không có công việc.</div>}
       </div>
+
+      {isToday && <TodayFeedingSummary tasks={tasks} zones={groom.zones} />}
 
       <div className="ht-overline" style={{ textAlign: 'center', margin: '28px 0 12px' }}>Thao tác nhanh</div>
       <div className="ht-quick">

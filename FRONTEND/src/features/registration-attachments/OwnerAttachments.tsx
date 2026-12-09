@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { USE_BACKEND } from '../../api/beClient';
-import { managerApi, type Registration } from '../../api/managerApi';
+import type { Registration } from '../../api/managerApi';
 import { useAction } from '../../hooks/useAction';
 import { Icon } from '../../components/ui/Icon';
 import { Callout } from '../../components/ui/Ht';
+import { AttachmentPreviewDialog, type PreviewAttachment } from './AttachmentPreviewDialog';
 import { downloadAttachment, replaceAttachment, type DocType } from './attachmentApi';
 import { needsShrink, prepareDoc } from './prepareDoc';
 
@@ -22,6 +23,7 @@ export const OwnerAttachments: React.FC<{ reg: Registration; onChanged: () => vo
   const input = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<{ kind: DocKind; old?: Attachment } | null>(null);
   const [working, setWorking] = useState<string | null>(null);
+  const [preview, setPreview] = useState<PreviewAttachment | null>(null);
   if (!USE_BACKEND) return null;
   const editable = reg.status === 'Pending' && !!reg.beId;
   const missing = DOC_KINDS.filter((k) => !reg.attachments.some((a) => a.docType === k.docType));
@@ -60,7 +62,7 @@ export const OwnerAttachments: React.FC<{ reg: Registration; onChanged: () => vo
               <b>{a.name}</b>
               <small style={{ display: 'block', color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={a.file}>{st ?? `${a.file ? `${a.file} · ` : ''}${a.meta}`}</small>
             </span>
-            {a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`owner-view-attachment-${a.beId}`} onClick={() => run(() => managerApi.openAttachment(a.beId as number))}>Xem</button>}
+            {a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`owner-view-attachment-${a.beId}`} onClick={() => setPreview({ beId: a.beId as number, name: a.name, file: a.file, meta: a.meta })}>Xem</button>}
             {a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`owner-download-attachment-${a.beId}`} onClick={() => run(() => downloadAttachment(a.beId as number, a.file || a.name))}>Tải về</button>}
             {editable && a.beId && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`edit-attachment-${a.beId}`} disabled={busy} onClick={() => choose(kindOf(a), a)}><Icon name="refresh" size={14} />Sửa</button>}
           </div>
@@ -76,6 +78,7 @@ export const OwnerAttachments: React.FC<{ reg: Registration; onChanged: () => vo
       {editable && <small style={{ color: 'var(--muted)' }}>PDF, JPG hoặc PNG · tối đa 4 MB (ảnh lớn hơn được tự nén). Chỉ sửa được khi hồ sơ còn chờ duyệt.</small>}
       <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png" hidden data-testid={`attachment-file-input-${reg.id}`} onChange={(e) => { void onPicked(e.target.files?.[0]); e.target.value = ''; }} />
       {error && <Callout tone="danger">{error}</Callout>}
+      <AttachmentPreviewDialog item={preview} onClose={() => setPreview(null)} />
     </div>
   );
 };
