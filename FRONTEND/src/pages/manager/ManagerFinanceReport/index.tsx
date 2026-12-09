@@ -12,7 +12,7 @@ export const ManagerFinanceReport: React.FC = () => {
   if (!r) return <div className="ht ht-page"><Loading /></div>;
 
   const max = Math.max(1, ...r.months.map((m) => m.billed));
-  const agingTotal = r.aging.reduce((s, a) => s + a.amount, 0) || 1;
+  const agingTotal = r.aging.reduce((s, a) => s + a.amount, 0);
   const serviceTotal = r.byService.reduce((s, a) => s + a.amount, 0) || 1;
 
   return (
@@ -55,6 +55,13 @@ export const ManagerFinanceReport: React.FC = () => {
 
           <Panel title="Tuổi nợ" sub="Theo mốc BR_12 (ân hạn 10 ngày) và BR_13 (đình chỉ từ ngày 25)">
             <table className="ht-table">
+              <colgroup>
+                <col style={{ width: '36%' }} />
+                <col style={{ width: '20%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '12%' }} />
+              </colgroup>
               <thead><tr><th>Nhóm</th><th>Hóa đơn</th><th className="num">Số hóa đơn</th><th className="num">Số tiền</th><th className="num">Tỷ trọng</th></tr></thead>
               <tbody>
                 {r.aging.map((a) => (
@@ -63,14 +70,14 @@ export const ManagerFinanceReport: React.FC = () => {
                     <td className="id">{a.ids}</td>
                     <td className="num">{a.count}</td>
                     <td className="num">{money(a.amount)}</td>
-                    <td className="num">{Math.round((a.amount / agingTotal) * 100)}%</td>
+                    <td className="num">{agingTotal > 0 ? Math.round((a.amount / agingTotal) * 100) : 0}%</td>
                   </tr>
                 ))}
                 <tr>
                   <td className="strong">Tổng</td><td />
                   <td className="num strong">{r.aging.reduce((s, a) => s + a.count, 0)}</td>
                   <td className="num strong">{money(agingTotal)}</td>
-                  <td className="num strong">100%</td>
+                  <td className="num strong">{agingTotal > 0 ? '100%' : '0%'}</td>
                 </tr>
               </tbody>
             </table>
