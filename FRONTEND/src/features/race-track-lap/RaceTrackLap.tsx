@@ -41,9 +41,19 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
   const [replayM, setReplayM] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [tipAt, setTipAt] = useState<Point | null>(null);
+  const [stepping, setStepping] = useState(false);
+  const lastCovered = useRef(covered);
 
   const shownM = replayM ?? covered;
   const replaying = replayM !== null;
+
+  useEffect(() => {
+    if (covered === lastCovered.current) return undefined;
+    lastCovered.current = covered;
+    setStepping(true);
+    const timer = window.setTimeout(() => setStepping(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [covered]);
 
   useEffect(() => {
     const el = host.current;
@@ -75,7 +85,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
     const sc = sceneRef.current;
     if (!sc || !ready) return;
     sc.setProgress(total ? shownM / total : 0);
-    sc.setGalloping(replaying || (live && covered < total));
+    sc.setGalloping(replaying || (live && stepping && covered < total));
     sc.setFlags(checkpoints.map((c) => flagState(c, shownM)));
   });
 

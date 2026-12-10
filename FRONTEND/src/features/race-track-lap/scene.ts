@@ -157,7 +157,7 @@ export const createTrackScene = (
   onError: () => void,
 ): TrackScene => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   host.appendChild(renderer.domElement);
 
@@ -189,6 +189,9 @@ export const createTrackScene = (
   let action: THREE.AnimationAction | null = null;
   let galloping = false;
   let fraction = 0;
+  let dirty = true;
+  let visible = true;
+  controls.addEventListener('change', () => { dirty = true; });
 
   new GLTFLoader().load(modelUrl, (gltf) => {
     const model = gltf.scene;
@@ -200,6 +203,7 @@ export const createTrackScene = (
     model.rotation.y = HORSE_YAW;
     model.traverse((o) => { o.castShadow = true; });
     horse.add(model);
+    dirty = true;
     if (gltf.animations[0]) {
       mixer = new THREE.AnimationMixer(model);
       action = mixer.clipAction(gltf.animations[0]);
@@ -212,6 +216,7 @@ export const createTrackScene = (
     const p = stadiumPoint(fraction);
     horse.position.set(p.x, 0.04, p.z);
     horse.rotation.y = p.heading;
+    dirty = true;
   };
   place();
 
@@ -220,9 +225,12 @@ export const createTrackScene = (
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    dirty = true;
   };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  const viewport = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; dirty = true; });
+  viewport.observe(host);
   resize();
 
   const clock = new THREE.Clock();
@@ -231,8 +239,12 @@ export const createTrackScene = (
   const loop = () => {
     frame = requestAnimationFrame(loop);
     const dt = clock.getDelta();
-    mixer?.update(dt);
+    if (!visible || document.hidden) return;
     controls.update();
+    const moving = galloping && !!mixer;
+    if (moving) mixer?.update(dt);
+    if (!dirty && !moving) return;
+    dirty = false;
     renderer.render(scene, camera);
     const w = host.clientWidth, h = host.clientHeight;
     onFrame(flags.map((f) => {
@@ -244,19 +256,22 @@ export const createTrackScene = (
 
   return {
     setProgress: (f) => { fraction = Math.max(0, Math.min(1, f)); place(); },
-    setGalloping: (on) => { galloping = on; if (action) action.paused = !on; },
+    setGalloping: (on) => { galloping = on; dirty = true; if (action) action.paused = !on; },
     zoom: (factor) => {
       const offset = camera.position.clone().sub(controls.target);
       offset.setLength(Math.min(MAX_DISTANCE, Math.max(MIN_DISTANCE, offset.length() * factor)));
       camera.position.copy(controls.target).add(offset);
+      dirty = true;
     },
     setFlags: (states) => states.forEach((s, i) => {
       const m = flags[i]?.cloth.material as THREE.MeshLambertMaterial | undefined;
       m?.color.setHex(FLAG_COLORS[s]);
+      dirty = true;
     }),
     dispose: () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      viewport.disconnect();
       controls.dispose();
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Line) {
