@@ -122,3 +122,13 @@ test('once the trainer acknowledges the alert the groom can no longer stop the s
   await expect(page.getByTestId('sim-trainer-acknowledged')).toBeVisible();
   await expect(page.getByTestId('sim-groom-stop')).toHaveCount(0);
 });
+
+test('a non-simulated paused session can enable simulation and demo controls', async ({ page }) => {
+  await signIn(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0022');
+  await expect(page.getByTestId('enable-sim-btn')).toBeVisible();
+  await page.getByTestId('enable-sim-btn').click();
+  await expect(page.getByTestId('sim-panel')).toBeVisible();
+  await expect(page.getByTestId('sim-demo-exceed')).toBeVisible();
+  await expect(page.getByTestId('sim-demo-recovery')).toBeVisible();
+});
