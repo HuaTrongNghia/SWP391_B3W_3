@@ -94,17 +94,21 @@ const decisionFrom = (s: BeMonitor) => {
   }
   return null;
 };
-const monitor = (s: BeMonitor) => ({
-  thresholds: { hr: s.maxHeartRate ?? 180, hrMin: s.minHeartRate ?? null, speed: Number(s.maxSpeedKmh ?? 60) },
-  readings: (s as BeSimulation).simulated ? simulatedReadings(s) : s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
-  recovery: (s as BeSimulation).simulated ? [] : toReadings(s.recovery),
-  totalDistanceM: s.totalDistanceM == null ? null : Number(s.totalDistanceM), targetSpeedKmh: s.targetSpeedKmh == null ? null : Number(s.targetSpeedKmh),
-  segments: (s.segments ?? []).map((x) => ({ segmentNo: x.segmentNo, label: x.label ?? null, stageNo: x.stageNo ?? null, subsegmentNo: x.subsegmentNo ?? null, fromM: Number(x.fromM), toM: Number(x.toM), recorded: !!x.recorded })),
-  monitoringStatus: s.monitoringStatus ?? null,
-  ...(s.startedAt ? { startedAt: hhmm(s.startedAt) } : {}),
-  ...(s.pausedAt ? { pausedAt: hhmm(s.pausedAt), pausedReason: s.pausedReason ?? '' } : {}),
-  ...simulationFromBe(s as BeSimulation),
-});
+const monitor = (s: BeMonitor) => {
+  const sim = simulationFromBe(s as BeSimulation);
+  const simulated = 'simulated' in sim && !!sim.simulated;
+  return {
+    thresholds: { hr: s.maxHeartRate ?? 180, hrMin: s.minHeartRate ?? null, speed: Number(s.maxSpeedKmh ?? 60) },
+    readings: simulated ? simulatedReadings(s) : s.readings?.length ? toReadings(s.readings) : readingsFromNotes(s.notes, hhmm(s.sessionDate)),
+    recovery: simulated ? [] : toReadings(s.recovery),
+    totalDistanceM: s.totalDistanceM == null ? null : Number(s.totalDistanceM), targetSpeedKmh: s.targetSpeedKmh == null ? null : Number(s.targetSpeedKmh),
+    segments: (s.segments ?? []).map((x) => ({ segmentNo: x.segmentNo, label: x.label ?? null, stageNo: x.stageNo ?? null, subsegmentNo: x.subsegmentNo ?? null, fromM: Number(x.fromM), toM: Number(x.toM), recorded: !!x.recorded })),
+    monitoringStatus: s.monitoringStatus ?? null,
+    ...(s.startedAt ? { startedAt: hhmm(s.startedAt) } : {}),
+    ...(s.pausedAt ? { pausedAt: hhmm(s.pausedAt), pausedReason: s.pausedReason ?? '' } : {}),
+    ...sim,
+  };
+};
 const plusMinutes = (time: string, minutes: number) => {
   const [h, m] = time.split(':').map(Number);
   if (!Number.isFinite(h) || !Number.isFinite(m)) return '—';

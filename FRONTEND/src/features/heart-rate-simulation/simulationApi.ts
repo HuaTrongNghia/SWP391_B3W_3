@@ -47,6 +47,27 @@ export const simulationApi = {
     });
   },
 
+  async enable(s: TrainingSession) {
+    const paused = s.status === 'PAUSED_PENDING_TRAINER';
+    if (!running(s) && !paused) throw new Error('Chỉ bật mô phỏng khi phiên đang diễn ra hoặc đang tạm dừng.');
+    if (USE_BACKEND) {
+      const sample = generateSample(s, paused ? 'standing' : 'normal', s.readings[s.readings.length - 1]);
+      if (paused && s.totalDistanceM == null) {
+        await be.post(`/training-sessions/${s.id}/recovery`, { heartRate: sample.hr, simulated: true });
+      } else {
+        await be.post(`/training-sessions/${s.id}/readings`, { heartRate: sample.hr, speedKmh: paused ? 0 : sample.speed, simulated: true });
+      }
+      return fresh(s.id);
+    }
+    const total = s.totalDistanceM ?? DEFAULT_DISTANCE_M;
+    const covered = s.distanceCoveredM ?? 0;
+    return save(s.id, {
+      simulated: true, totalDistanceM: total, distanceCoveredM: covered, segments: simSegments(total, covered),
+      monitoringStatus: s.monitoringStatus ?? 'NO_READINGS', consecutiveExceedCount: s.consecutiveExceedCount ?? 0,
+      trainingAlerts: s.trainingAlerts ?? [], recoveryState: s.recoveryState ?? null, adjustmentCount: s.adjustmentCount ?? 0, summary: null,
+    });
+  },
+
   async addReading(s: TrainingSession, sample: SimSample, actor: Actor, asRecovery = false) {
     const paused = s.status === 'PAUSED_PENDING_TRAINER';
     if (!running(s) && !paused) throw new Error('Phiên không còn diễn ra.');
