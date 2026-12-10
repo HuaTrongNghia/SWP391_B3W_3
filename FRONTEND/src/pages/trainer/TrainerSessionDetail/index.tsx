@@ -12,6 +12,7 @@ import { MetricsPanel } from './MetricsPanel';
 import { DecisionForm } from './DecisionForm';
 import { DecisionRecord, SessionSide } from './SessionSide';
 import { EvaluateDialog } from '../TrainerSchedule/EvaluateDialog';
+import { RaceTrackLap } from '../../../features/race-track-lap';
 
 export const TrainerSessionDetail: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
@@ -67,6 +68,7 @@ export const TrainerSessionDetail: React.FC = () => {
               <div className="ht-panel__body"><SessionSummary session={s} live={live} /></div>
             </Panel>
           )}
+          <RaceTrackLap session={s} />
           <LiveHrChart session={s} />
           <MetricsPanel session={s} />
           {pending ? (unseenAlerts(s).length ? null : <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} />) : s.decision ? <DecisionRecord decision={s.decision} /> : null}
