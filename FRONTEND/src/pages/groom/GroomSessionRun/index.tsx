@@ -87,6 +87,18 @@ export const GroomSessionRun: React.FC = () => {
       <div className="ht-cols">
         <div>
           {simulated && (running || paused) && <SimulationPanel session={s} actor={actor} onChange={reload} />}
+          {!simulated && (running || paused) && (
+            <Panel
+              title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>Theo dõi nhịp tim trực tiếp <Badge tone="demo">MÔ PHỎNG</Badge></span>}
+              sub="Phiên này đang ở chế độ nhập thủ công. Bật mô phỏng để tự sinh số đo nhịp tim và dùng nút Demo vượt ngưỡng / Demo hồi phục."
+              right={
+                <button type="button" className="ht-btn ht-btn--primary" data-testid="enable-sim-btn" disabled={act.busy}
+                  onClick={() => act.run(() => simulationApi.enable(s), 'Đã bật chế độ mô phỏng nhịp tim.')}>
+                  <Icon name="pulse" size={16} />Bật mô phỏng & Demo
+                </button>
+              }
+            />
+          )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
           <SegmentTrack session={s} />
           <LiveHrChart session={s} />

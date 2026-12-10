@@ -6,6 +6,7 @@ export interface BeSimulation {
   recoveryState?: string | null; distanceCoveredM?: number | string | null;
   alerts?: BeAlert[] | null; adjustments?: unknown[] | null; recoveryDurationSeconds?: number | null; summary?: SimSummary | null;
   readings?: { simulated?: boolean | null; isRecovery?: boolean | null }[] | null;
+  recovery?: { simulated?: boolean | null }[] | null;
   canGroomStop?: boolean | null; stoppedBy?: string | null; stopCaseCode?: string | null;
 }
 
@@ -18,7 +19,7 @@ const stoppedByOf = (v?: string | null) => {
 };
 
 export const simulationFromBe = (s: BeSimulation) => {
-  const simulated = !!s.simulated || !!s.readings?.some((r) => r.simulated);
+  const simulated = !!s.simulated || !!s.readings?.some((r) => r.simulated) || !!s.recovery?.some((r) => r.simulated);
   if (!simulated) return {};
   const recovery = (s.recoveryState ?? '').toUpperCase();
   const alerts: TrainingAlert[] = (s.alerts ?? []).map((a, i) => ({
