@@ -4,7 +4,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+<<<<<<< HEAD
     { "source": "/api/:path*", "destination": "https://terry.tail5e25a5.ts.net/api/:path*" },
+=======
+    { "source": "/api/:path*", "destination": "http://103.245.237.252:8080/api/:path*" },
+>>>>>>> main
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
