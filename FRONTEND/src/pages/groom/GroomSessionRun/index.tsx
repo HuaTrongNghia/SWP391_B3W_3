@@ -13,6 +13,7 @@ import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/tra
 import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, readingSegmentLabel, segmentLabel, segmentRange } from '../../../features/session-segments';
 import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, simulationApi } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
+import { RaceTrackLap } from '../../../features/race-track-lap';
 
 export const GroomSessionRun: React.FC = () => {
   const { id = '' } = useParams();
@@ -101,6 +102,7 @@ export const GroomSessionRun: React.FC = () => {
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
           <SegmentTrack session={s} />
+          <RaceTrackLap session={s} />
           <LiveHrChart session={s} />
 
           {running && !simulated && (!segmented || segment) && (

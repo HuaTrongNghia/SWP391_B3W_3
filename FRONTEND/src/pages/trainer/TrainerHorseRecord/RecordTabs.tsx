@@ -5,7 +5,7 @@ import type { FeedRequest } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, Timeline } from '../../../components/ui/Ht';
 import { HorseBadges, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
-import { InjuryMap } from '../../../components/vet/InjuryMap';
+import { InjuryMapSwitch } from '../../../features/injury-map-3d';
 import { SessionTable } from './SessionTable';
 import { USE_BACKEND } from '../../../api/beClient';
 import { EditGuideButton } from '../../../features/plan-guide';
@@ -75,8 +75,8 @@ export const HealthTab: React.FC<{ horse: Horse }> = ({ horse }) => {
   return (
     <div className="ht-cols">
       <div>
-        <Panel title="Bản đồ chấn thương 2D" sub="Chỉ xem — ghi nhận do Bác sĩ thú y">
-          <div className="ht-panel__body"><InjuryMap injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} /></div>
+        <Panel title="Bản đồ chấn thương" sub="Chỉ xem, dạng 2D hoặc 3D — ghi nhận do Bác sĩ thú y">
+          <div className="ht-panel__body"><InjuryMapSwitch injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} /></div>
           <table className="ht-table">
             <thead><tr><th>Bộ phận</th><th>Mức độ</th><th>Ngày ghi</th><th>Bác sĩ</th><th>Ghi chú</th></tr></thead>
             <tbody>

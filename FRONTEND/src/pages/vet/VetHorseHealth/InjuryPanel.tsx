@@ -4,7 +4,7 @@ import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel } from '../../../components/ui/Ht';
-import { InjuryMap } from '../../../components/vet/InjuryMap';
+import { InjuryMapSwitch } from '../../../features/injury-map-3d';
 
 const EMPTY = { part: '', severity: 'Trung bình', note: '' };
 
@@ -32,7 +32,7 @@ export const InjuryPanel: React.FC<{ horse: VetHorse; onChanged: () => void }> =
   };
 
   return (
-    <Panel title="Bản đồ chấn thương 2D" sub="Chọn bộ phận hoặc bấm trực tiếp lên sơ đồ để đặt vị trí, rồi bấm Thêm.">
+    <Panel title="Bản đồ chấn thương" sub="Xem dạng 2D hoặc 3D. Ở chế độ 2D, chọn bộ phận hoặc bấm trực tiếp lên sơ đồ để đặt vị trí, rồi bấm Thêm.">
       <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
         <div className="ht-injury-tools">
           <select className="ht-select" value={mark.part} onChange={(e) => pickPart(e.target.value)} aria-label="Bộ phận">
@@ -46,7 +46,7 @@ export const InjuryPanel: React.FC<{ horse: VetHorse; onChanged: () => void }> =
           <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" onClick={add} disabled={busy}><Icon name="check" />Thêm</button>
         </div>
         {error && <Callout tone="danger">{error}</Callout>}
-        <InjuryMap injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} pending={pending}
+        <InjuryMapSwitch injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} pending={pending}
           onPick={(x, y) => { setPending({ x, y }); if (!mark.part) setMark({ ...mark, part: nearestPart(x, y) }); }} />
       </div>
       <table className="ht-table">
