@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://asian-generator-selecting-existing.trycloudflare.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://terry.tail5e25a5.ts.net/api/:path*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
