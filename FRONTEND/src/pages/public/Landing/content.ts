@@ -65,7 +65,11 @@ const vi: LandingContent = {
     chart: { caption: 'Vượt ngưỡng 5 lần liên tiếp thì buổi tập tạm dừng chờ HLV', upper: 'Ngưỡng trên', lower: 'Ngưỡng dưới − 5', paused: 'Tạm dừng', hr: 'Nhịp tim (bpm)', speed: 'Tốc độ (km/h)' },
     items: [
       { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Huấn luyện theo giáo án', text: 'Huấn luyện viên xây dựng giáo án riêng cho từng con ngựa theo từng giai đoạn. Mỗi buổi tập đều được theo dõi nhịp tim; nếu vượt ngưỡng an toàn 5 lần liên tiếp, buổi tập tạm dừng và báo huấn luyện viên điều chỉnh.', points: ['Giáo án riêng cho từng ngựa', 'Theo dõi nhịp tim mỗi buổi', 'Đánh giá sau mỗi buổi tập', 'Nghỉ ngơi hợp lý trước ngày thi'] },
+<<<<<<< HEAD
       { id: 'service-health', icon: 'heart', size: 'md', title: 'Thú y & điều trị', text: 'Bác sĩ thú y khám định kỳ, tiêm phòng, tẩy giun và điều trị theo phác đồ khi ngựa không khỏe.', points: ['Tiêm phòng đúng lịch', 'Điều trị theo phác đồ'] },
+=======
+      { id: 'service-health', icon: 'heart', size: 'md', title: 'Thú y & điều trị', text: 'Bác sĩ thú y khám định kỳ và điều trị theo phác đồ khi ngựa không khỏe.', points: ['Theo dõi ngựa thường xuyên', 'Điều trị theo phác đồ'] },
+>>>>>>> main
       { id: 'service-stable', icon: 'stable', size: 'md', title: 'Lưu chuồng & dinh dưỡng', text: 'Chuồng riêng theo khu, người chăm ngựa chăm sóc hằng ngày và thực đơn dinh dưỡng được bác sĩ duyệt.', points: ['Chăm sóc hằng ngày', 'Thực đơn dinh dưỡng'] },
       { id: 'service-race', icon: 'trend', size: 'sm', title: 'Tham gia giải đấu', text: 'Xem các giải phù hợp với ngựa của bạn và đề xuất tham gia; câu lạc bộ chuẩn bị hồ sơ đăng ký giải.', points: ['Gợi ý giải phù hợp'] },
       { id: 'service-app', icon: 'eye', size: 'sm', title: 'Theo dõi trực tuyến', text: 'Xem sức khỏe, buổi tập, kết quả thi và hóa đơn của ngựa bất cứ lúc nào; thanh toán qua VNPay.', points: ['Minh bạch chi phí'] },
@@ -140,7 +144,11 @@ const en: LandingContent = {
     chart: { caption: 'Five readings in a row above the limit pause the session for the trainer', upper: 'Upper limit', lower: 'Lower limit − 5', paused: 'Paused', hr: 'Heart rate (bpm)', speed: 'Speed (km/h)' },
     items: [
       { id: 'service-training', icon: 'pulse', size: 'lg', title: 'Planned training', text: 'Trainers build a phased plan for every horse. Each session is heart-rate monitored; if it stays above the safe limit for five readings in a row the session pauses and the trainer is alerted.', points: ['A plan for each horse', 'Heart rate every session', 'Feedback after each session', 'Proper rest before race day'] },
+<<<<<<< HEAD
       { id: 'service-health', icon: 'heart', size: 'md', title: 'Veterinary care', text: 'Regular check-ups, vaccination, deworming and protocol-based treatment when your horse is unwell.', points: ['Vaccinations on schedule', 'Clear treatment plans'] },
+=======
+      { id: 'service-health', icon: 'heart', size: 'md', title: 'Veterinary care', text: 'Regular check-ups and protocol-based treatment when your horse is unwell.', points: ['Regular horse monitoring', 'Clear treatment plans'] },
+>>>>>>> main
       { id: 'service-stable', icon: 'stable', size: 'md', title: 'Stabling & nutrition', text: 'Stalls by zone, daily grooming and a vet-approved diet.', points: ['Daily care', 'Nutrition plans'] },
       { id: 'service-race', icon: 'trend', size: 'sm', title: 'Race entries', text: 'See races that suit your horse and propose an entry; the club prepares the dossier.', points: ['Suitable races suggested'] },
       { id: 'service-app', icon: 'eye', size: 'sm', title: 'Follow online', text: 'Health, sessions, results and invoices anytime; pay with VNPay.', points: ['Transparent costs'] },

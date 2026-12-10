@@ -1,0 +1,952 @@
+[
+  {
+    "id": "A01",
+    "level": "Cao",
+    "kind": "Mâu thuẫn/định danh",
+    "title": "Mã Business Rule trùng và sai nhóm",
+    "docs": "SRS tr.13–14: BR_F4_01 xuất hiện hai nghĩa; BR_F5_07 xuất hiện hai lần. Rule.xlsx Sheet1 A45,A52,A58 dùng các mã tương ứng khác SRS.",
+    "actual": "Quét phần định nghĩa SRS xác nhận BR_F4_01 và BR_F5_07 bị trùng; Rule có 64 ID duy nhất. Backlog có đủ 79 FR duy nhất khớp bộ FR của SRS.",
+    "fix": "Chuẩn hóa danh mục ID một lần; BR_F4_01 chỉ là dinh dưỡng, BR_F5_01 là eligibility, BR_F5_07 là ngựa chưa duyệt; tách withdrawal thành rule riêng nếu giữ yêu cầu. Sửa mọi tham chiếu FR/UC/bảng/quyền sau đổi mã.",
+    "evidence": [],
+    "fr": [
+      "FR-04.02",
+      "FR-03.07"
+    ],
+    "br": [
+      "BR_F4_01",
+      "BR_F5_01",
+      "BR_F5_07"
+    ]
+  },
+  {
+    "id": "A02",
+    "level": "Cao",
+    "kind": "Trạng thái/bằng chứng",
+    "title": "Toàn bộ Backlog và Rule ghi Done nhưng chưa chứng minh nghiệm thu",
+    "docs": "Backlog Sheet1 J2:J80:79/79 Done; Rule Sheet1 J2:J65:64/64 Done. Cột K chủ yếu là tham chiếu SRS/UC, không phải bằng chứng test/build.",
+    "actual": "Có nhiều tiêu chí sai hoặc chưa thấy code tương ứng ở các phát hiện dưới. Done hiện không đủ để kết luận 100% yêu cầu được thực hiện và kiểm thử.",
+    "fix": "Giữ lịch sử trạng thái gốc; đề xuất Reviewed/Needs update/Partial/To verify cho từng mục. Bổ sung commit, build, môi trường, test case và evidence thật; không dùng link SRS làm chứng cứ Pass.",
+    "evidence": [],
+    "fr": [],
+    "br": []
+  },
+  {
+    "id": "A03",
+    "level": "Cao",
+    "kind": "Mâu thuẫn nội bộ",
+    "title": "Actor thi đấu và thẩm quyền y tế không nhất quán giữa Use Case và FR",
+    "docs": "SRS tr.16 UC-09 cho Manager duyệt phác đồ; tr.18 UC-26/27/29 giao đăng ký cho Manager/HLV rồi Owner duyệt. FR-02.12/04.03 và phần màn hình lại nói Manager chỉ giám sát, Owner khởi tạo. Backlog K41 vẫn trỏ UC-27/29.",
+    "actual": "POST /race-proposals chỉ Horse Owner; Manager giám sát y tế đọc; bác sĩ xác nhận phương án kho. Một hành vi có nhiều actor trái nhau trong cùng SRS.",
+    "fix": "Viết lại UC-09/26/27/29 và sơ đồ use case: Owner đề xuất; Trainer cho ý kiến; Vet khám; Owner trả phí; Manager nhập kết quả. Thống nhất tên Trainer/Head Trainer và Warehouse/Materials Manager.",
+    "evidence": [
+      [
+        "modules/tournament/controller/RaceProposalController.java",
+        "hasAuthority('Horse Owner')"
+      ],
+      [
+        "modules/medical/service/MedicalManagementService.java",
+        "public TreatmentProtocolDTO confirm"
+      ]
+    ],
+    "fr": [
+      "FR-04.03",
+      "FR-02.12"
+    ],
+    "br": []
+  },
+  {
+    "id": "A04",
+    "level": "Cao",
+    "kind": "Tài liệu lỗi thời",
+    "title": "Phân công HLV đã trực tiếp; tài liệu vẫn pending và bàn giao giáo án mở",
+    "docs": "SRS BR_F2.1_06 tr.12; §5.1 tr.20; phân quyền tr.42,49,52–53; FR-06.07 tr.93. Backlog C/F65; Rule E:G24.",
+    "actual": "PUT/DELETE /horses/{id}/assign-trainer có hiệu lực ngay; tối đa 5 ngựa thực tế; chặn khi còn PENDING/ACTIVE/PAUSED. Request HLV cũ bị vô hiệu. Groom vẫn xác nhận khu.",
+    "fix": "Tách FR-06.07 làm hai nhánh: Trainer assignment immediate và Groom zone acceptance. Bỏ popup Accept/Decline Horse Assignment; bỏ câu tự bàn giao giáo án đang mở; ghi rõ hạn mức 5 và các điều kiện chặn.",
+    "evidence": [
+      [
+        "modules/horse/controller/HorseController.java",
+        "Phân công HLV có hiệu lực ngay"
+      ],
+      [
+        "modules/horse/service/HorseServiceImpl.java",
+        "public HorseResponseDTO assignTrainer"
+      ]
+    ],
+    "fr": [
+      "FR-06.07",
+      "FR-01.02"
+    ],
+    "br": [
+      "BR_F2.1_06"
+    ]
+  },
+  {
+    "id": "A05",
+    "level": "Cao",
+    "kind": "Tài liệu lỗi thời",
+    "title": "Thiếu Owner Review sau khi HLV từ chối",
+    "docs": "SRS tr.33 popup68; §5.4 tr.50; FR-04.05 tr.84; Backlog F42:F43,F46,F76; Rule E:G57.",
+    "actual": "HLV từ chối giữ suất ở OWNER_REVIEW; Owner KEEP/CHANGE/CANCEL trong tối đa 2 ngày, bị chặn bởi hạn chung. CHANGE tạo entry mới liên kết replacesEntryId. Job dùng OWNER_EXPIRED.",
+    "fix": "Thay luồng chính FR-04.05 bằng Owner decision, thêm action/ownership/revalidation/idempotency/deadline và linked history. Cập nhật state machine, popup, authorization, job; khiếu nại chỉ ghi là legacy.",
+    "evidence": [
+      [
+        "modules/tournament/service/RaceProposalService.java",
+        "CompetitionEntry.OWNER_REVIEW"
+      ],
+      [
+        "modules/tournament/controller/RaceProposalController.java",
+        "/{id}/owner-decision"
+      ],
+      [
+        "modules/tournament/service/RaceProposalJob.java",
+        "CompetitionEntry.OWNER_REVIEW"
+      ]
+    ],
+    "fr": [
+      "FR-04.04",
+      "FR-04.05",
+      "FR-04.08",
+      "FR-07.05"
+    ],
+    "br": [
+      "BR_F5_06"
+    ]
+  },
+  {
+    "id": "A06",
+    "level": "Cao",
+    "kind": "Mâu thuẫn tài liệu/code",
+    "title": "Giải đầy và phục hồi khiếu nại được mô tả sai",
+    "docs": "SRS BR_F5_06 tr.14 nói đầy thì vô hiệu nút, trả suất về public pool; FR-04.03 lại có FIFO waitlist. FR-04.05 và Backlog F43 nói chấp nhận khiếu nại khi đầy thì đưa vào WAITLISTED.",
+    "actual": "Đề xuất mới vẫn có WAITLISTED khi đầy; quyết định khiếu nại legacy từ chối accept nếu slots.holding>=slots, không tự xếp lại WAITLISTED.",
+    "fix": "Thống nhất FIFO và không làm mất cơ hội vào hàng chờ. Sửa mô tả khiếu nại legacy theo hành vi đã chốt hoặc tạo task triển khai nhánh còn thiếu; không ghi cả hai là Done.",
+    "evidence": [
+      [
+        "modules/tournament/service/RaceProposalService.java",
+        "Giải đã đủ suất nên không thể khôi phục"
+      ],
+      [
+        "modules/tournament/controller/RaceProposalController.java",
+        "hết suất thì vào hàng chờ"
+      ]
+    ],
+    "fr": [
+      "FR-04.03",
+      "FR-04.05"
+    ],
+    "br": [
+      "BR_F5_06"
+    ]
+  },
+  {
+    "id": "A07",
+    "level": "Cao",
+    "kind": "Chưa thấy triển khai",
+    "title": "Ghi nhận gửi hồ sơ tới ban tổ chức chưa có thao tác tương ứng",
+    "docs": "SRS FR-04.09 tr.86; Backlog C/F47 yêu cầu HLV mark external submission; UC-26 tr.18 cũng nói gửi đăng ký.",
+    "actual": "RaceProposalController có create/cancel/trainer-decision/owner-decision/complaint/dossier, không thấy endpoint đánh dấu submitted; state không có chặng gửi BTC tương ứng. FR-04 giới thiệu việc gửi BTC là ngoài hệ thống.",
+    "fix": "Chốt phạm vi: nếu bên ngoài thì bỏ thao tác phần mềm mark submitted, chỉ giữ xem dossier và quy trình thủ công; nếu cần lưu xác nhận thì thêm API/field/UI/permission/test và để Pending.",
+    "evidence": [
+      [
+        "modules/tournament/controller/RaceProposalController.java",
+        "class RaceProposalController"
+      ],
+      [
+        "modules/tournament/entity/CompetitionEntry.java",
+        "public static final String REGISTERED"
+      ]
+    ],
+    "fr": [
+      "FR-04.09"
+    ],
+    "br": []
+  },
+  {
+    "id": "A08",
+    "level": "Cao",
+    "kind": "Chưa thấy triển khai",
+    "title": "Hạn mức hai buổi tập/ngày trước giải chưa có guard tương ứng",
+    "docs": "SRS BR_F5_03 tr.14; Rule E:I54 ghi tối đa2 phiên/ngày sau HLV đồng ý, trạng thái Done.",
+    "actual": "RaceTrainingGuard hiện chặn cường độ HIGH trong 7 ngày trước giải; chưa thấy đếm/ngăn phiên thứ3/ngày theo rule này. Hai luật không tương đương.",
+    "fix": "Nếu giới hạn2 là yêu cầu còn hiệu lực thì bổ sung implementation/test; nếu đã thay bằng luật nghỉ trước giải thì sửa rule sau khi được chốt, không tự coi hai luật thay thế nhau.",
+    "evidence": [
+      [
+        "modules/tournament/service/RaceTrainingGuard.java",
+        "public void assertAllowed"
+      ],
+      [
+        "modules/training/service/impl/TrainingPlanServiceImpl.java",
+        "raceTrainingGuard.assertAllowed"
+      ]
+    ],
+    "fr": [
+      "FR-04.04"
+    ],
+    "br": [
+      "BR_F5_03"
+    ]
+  },
+  {
+    "id": "A09",
+    "level": "Cao",
+    "kind": "Chưa thấy triển khai",
+    "title": "Nghỉ bảy ngày sau giải chưa được guard hiện tại bảo vệ",
+    "docs": "SRS BR_F4_08 tr.13–14; §5.4 tr.51; Backlog F48; Rule E:I51 đều ghi post-race recovery 7 ngày và Done.",
+    "actual": "Guard đã đọc chỉ kiểm cửa sổ trước ngày đua cho entry TRAINER_CONFIRMED. Ghi kết quả không thấy đặt recovery window hậu giải hoặc chặn HIGH trong7 ngày sau.",
+    "fix": "Tách pre-race và post-race thành hai rule/AC. Giữ pre-race theo code; đánh dấu post-race chưa chứng minh/thiếu triển khai và thêm test hậu giải.",
+    "evidence": [
+      [
+        "modules/tournament/service/RaceTrainingGuard.java",
+        "LocalDate windowStart = race.minusDays"
+      ],
+      [
+        "modules/tournament/service/TournamentService.java",
+        "e.setRankPosition"
+      ]
+    ],
+    "fr": [
+      "FR-04.09",
+      "FR-04.10"
+    ],
+    "br": [
+      "BR_F4_08"
+    ]
+  },
+  {
+    "id": "A10",
+    "level": "Cao",
+    "kind": "Chưa thấy triển khai",
+    "title": "Withdrawal period và HEALTHY được cam kết vượt quá eligibility hiện có",
+    "docs": "SRS BR_F5_07 đầu tiên tr.13; FR-04.02 tr.83; Backlog F40; Rule E:G53.",
+    "actual": "HorseEligibilityService kiểm approved/stall/trainer, tuổi/cân nặng/giống, VetLock, open protocol, vet-failed cùng giải, trùng ngày. Chưa thấy tính thời gian ngưng thuốc từ lần dùng thuốc; withdrawalHours hiện được lưu/hiển thị catalog. Không có check healthStatus==HEALTHY rõ ràng ở checks().",
+    "fix": "Bổ sung kiểm tra withdrawal và health nếu vẫn là yêu cầu; xác định mốc liều cuối, timezone, thuốc nhiều loại và thiếu dữ liệu. Không coi có field withdrawalHours là đã thực hiện screening.",
+    "evidence": [
+      [
+        "modules/tournament/service/HorseEligibilityService.java",
+        "public HorseEligibilityDTO checks"
+      ],
+      [
+        "modules/inventory/entity/InventoryItem.java",
+        "withdrawalHours"
+      ]
+    ],
+    "fr": [
+      "FR-04.02"
+    ],
+    "br": [
+      "BR_F5_02"
+    ]
+  },
+  {
+    "id": "A11",
+    "level": "Vừa",
+    "kind": "Sai thuật toán mô tả",
+    "title": "Xếp hạng phong độ không phải trung bình điểm HLV",
+    "docs": "SRS BR_F5_02 tr.14; Rule E:I53 nói average performance_score DESC; ví dụ8.5/7.0.",
+    "actual": "Code tính formScore 0–100 từ tối đa10 phiên trong90 ngày: tốc độ40%, HR hồi phục20%, hoàn thành15%, điểm HLV25%, phân bổ lại nếu thiếu dữ liệu; ngựa hợp lệ ưu tiên trước.",
+    "fix": "Viết rõ cửa sổ dữ liệu/trọng số/cách xử lý null/tie-break; giữ score đánh giá1–10 riêng với formScore0–100. Đồng bộ AC và ví dụ.",
+    "evidence": [
+      [
+        "modules/tournament/service/HorseEligibilityService.java",
+        "private static final int FORM_DAYS"
+      ],
+      [
+        "modules/tournament/service/HorseEligibilityService.java",
+        "double weighted"
+      ]
+    ],
+    "fr": [
+      "FR-04.02"
+    ],
+    "br": [
+      "BR_F5_02"
+    ]
+  },
+  {
+    "id": "A12",
+    "level": "Cao",
+    "kind": "Sai validation/luồng mới",
+    "title": "Form và giới hạn giáo án trong tài liệu đã lỗi thời",
+    "docs": "SRS FR-01.03 tr.67; Backlog F4/G4: tên5–80, goal>=5,1–12 tuần,200–4000m,1–7 buổi/tuần,HR120–200.",
+    "actual": "Request cho planName bắt buộc max150;goal tùy chọn max500;phases service đúng1 bộ;luồng mới dùng speed/distance dương tới100km/h/20000m,min/maxHR với max60–300. endDate có thể null;weeks/frequency là tương thích cũ, finite duration tới52 tuần.",
+    "fix": "Viết lại FR/AC theo DTO+service hiện hành và tách input mới khỏi legacy; nêu rõ endDate=null, effective phase và hoàn tất theo vòng đời phiên, không ghi bắt nhập tuần/tần suất.",
+    "evidence": [
+      [
+        "modules/training/dto/TrainingPlanCreateRequestDTO.java",
+        "private LocalDate endDate"
+      ],
+      [
+        "modules/training/dto/TrainingPlanPhaseDTO.java",
+        "private BigDecimal targetSpeedKmh"
+      ],
+      [
+        "modules/training/service/TrainingPlanPhases.java",
+        "phases.size() != 1"
+      ]
+    ],
+    "fr": [
+      "FR-01.03"
+    ],
+    "br": [
+      "BR_F2.1_01"
+    ]
+  },
+  {
+    "id": "A13",
+    "level": "Cao",
+    "kind": "Sai dữ liệu/trạng thái",
+    "title": "Số đo và điều kiện hoàn thành phải tách manual9 đoạn, legacy3 và simulation",
+    "docs": "SRS tr.33 screen75;FR-01.07 tr.68;Backlog F8/G8;Rule G33 còn RUNNING và Training_Days.",
+    "actual": "DTO HR1–300,speed0–100,segmentNo1–9,simulated;phiên mới initialize9 đoạn nhãn1.1–3.3;legacy giữ3;manual cần đủ số đoạn;simulation cần số đo và không đang chờ/hồi phục, chưa bắt đủ đường. Status thực IN_PROGRESS.",
+    "fix": "Định nghĩa hai chế độ và dữ liệu legacy rõ ràng; không dùng chung AC 'ít nhất1 reading' cho manual. Mô tả segments/snapshot/time do BE ghi và dùng IN_PROGRESS.",
+    "evidence": [
+      [
+        "modules/training/dto/SessionReadingRequestDTO.java",
+        "private Boolean simulated"
+      ],
+      [
+        "modules/training/service/SessionDistanceTracking.java",
+        "session.setSegmentCount(9)"
+      ],
+      [
+        "modules/training/service/HeartRateSimulationService.java",
+        "public void assertCompletable"
+      ]
+    ],
+    "fr": [
+      "FR-01.07"
+    ],
+    "br": [
+      "BR_F2.2_06"
+    ]
+  },
+  {
+    "id": "A14",
+    "level": "Cao",
+    "kind": "Thiếu rule an toàn",
+    "title": "Thiếu nhịp tim thấp và cơ chế năm mẫu liên tiếp của mô phỏng",
+    "docs": "SRS BR_F2.2_02 tr.12;FR-01.08 tr.69;Backlog F9;Rule F:I29 chỉ HR>max hoặc speed>max, pause ngay.",
+    "actual": "Manual và simulation không đồng nhất: HR thấp khi HR<min−5, cao khi HR>max;simulation chỉ pause/báo sau5 mẫu vượt liên tiếp,reset khi an toàn,tiếp tục các cảnh báo theo cơ chế mới;snapshot và recovery có trạng thái riêng.",
+    "fix": "Tách rule threshold khỏi rule quyết định phát cảnh báo; nêu min/max,dung sai,mẫu liên tiếp,reset,snapshot/reasons và vòng recovery. Không gọi đây là cảm biến IoT thật.",
+    "evidence": [
+      [
+        "modules/training/service/HeartRateRange.java",
+        "alertReason"
+      ],
+      [
+        "modules/training/service/HeartRateSimulationService.java",
+        "Vượt ngưỡng 5 lần"
+      ]
+    ],
+    "fr": [
+      "FR-01.08",
+      "FR-07.01"
+    ],
+    "br": [
+      "BR_F2.2_02"
+    ]
+  },
+  {
+    "id": "A15",
+    "level": "Cao",
+    "kind": "Thiếu chức năng mới",
+    "title": "Thiếu acknowledge cảnh báo và quyền Groom dừng khi HLV quá hạn",
+    "docs": "SRS FR-01.09,tr.69; authorization tr.43–45;Backlog row10 chỉ quyết định HLV.",
+    "actual": "Đã có /acknowledge-alert,/resume-training,/groom-stop. Groom được giao chỉ dừng khi pause,còn UNSEEN và HLV quá hạn; tạo ca/báo Vet,Trainer,Manager; quyết định HLV đến sau bị409.",
+    "fix": "Thêm FR/BR/Backlog và quyền Groom giới hạn; deadline theo config,mặc định10 phút; mô tả cạnh tranh stop/ack/resume và audit GROOM_STOP_SESSION.",
+    "evidence": [
+      [
+        "modules/training/controller/TrainingExecutionController.java",
+        "/{sessionId}/groom-stop"
+      ],
+      [
+        "modules/training/service/GroomSessionStopService.java",
+        "simulationView.isTrainerOverdue"
+      ]
+    ],
+    "fr": [
+      "FR-01.09",
+      "FR-06.12"
+    ],
+    "br": []
+  },
+  {
+    "id": "A16",
+    "level": "Vừa",
+    "kind": "Thiếu temporal guard",
+    "title": "Bắt đầu phiên cần cửa sổ sớm tối đa30 phút",
+    "docs": "SRS FR-01.07,tr.68 và Backlog F8 chỉ ghi đúng ngày.",
+    "actual": "SessionStartWindow kiểm cùng ngày và now>=scheduledAt−30m; không phải đúng ngày là được start bất kỳ lúc nào.",
+    "fix": "Bổ sung rule và boundary test−31/−30/−29 phút,khác ngày; giữ phân biệt confirm/start.",
+    "evidence": [
+      [
+        "modules/training/service/SessionStartWindow.java",
+        "scheduledAt.minusMinutes(30)"
+      ]
+    ],
+    "fr": [
+      "FR-01.07"
+    ],
+    "br": []
+  },
+  {
+    "id": "A17",
+    "level": "Vừa",
+    "kind": "Thiếu tính năng/khác validation",
+    "title": "Hướng dẫn tùy chỉnh và note resume chưa khớp",
+    "docs": "SRS FR-01.09 tr.69;Backlog F10 yêu cầu adjustment>=10 ký tự;không có FR riêng cho sửa guide đang chạy.",
+    "actual": "Guide có endpoint riêng và giới hạn summary1000,tối đa15 bước,mỗi bước300;standard reset mặc định,Khác cần nội dung. Resume manual kiểm nonblank,max500;simulation validate reason5–500,không phải>=10 ở mọi chế độ.",
+    "fix": "Thêm guide update/notification/ownership; chốt độ dài note mong muốn rồi đồng bộ manual/simulation; không ghi validation>=10 đã Done nếu BE chưa chặn.",
+    "evidence": [
+      [
+        "modules/training/controller/TrainingPlanGuideController.java",
+        "class TrainingPlanGuideController"
+      ],
+      [
+        "modules/training/service/SessionMonitorService.java",
+        "Phải ghi nội dung điều chỉnh"
+      ],
+      [
+        "modules/training/service/HeartRateSimulationService.java",
+        "length < 5"
+      ]
+    ],
+    "fr": [
+      "FR-01.03",
+      "FR-01.09"
+    ],
+    "br": []
+  },
+  {
+    "id": "A18",
+    "level": "Cao",
+    "kind": "Sai định tuyến/thiếu hỗ trợ ảnh",
+    "title": "Sự cố trong phiên không luôn tạo ca bác sĩ ngay; ảnh đính kèm chưa có contract",
+    "docs": "SRS BR_F3_01,tr.12;screen77 tr.34;FR-03.05 tr.77;Backlog F29/G29;Rule G35.",
+    "actual": "Trong IN_PROGRESS/PAUSED_PENDING_TRAINER,reportCase đi qua HLV,caseId null;ngoài phiên mới VetCase. CaseReportRequestDTO chỉ horseId,caseType,severity,description,không photo; complete care endpoint cũng không body note/photo như Backlog F26.",
+    "fix": "Viết hai nhánh routing và trạng thái lúc POST; bỏ khẳng định always Vet ngay. Nếu vẫn cần ảnh/note khi complete thì tạo task thực hiện; không đánh Done chỉ dựa UI giả/mock.",
+    "evidence": [
+      [
+        "modules/medical/service/MedicalService.java",
+        "public MedicalCaseDTO reportCase"
+      ],
+      [
+        "modules/medical/dto/CaseReportRequestDTO.java",
+        "class CaseReportRequestDTO"
+      ],
+      [
+        "modules/care/controller/CareTaskController.java",
+        "public ResponseEntity<ApiResponse<Void>> completeTask"
+      ]
+    ],
+    "fr": [
+      "FR-03.05",
+      "FR-03.02"
+    ],
+    "br": [
+      "BR_F3_01"
+    ]
+  },
+  {
+    "id": "A19",
+    "level": "Vừa",
+    "kind": "Sai trường/đơn vị",
+    "title": "Hộ chiếu và chiều cao hồ sơ không khớp request hiện hành",
+    "docs": "SRS BR_F1_01 tr.11;Backlog F50;Rule E:G11 ghi unique passport; Rule coi1–25 hands và120–205cm là tương đương.",
+    "actual": "Registration DTO không có passportNo;main source không thấy luồng nhập/check unique passport. weight>=0.1;heightCm120–205,1 số lẻ;heightHands là deprecated chuyển đổi. 1hand=10.16cm nên hai khoảng không tương đương.",
+    "fix": "Chốt có cần passport không; nếu có phải bổ sung field/check/DB/test. Sửa chuẩn đơn vị cm và điều kiện chuyển legacy,không ghi hai khoảng là tương đương.",
+    "evidence": [
+      [
+        "modules/horse/dto/HorseRegistrationRequestDTO.java",
+        "private BigDecimal heightCm"
+      ],
+      [
+        "modules/horse/service/HorseServiceImpl.java",
+        "public HorseResponseDTO registerHorse"
+      ]
+    ],
+    "fr": [
+      "FR-05.02"
+    ],
+    "br": [
+      "BR_F1_01"
+    ]
+  },
+  {
+    "id": "A20",
+    "level": "Cao",
+    "kind": "Yêu cầu chưa được cưỡng chế đầy đủ",
+    "title": "Hai giấy tờ bắt buộc ngay lúc submit chưa được register API bảo đảm",
+    "docs": "SRS BR_F1_07,tr.11;FR-05.02,tr.87;Backlog F50;Rule E:I17 ghi thiếu file thì reject ngay.",
+    "actual": "JSON /horses/register và multipart chỉ registration+photo tùy chọn; registerHorse tạo PENDING_REVIEW mà không kiểm attachment bắt buộc. Giấy tờ upload qua API riêng sau đăng ký; approval checklist là bước khác.",
+    "fix": "Giữ yêu cầu mandatory thì bổ sung submit/finalize hoặc request nguyên tử; nếu sản phẩm chấp nhận hồ sơ tạm thì định nghĩa Draft/Incomplete và thời điểm kiểm bắt buộc. Chưa chốt thì Partial,không sửa requirement cho giống code một cách mặc định.",
+    "evidence": [
+      [
+        "modules/horse/controller/HorseController.java",
+        "public ResponseEntity<ApiResponse<HorseResponseDTO>> registerHorse"
+      ],
+      [
+        "modules/horse/service/HorseServiceImpl.java",
+        "public HorseResponseDTO registerHorse"
+      ],
+      [
+        "modules/horse/service/RegistrationAttachmentService.java",
+        "public RegistrationAttachmentDTO upload"
+      ]
+    ],
+    "fr": [
+      "FR-05.02",
+      "FR-06.13"
+    ],
+    "br": [
+      "BR_F1_07"
+    ]
+  },
+  {
+    "id": "A21",
+    "level": "Cao",
+    "kind": "Sai contract upload",
+    "title": "Giới hạn file, remove avatar và kiểm magic bytes đang bị gom sai",
+    "docs": "SRS FR-06.04,tr.92;FR-06.13,tr.95;Backlog F50,F62,F71;Rule G17 ghi4MB cho tài liệu và avatar/magic bytes.",
+    "actual": "Giấy tờ10MiB PDF/JPG/PNG kiểm bytes;tối đa10 tệp. Avatar1MiB PNG/JPEG/WEBP kiểm MIME,size;chưa thấy kiểm magic bytes hoặc remove endpoint. Ảnh ngựa2MiB,cạnh<=4096 kiểm nội dung. SRS chưa tách các loại file.",
+    "fix": "Tạo bảng file contract riêng; nêu ảnh ngựa tùy chọn/fallback,quyền,giữ tệp khi nộp lại. Với remove avatar/magic bytes nếu vẫn là yêu cầu thì đánh Partial và triển khai/test.",
+    "evidence": [
+      [
+        "modules/horse/service/RegistrationAttachmentService.java",
+        "public static final long MAX_BYTES"
+      ],
+      [
+        "modules/auth/controller/AccountController.java",
+        "/avatar"
+      ],
+      [
+        "modules/auth/service/impl/AccountServiceImpl.java",
+        "public UserProfileResponseDTO updateAvatar"
+      ],
+      [
+        "modules/horse/service/HorsePhotoService.java",
+        "class HorsePhotoService"
+      ]
+    ],
+    "fr": [
+      "FR-05.02",
+      "FR-05.03",
+      "FR-06.04",
+      "FR-06.13"
+    ],
+    "br": [
+      "BR_F1_07"
+    ]
+  },
+  {
+    "id": "A22",
+    "level": "Cao",
+    "kind": "Mâu thuẫn nội bộ tài chính",
+    "title": "Ân hạn10 ngày sau dueDate trái công thức phí hiện tại",
+    "docs": "SRS BR_FN_02,tr.14 và §5.4 tr.51 tính từ ngày sau hạn;FR-05.09,tr.90 lại thêm10-day grace. Rule E:I60 vừa nhắc grace vừa ví dụ5 ngày đã phạt;Backlog F57/F78 không thống nhất.",
+    "actual": "BillingPolicy.lateFee=gốc×rate×daysOverdue,dueDate mặc định issue+9;không có thêm grace sau dueDate.",
+    "fix": "Chốt payment term và grace là hai khái niệm khác. Nếu giữ code:phát hành1,hạn10,ngày11 bắt đầu phí; nếu muốn grace thêm10 thì mở task thay thuật toán và test,không ghi cả hai.",
+    "evidence": [
+      [
+        "modules/finance/service/BillingPolicy.java",
+        "public BigDecimal lateFee"
+      ],
+      [
+        "modules/finance/service/BillingPolicy.java",
+        "public LocalDate dueDate"
+      ]
+    ],
+    "fr": [
+      "FR-05.09",
+      "FR-07.07"
+    ],
+    "br": [
+      "BR_FN_02"
+    ]
+  },
+  {
+    "id": "A23",
+    "level": "Cao",
+    "kind": "Sai mốc thời gian",
+    "title": "Mốc đình chỉ25 ngày bị trộn giữa ngày phát hành và ngày quá hạn",
+    "docs": "SRS BR_FN_03,tr.14 ghi từ phát hành;FR-05.09,tr.90 và Backlog F57 nói25 ngày overdue;Rule E/G61 dùng hai mốc khác nhau.",
+    "actual": "nominalDaysSinceIssue tính từ dueDate−(paymentTermDays−1);suspensionEligible>=25;warning==20. Với hóa đơn tháng là mốc quy đổi từ phát hành,không phải25 ngày sau dueDate.",
+    "fix": "Định nghĩa rõ D0/mốc cảnh báo/mốc đình chỉ cho hóa đơn tháng và phase. Dùng ví dụ ngày cụ thể để tránh lệch9–10 ngày; ghi chính xác off-by-one theo code hoặc sửa theo yêu cầu đã chốt.",
+    "evidence": [
+      [
+        "modules/finance/service/BillingPolicy.java",
+        "public long nominalDaysSinceIssue"
+      ],
+      [
+        "modules/finance/service/OverdueInvoiceScheduler.java",
+        "nominalDaysSinceIssue"
+      ]
+    ],
+    "fr": [
+      "FR-05.08",
+      "FR-05.09",
+      "FR-07.07"
+    ],
+    "br": [
+      "BR_FN_03"
+    ]
+  },
+  {
+    "id": "A24",
+    "level": "Cao",
+    "kind": "Chưa thấy triển khai",
+    "title": "Quá hạn60 ngày mới có flag, chưa tự TERMINATED",
+    "docs": "SRS BR_FN_05,tr.14;§5.4,tr.51;Backlog F57,F78;Rule E:I63 đều nói tự chấm dứt,Done.",
+    "actual": "Chỉ thấy terminationDue trong DTO/BillingPolicy/report. Scheduler đọc được không chuyển contract/service sang TERMINATED.",
+    "fix": "Đánh Partial/Not implemented và thêm state/migration/action/job/test nếu rule còn hiệu lực; hoặc trình chốt đổi thành cảnh báo. Không ghi tự chấm dứt đã Done.",
+    "evidence": [
+      [
+        "modules/finance/service/BillingPolicy.java",
+        "public boolean terminationDue"
+      ],
+      [
+        "modules/finance/service/OverdueInvoiceScheduler.java",
+        "public int run"
+      ],
+      [
+        "modules/finance/dto/InvoiceDTO.java",
+        "terminationDue"
+      ]
+    ],
+    "fr": [
+      "FR-05.09",
+      "FR-07.07"
+    ],
+    "br": [
+      "BR_FN_05"
+    ]
+  },
+  {
+    "id": "A25",
+    "level": "Cao",
+    "kind": "Mâu thuẫn trigger",
+    "title": "Thời điểm tạo hóa đơn phase bị viết thành khi xuất thuốc",
+    "docs": "SRS BR_F3_07,tr.13 nói Vet confirm;FR-07.08,tr.96 và Backlog F79 lại nói upon dispensing;Rule F41 là Vet confirms.",
+    "actual": "MedicalManagementService.confirm gọi issuePhaseInvoices ngay khi STOCK_AVAILABLE->VET_CONFIRMED,không chờ dispensing.",
+    "fix": "Đồng bộ trigger Vet confirm;giữ tạo hóa đơn và gate xuất thuốc/treatment là các bước riêng;viết sequence để tránh vòng phụ thuộc trả tiền/xuất thuốc.",
+    "evidence": [
+      [
+        "modules/medical/service/MedicalManagementService.java",
+        "phaseBilling.issuePhaseInvoices(protocol)"
+      ],
+      [
+        "modules/finance/service/ProtocolPhaseBilling.java",
+        "public int issuePhaseInvoices"
+      ]
+    ],
+    "fr": [
+      "FR-07.08"
+    ],
+    "br": [
+      "BR_F3_07"
+    ]
+  },
+  {
+    "id": "A26",
+    "level": "Cao",
+    "kind": "Chênh lệch code cần tái hiện",
+    "title": "Rule cấm xuất trước trả tiền chưa được kiểm trực tiếp cho từng phase",
+    "docs": "SRS BR_F3_06/07,tr.13;Backlog F35;Rule G40 yêu cầu Vet confirm và PAID trước cấp thuốc.",
+    "actual": "dispense kiểm ON_HOLD state/confirm/stock,không thấy assert PAID từng selected phase trước giảm kho. Sau cấp còn gọi phase1Unpaid rồi holdUntilPhase1Paid;vì vậy không đồng nghĩa gate PAID trước xuất. Đây là phát hiện tĩnh,chưa tái hiện trên DB.",
+    "fix": "Ưu tiên test VET_CONFIRMED,phase chưa trả (kể cả startDate tương lai),yêu cầu dispense. Nếu rule còn hiệu lực,đặt payment gate trước stock mutation và giữ ngoại lệ emergency;không sửa tài liệu để hợp thức hóa thiếu gate.",
+    "evidence": [
+      [
+        "modules/inventory/service/impl/ProtocolStockServiceImpl.java",
+        "public TreatmentProtocolDTO dispense"
+      ],
+      [
+        "modules/inventory/service/impl/ProtocolStockServiceImpl.java",
+        "firstDispensed && phaseBilling.phase1Unpaid"
+      ]
+    ],
+    "fr": [
+      "FR-03.11",
+      "FR-02.08"
+    ],
+    "br": [
+      "BR_F3_06",
+      "BR_F3_07"
+    ]
+  },
+  {
+    "id": "A27",
+    "level": "Cao",
+    "kind": "Sai trạng thái hoàn tiền",
+    "title": "Hoàn tiền không phải chuyển ngay REFUNDED; cách tính unused cũng cần chốt",
+    "docs": "SRS BR_F3_09,tr.13;§5.4,tr.51;Rule G43 nói tạo REFUNDED/credit cho phần chưa dùng. Backlog F19/F54 có mô tả refund nhưng thiếu bước quản lý xác nhận.",
+    "actual": "RefundService.request tạo REFUND_PENDING;Manager chuyển tiền ngoài hệ thống và confirm mới REFUNDED. refundPaidPhaseInvoices lặp hóa đơn PAID,không thể hiện tính tỷ lệ vật tư chưa dùng trong vòng lặp đó.",
+    "fix": "Viết vòng đời PAID->REFUND_PENDING->REFUNDED,mã chứng từ và quyền confirm;không cam kết VNPay refund tự động. Chốt chính sách toàn phần/hóa đơn/giai đoạn chưa dùng và bổ sung test khoản đã dùng.",
+    "evidence": [
+      [
+        "modules/finance/service/RefundService.java",
+        "invoice.setPaymentStatus(Invoice.REFUND_PENDING)"
+      ],
+      [
+        "modules/finance/service/ProtocolPhaseBilling.java",
+        "public int refundPaidPhaseInvoices"
+      ]
+    ],
+    "fr": [
+      "FR-02.07",
+      "FR-05.06"
+    ],
+    "br": [
+      "BR_F3_09"
+    ]
+  },
+  {
+    "id": "A28",
+    "level": "Cao",
+    "kind": "Thiếu chức năng mới",
+    "title": "Thiếu tạo chuồng, chuyển chuồng và dọn chuồng tự động",
+    "docs": "SRS FR-03.01/03.04,tr.76–77;Backlog rows25,28 chỉ mô tả sơ đồ/tasks theo ngựa;Rule chưa có nhóm lifecycle dọn chuồng tự động.",
+    "actual": "Đã có Manager POST /stalls;chuyển chuồng tạo CLEAN cho khu cũ,horseId nullable;việc tồn hôm trước vào hôm nay;complete đúng task đổi CLEAN. Groom đang IN_PROGRESS/PAUSED_PENDING_TRAINER bị chặn complete CLEAN dù chuồng trống. Update trạng thái tay sang NEEDS_CLEANING chưa tự tạo task trong service đã đọc.",
+    "fix": "Thêm FR/BR tạo chuồng,mã unique,default CLEAN,capacity1;luồng transfer/assignee/history/notify/CLEAN null horse và trainingBlockedReason. Chốt riêng phạm vi auto-create khi đánh bẩn bằng tay,không ghi mọi NEEDS_CLEANING đều tự sinh việc.",
+    "evidence": [
+      [
+        "modules/nutrition/controller/StallController.java",
+        "public ResponseEntity<ApiResponse<StallResponseDTO>> createStall"
+      ],
+      [
+        "modules/horse/service/HorseStallTransferService.java",
+        "taskType(\"CLEAN\")"
+      ],
+      [
+        "modules/care/service/impl/CareTaskServiceImpl.java",
+        "scheduleGuard.assertGroomCanClean"
+      ],
+      [
+        "modules/nutrition/service/impl/StallServiceImpl.java",
+        "public StallResponseDTO updateCleanStatus"
+      ]
+    ],
+    "fr": [
+      "FR-03.01",
+      "FR-03.02",
+      "FR-03.04"
+    ],
+    "br": [
+      "BR_F4_03"
+    ]
+  },
+  {
+    "id": "A29",
+    "level": "Cao",
+    "kind": "Thiếu chức năng mới",
+    "title": "Chưa mô tả Owner yêu cầu xóa ngựa và Manager xét duyệt",
+    "docs": "SRS FE-05,Backlog FR-05.01–05.04 và Rule chưa có yêu cầu tương ứng.",
+    "actual": "Đã có deletion requests,gửi lý do5–1000,Owner chỉ ngựa mình,Manager approve/reject,kiểm hoạt động/hóa đơn tại thời điểm duyệt,soft delete giữ lịch sử.",
+    "fix": "Thêm FR,BR,Backlog,screen/authorization,DB Horse_Deletion_Requests và test quyền/concurrency;phân biệt soft delete request với API xóa hồ sơ tạo nhầm legacy.",
+    "evidence": [
+      [
+        "modules/horse/controller/HorseDeletionRequestController.java",
+        "class HorseDeletionRequestController"
+      ]
+    ],
+    "fr": [
+      "FR-05.01",
+      "FR-05.03"
+    ],
+    "br": []
+  },
+  {
+    "id": "A30",
+    "level": "Vừa",
+    "kind": "Tài liệu lỗi thời",
+    "title": "Email nhà cung cấp đã bỏ khỏi API/UI contract",
+    "docs": "SRS screen117,tr.37;Suppliers table,tr.66 còn email;Backlog FR-03.09 chưa làm rõ.",
+    "actual": "SupplierRequestDTO ignore contactEmail,DTO response không trả field;cột lịch sử DB có thể còn và không cần xóa.",
+    "fix": "Bỏ email khỏi screen/form/API contract và ví dụ;giữ chú thích cột DB legacy nếu tồn tại. Bổ sung tên Unicode/không toàn số và địa chỉ đầy đủ.",
+    "evidence": [
+      [
+        "modules/inventory/dto/SupplierRequestDTO.java",
+        "JsonIgnoreProperties"
+      ],
+      [
+        "modules/inventory/dto/SupplierDTO.java",
+        "class SupplierDTO"
+      ]
+    ],
+    "fr": [
+      "FR-03.09"
+    ],
+    "br": []
+  },
+  {
+    "id": "A31",
+    "level": "Cao",
+    "kind": "Sai thiết kế dữ liệu",
+    "title": "Database Design lẫn bảng legacy và bảng đang chạy",
+    "docs": "SRS §II.3,tr.61 ghi Training_Days,tr.61 Session_Readings FK training_day_id,Session_Alerts và training_sessions giản lược;tr.62 Competition_Entries còn proposal by trainer;thiếu bảng/cột mới.",
+    "actual": "Entity hiện map Training_Sessions,Session_Readings.session_id,Training_Alerts,Training_Plan_Adjustments;thêm simulation/segments/stoppedBy,ảnh ngựa,app notifications,deletion requests. Một số bảng cũ có thể còn ở DB nhưng không được coi là model vận hành.",
+    "fix": "Lập schema inventory từ entity+migration và DB snapshot được xác minh;đánh legacy rõ;đổi PK/FK/trạng thái,nullable endDate,history link. Chưa kiểm trực quan toàn bộ ERD ảnh và chưa kết nối DB thật trong lượt này.",
+    "evidence": [
+      [
+        "modules/training/entity/TrainingSession.java",
+        "@Table"
+      ],
+      [
+        "modules/training/entity/SessionReading.java",
+        "@Table"
+      ],
+      [
+        "modules/training/entity/TrainingAlert.java",
+        "@Table"
+      ],
+      [
+        "modules/training/entity/TrainingPlanAdjustment.java",
+        "@Table"
+      ]
+    ],
+    "fr": [
+      "FR-01.07",
+      "FR-06.13"
+    ],
+    "br": []
+  },
+  {
+    "id": "A32",
+    "level": "Cao",
+    "kind": "Sai API contract",
+    "title": "Backlog có URL/method không khớp controller",
+    "docs": "Backlog H4,H6:H8,H11,H26,H29,H41,H50,H80;Rule F2/F5 cũng chứa route khác code.",
+    "actual": "Ví dụ thực:POST /api/v1/training-plans;POST /api/v1/training-sessions/{id}/readings;PUT /api/v1/care-tasks/{id}/complete;POST /api/v1/medical/cases;POST /api/v1/race-proposals;POST /api/v1/horses/register;GET /api/v1/payments/vnpay/ipn.",
+    "fix": "Tách FE route khỏi BE API;ghi đủ method/prefix/payload/status. Không chỉ thêm /v1 cho đường sai tài nguyên:training-days,daily-tasks,competition-entries không phải tên endpoint hiện tại.",
+    "evidence": [
+      [
+        "modules/training/controller/TrainingExecutionController.java",
+        "@RequestMapping"
+      ],
+      [
+        "modules/care/controller/CareTaskController.java",
+        "@PutMapping(\"/{taskId}/complete\")"
+      ],
+      [
+        "modules/finance/controller/VnPayController.java",
+        "@GetMapping(\"/ipn\")"
+      ]
+    ],
+    "fr": [
+      "FR-01.03",
+      "FR-01.05",
+      "FR-01.06",
+      "FR-01.07",
+      "FR-01.10",
+      "FR-03.02",
+      "FR-03.05",
+      "FR-04.03",
+      "FR-05.02",
+      "FR-07.09"
+    ],
+    "br": []
+  },
+  {
+    "id": "A33",
+    "level": "Cao",
+    "kind": "Sai error contract",
+    "title": "Rule gán HTTP422 và mã lỗi chưa có trong ApiResponse",
+    "docs": "Rule cột H nhiều dòng,ví dụ H15 CHECKLIST_INCOMPLETE,H24 HORSE_NOT_ASSIGNED,H33 INVALID_SESSION_STATE,H44 PREVIOUS_PHASE_NOT_COMPLETED.",
+    "actual": "GlobalExceptionHandler trả400 cho IllegalArgument/validation,403 AccessDenied,404 notfound,409 ConflictException;ApiResponse có success,message,data,timestamp,chưa có errorCode cho các chuỗi H. IPN dùng RspCode trên HTTP200.",
+    "fix": "Chốt H là desired contract hay current contract. Nếu current thì thay bằng thực tế endpoint; nếu muốn stable errorCode thì mở task BE. Test không nên thất bại chỉ vì tài liệu tự đặt422/code chưa triển khai.",
+    "evidence": [
+      [
+        "common/exception/GlobalExceptionHandler.java",
+        "handleIllegalArgument"
+      ],
+      [
+        "common/base/ApiResponse.java",
+        "private boolean success"
+      ]
+    ],
+    "fr": [],
+    "br": []
+  },
+  {
+    "id": "A34",
+    "level": "Vừa",
+    "kind": "Phạm vi chưa chứng minh",
+    "title": "Giới thiệu cam kết IoT nhưng code là nhập/mô phỏng",
+    "docs": "SRS Introduction tr.3 nói kết nối IoT realtime cho sức khỏe và môi trường chuồng.",
+    "actual": "Backend hiện thấy manual/simulated readings,không thấy luồng device ingestion/registration/barn environmental telemetry tương ứng trong phần đã kiểm.",
+    "fix": "Chuyển IoT thành future scope nếu chưa làm;ghi rõ số đo mô phỏng và trách nhiệm FE/BE. Nếu IoT thật là cam kết,thêm FR thiết bị,protocol,độ trễ,mất kết nối và bằng chứng tích hợp.",
+    "evidence": [
+      [
+        "modules/training/dto/SessionReadingRequestDTO.java",
+        "private Boolean simulated"
+      ],
+      [
+        "modules/training/service/HeartRateSimulationService.java",
+        "class HeartRateSimulationService"
+      ]
+    ],
+    "fr": [],
+    "br": []
+  },
+  {
+    "id": "A35",
+    "level": "Vừa",
+    "kind": "Thiếu yêu cầu chất lượng",
+    "title": "SRS chưa có NFR đo được",
+    "docs": "Mục lục/toàn văn97 trang chưa có phần Non-functional Requirements riêng với chỉ tiêu response time,tải đồng thời,availability,backup/RTO.",
+    "actual": "79 FR không thay thế tiêu chí chất lượng. Không thể kết luận đạt performance/security/restore từ việc có controller hoặc các dòng Done.",
+    "fix": "Bổ sung NFR có ID,ngưỡng do nhóm chốt,cách đo,môi trường và evidence cho hiệu năng,quyền,file upload,audit,backup/restore,timezone,retry/idempotency. Không tự gán số liệu chưa được phê duyệt.",
+    "evidence": [],
+    "fr": [],
+    "br": []
+  },
+  {
+    "id": "A36",
+    "level": "Vừa",
+    "kind": "Thiếu contract giao tiếp",
+    "title": "Thông báo đầy đủ và lỗi email nền/bounce chưa có AC tương ứng",
+    "docs": "SRS FR-06.11/12,tr.94–95;Backlog F69/F70 còn mô tả chuông và navigate chung.",
+    "actual": "Đã có notification detail theo người nhận,modal đọc đủ message,read/unread count;staff email failure sau timeout và bounce là luồng riêng. POST thành công không chứng minh hộp thư tồn tại.",
+    "fix": "Thêm AC mở detail trước điều hướng,không cắt nội dung,render text,owner404;SMTP lỗi tức thì/lỗi nền/bounce;phân biệt accepted/sent/delivered/confirmed.",
+    "evidence": [
+      [
+        "modules/notification/controller/AppNotificationController.java",
+        "@GetMapping(\"/{id}\")"
+      ],
+      [
+        "modules/notification/service/EmailBounceWatcher.java",
+        "class EmailBounceWatcher"
+      ]
+    ],
+    "fr": [
+      "FR-06.11",
+      "FR-06.12"
+    ],
+    "br": []
+  },
+  {
+    "id": "A37",
+    "level": "Cao",
+    "kind": "Chênh lệch rule thanh toán",
+    "title": "Signed Return fallback làm câu 'chỉ IPN/query' không còn đúng tuyệt đối",
+    "docs": "SRS BR_FN_06,tr.14,§5.4,tr.50;Backlog F55/F80;Rule E:G64 nói Return không đánh dấu PAID và chỉ IPN/query.",
+    "actual": "PaymentService.verifyOnReturn có querydr nhưng trust-signed-return mặc địnhtrue;querydr không khả dụng thì acceptSignedReturn có thể finish/PAID khi chữ ký/amount/status hợp lệ.",
+    "fix": "Chốt policy:hoặc tắt/bỏ fallback để đúng requirement chỉ IPN/query,hoặc sửa requirement ghi rõ server xác thực signed Return và điều kiện fallback. Không nhầm browser tự đổi state với server xử lý Return. Thêm test theo từng cấu hình.",
+    "evidence": [
+      [
+        "modules/finance/service/PaymentService.java",
+        "private boolean trustSignedReturn"
+      ],
+      [
+        "modules/finance/service/PaymentService.java",
+        "acceptSignedReturn(tx, params, q)"
+      ]
+    ],
+    "fr": [
+      "FR-05.07",
+      "FR-07.09"
+    ],
+    "br": [
+      "BR_FN_06"
+    ]
+  }
+]
