@@ -36,8 +36,8 @@ export const WeekStrip: React.FC<{ sessions: TrainingSession[]; day: string; onD
 export const DaySessions: React.FC<{ day: string; sessions: TrainingSession[]; onEvaluate: (s: TrainingSession) => void }> = ({ day, sessions, onEvaluate }) => {
   const navigate = useNavigate();
   const action = (s: TrainingSession) => {
-    if (s.status === 'PAUSED_PENDING_TRAINER') return <Link className="ht-btn ht-btn--danger ht-btn--sm" to={`/trainer/sessions/${s.id}`}>Xử lý</Link>;
-    if ((s.status === 'COMPLETED' || (s.status === 'STOPPED' && !s.cancelled)) && !s.evaluation) return <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid={`evaluate-session-${s.id}`} onClick={() => onEvaluate(s)}>Đánh giá</button>;
+    if (s.status === 'PAUSED_PENDING_TRAINER') return <Link className="ht-btn ht-btn--danger ht-btn--sm" style={{ minWidth: 96, justifyContent: 'center' }} to={`/trainer/sessions/${s.id}`}>Xử lý</Link>;
+    if ((s.status === 'COMPLETED' || (s.status === 'STOPPED' && !s.cancelled)) && !s.evaluation) return <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" style={{ minWidth: 96, justifyContent: 'center' }} data-testid={`evaluate-session-${s.id}`} onClick={() => onEvaluate(s)}>Đánh giá</button>;
     if (s.evaluation) return <span className="ht-score-chip" title={s.evaluation.comment}>{s.evaluation.score}/10</span>;
     if (s.status === 'STOPPED') return <Link className="ht-more" to={`/trainer/sessions/${s.id}`}>Xem <Icon name="arrow" /></Link>;
     return <span style={{ color: 'var(--muted)', fontSize: 13 }}>—</span>;
