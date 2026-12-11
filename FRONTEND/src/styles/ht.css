@@ -452,14 +452,17 @@ a.ht-stat:hover { border-color: rgba(16, 185, 129, 0.45); box-shadow: var(--shad
 
 .ht-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .ht-checkrow { display: grid; grid-template-columns: 28px 1fr auto; gap: var(--space-3); align-items: start; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.ht-checkrow[data-state="pass"] { border-color: rgba(5, 150, 105, 0.28); background: var(--success-soft); }
 .ht-checkrow[data-state="fail"] { border-color: var(--danger-line); background: var(--danger-soft); }
 .ht-checkrow[data-state="warn"] { border-color: var(--warning-line); background: var(--warning-soft); }
 .ht-checkrow__icon { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--success-soft); color: var(--success-ink); }
+.ht-checkrow[data-state="pass"] .ht-checkrow__icon { background: var(--surface); color: var(--success-ink); }
 .ht-checkrow[data-state="fail"] .ht-checkrow__icon { background: var(--surface); color: var(--danger-ink); }
 .ht-checkrow[data-state="warn"] .ht-checkrow__icon { background: var(--surface); color: var(--warning-ink); }
 .ht-checkrow__icon .ht-icon { width: 15px; height: 15px; stroke-width: 2.25; }
 .ht-checkrow b { font-weight: 600; font-size: 14px; display: block; }
 .ht-checkrow small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 2px; }
+.ht-checkrow[data-state="pass"] small { color: var(--success-ink); }
 .ht-checkrow[data-state="fail"] small { color: var(--danger-ink); }
 
 .ht-doc { display: flex; gap: var(--space-3); align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
