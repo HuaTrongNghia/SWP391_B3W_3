@@ -93,7 +93,6 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
   WarehouseManager: [
     { title: 'Kho', items: [
       { path: PATH.warehouse.home, icon: 'box', label: 'Tồn kho', end: true },
-      { path: PATH.warehouse.check, icon: 'clip', label: 'Kiểm kê tháng' },
       { path: PATH.warehouse.log, icon: 'file', label: 'Nhật ký kho' },
     ] },
     { title: 'Yêu cầu', items: [

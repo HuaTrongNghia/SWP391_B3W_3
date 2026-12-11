@@ -78,7 +78,6 @@ export const PATH = {
     requisitions: '/warehouse/requisitions',
     nutrition: '/warehouse/nutrition',
     shipments: '/warehouse/shipments',
-    check: '/warehouse/check',
     log: '/warehouse/log',
   },
 } as const;
