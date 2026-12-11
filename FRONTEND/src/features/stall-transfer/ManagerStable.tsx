@@ -4,7 +4,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, PageHeader, Panel, StatCard } from '../../components/ui/Ht';
 import { LoadState } from '../../components/trainer/TrainerParts';
-import { CreateStallDialog } from '../stall-creation';
+import { CreateStallDialog, DeleteStallDialog } from '../stall-creation';
 import { TransferDialog } from './TransferDialog';
 import { transferApi, type StallRow } from './transferApi';
 
@@ -17,6 +17,7 @@ export const ManagerStable: React.FC = () => {
   const [q, setQ] = useState('');
   const [moving, setMoving] = useState<StallRow | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
   const { stalls, grooms } = data;
@@ -29,7 +30,12 @@ export const ManagerStable: React.FC = () => {
   return (
     <div className="ht ht-page">
       <PageHeader title="Sơ đồ chuồng" sub="Vị trí ngựa trong chuồng. Chuyển ngựa sang chuồng trống, sạch và bàn giao việc chăm sóc."
-        actions={<button type="button" className="ht-btn ht-btn--primary" data-testid="stall-create-btn" onClick={() => setCreating(true)}><Icon name="stable" size={16} />Tạo chuồng</button>} />
+        actions={(
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="ht-btn ht-btn--danger" data-testid="stall-delete-btn" onClick={() => setDeleting(true)}><Icon name="x" size={16} />Xóa chuồng</button>
+            <button type="button" className="ht-btn ht-btn--primary" data-testid="stall-create-btn" onClick={() => setCreating(true)}><Icon name="stable" size={16} />Tạo chuồng</button>
+          </div>
+        )} />
       <div className="ht-stats">
         <StatCard icon="stable" tone="brand" value={stalls.length} label="Tổng số chuồng" />
         <StatCard icon="check" tone="info" value={stalls.filter((s) => !s.horseId && s.status === 'CLEAN').length} label="Trống và sạch" />
@@ -82,6 +88,7 @@ export const ManagerStable: React.FC = () => {
         )}
       </div>
       {creating && <CreateStallDialog stalls={stalls} onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); setZone(''); setQ(''); setSel(id); reload(); }} />}
+      {deleting && <DeleteStallDialog stalls={stalls} current={cur} onClose={() => setDeleting(false)} onDone={() => { setDeleting(false); setSel(''); reload(); }} />}
       {moving && <TransferDialog current={moving} stalls={stalls} grooms={grooms} onClose={() => setMoving(null)} onDone={(id) => { setMoving(null); setSel(id); reload(); }} />}
     </div>
   );

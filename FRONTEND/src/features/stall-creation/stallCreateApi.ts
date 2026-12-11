@@ -64,4 +64,15 @@ export const stallCreateApi = {
     await addAudit(actor, { action: 'CREATE_STALL', label: 'Tạo chuồng', object: `${row.id} · ${row.zone}`, area: 'reg' });
     return { stallId: row.id, stallCode: row.id, barnZone: row.zone, cleanStatus: 'CLEAN', monthlyBaseFee: row.monthlyFee, capacity: 1, currentHorseId: null };
   },
+
+  async remove(stall: StallRow, actor: Actor): Promise<void> {
+    if (stall.horseId) throw new Error('Không thể xóa vì có ngựa trong chuồng.');
+    if (USE_BACKEND) {
+      await beData(be.delete(`/stalls/${stall.beId ?? stall.id}`));
+      invalidate('stalls');
+      return;
+    }
+    await http.delete(`/stalls/${stall.id}`);
+    await addAudit(actor, { action: 'DELETE_STALL', label: 'Xóa chuồng', object: `${stall.id} · ${stall.zone}`, area: 'reg' });
+  },
 };
