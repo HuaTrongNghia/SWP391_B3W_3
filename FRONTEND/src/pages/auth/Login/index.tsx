@@ -49,19 +49,6 @@ export const Login: React.FC = () => {
         { icon: 'shield', title: 'Phác đồ thú y khép kín', text: 'Quản lý hồ sơ bệnh án, khóa huấn luyện, tiêm phòng và kho thuốc liên thông.' },
         { icon: 'receipt', title: 'Thanh toán VNPay minh bạch', text: 'Đối soát chi phí lưu chuồng, điều trị theo giai đoạn và lệ phí giải đấu.' },
       ]}
-      asideFoot={(
-        <div className="ht-auth__telemetry">
-          <div className="ht-auth__telemetry-top">
-            <span className="ht-auth__telemetry-dot">Tín hiệu chuồng trại trực tiếp</span>
-            <span className="ht-auth__telemetry-pill">Trạng thái ổn định</span>
-          </div>
-          <div className="ht-auth__telemetry-sub">Chuồng A-04 · Chiến mã #HT-09</div>
-          <div className="ht-auth__telemetry-val">
-            <b>42<small>BPM</small></b>
-            <span>((•)) IoT Active</span>
-          </div>
-        </div>
-      )}
       barRight={(
         <Link className="ht-btn ht-btn--secondary ht-btn--sm" to={PATH.landing}>
           <Icon name="back" size={14} />Trang giới thiệu
