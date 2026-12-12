@@ -10,14 +10,14 @@
 .ht-tt__slot { padding: 10px 6px; text-align: center; background: var(--surface-subtle); }
 .ht-tt__slot b { display: block; font-size: 15px; }
 .ht-tt__slot small { display: block; color: var(--muted); font-weight: 500; font-size: 11px; }
-.ht-tt__cell { display: grid; gap: 6px; padding: 6px; min-height: 78px; align-content: start; }
-.ht-tt__entry { display: grid; gap: 3px; width: 100%; padding: 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.ht-tt__cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 6px; min-height: 78px; align-content: start; }
+.ht-tt__entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; width: 100%; padding: 8px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: var(--radius-sm); background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 .ht-tt__entry:hover, .ht-tt__entry:focus-visible { box-shadow: var(--shadow-card); transform: translateY(-1px); outline: none; }
 .ht-tt__entry[data-kind="task"] { border-left-color: #f08c00; }
 .ht-tt__entry[data-alert] { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 6%, var(--surface)); }
 .ht-tt__entry-title { display: inline-flex; gap: 5px; align-items: center; font-weight: 700; color: var(--primary); line-height: 1.25; word-break: break-word; }
 .ht-tt__entry[data-kind="task"] .ht-tt__entry-title { color: #b45309; }
-.ht-tt__entry .ht-badge { justify-self: start; }
+.ht-tt__entry .ht-badge { justify-self: start; max-width: 100%; height: auto; min-height: 22px; padding-block: 3px; white-space: normal; }
 .ht-tt__entry-time { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 600; color: #b45309; }
 .ht-tt__entry-line { color: var(--muted); line-height: 1.3; word-break: break-word; }
 .ht-tt__add { width: 100%; min-height: 64px; border: 1px dashed transparent; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }

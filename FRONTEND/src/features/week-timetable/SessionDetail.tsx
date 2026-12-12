@@ -14,7 +14,7 @@ export const SessionDetail: React.FC<{ session: TrainingSession; tasks?: CareTas
       <dl data-testid="tt-session-info">
         <dt>Ngựa</dt><dd>{s.horseName}</dd>
         <dt>Mã phiên</dt><dd className="ht-mono">{s.id}</dd>
-        <dt>Nội dung buổi tập</dt><dd>{s.label}{s.planType ? ` · ${s.planType}` : ''}</dd>
+        <dt>Nội dung buổi tập</dt><dd>{s.label}{s.planType && s.planType !== s.label ? ` · ${s.planType}` : ''}</dd>
         <dt>Ngày · giờ</dt><dd><span className="ht-mono">{s.date} {s.time}</span> · {slotText(s.time)}</dd>
         <dt>Đường chạy</dt><dd>{s.track || '—'}</dd>
         <dt>Mã phu thực hiện</dt><dd>{s.groom || '—'}</dd>
