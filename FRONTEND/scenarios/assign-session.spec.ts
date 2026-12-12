@@ -8,8 +8,8 @@ test('session date defaults to today and past days cannot be picked', async ({ p
   const dialog = page.getByTestId('assign-session-dialog');
   await expect(dialog).toBeVisible();
   const dateInput = page.getByTestId('assign-date-input');
-  await expect(dateInput).toHaveValue('2026-10-03');
-  await expect(dateInput).toHaveAttribute('min', '2026-10-03');
+  await expect(dateInput).toHaveValue('03/10/2026');
+  await expect(dateInput).toHaveAttribute('data-min', '2026-10-03');
   await dateInput.fill('2026-12-24');
   await expect(dialog.getByText('T5')).toBeVisible();
   await expect(dialog.locator('fieldset')).toContainText('Nhịp tim (bpm)');

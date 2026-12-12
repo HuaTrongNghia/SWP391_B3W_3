@@ -4,6 +4,7 @@ import { nutritionStockApi, type NutritionStockRequest, type NutritionStockTab }
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, PageHeader, Panel, Tabs, useToast } from '../../../components/ui/Ht';
+import { DatePicker } from '../../../features/date-picker';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 
 type UiTab = 'pending' | 'issued' | 'cancelled';
@@ -71,16 +72,10 @@ export const WarehouseNutrition: React.FC = () => {
         title="Thực đơn dinh dưỡng"
         sub="Phiếu cấp thức ăn theo thực đơn dinh dưỡng. Sau khi cấp, mã phu nhận việc cho ăn."
         actions={
-          <label className="ht-field" style={{ margin: 0, minWidth: 160 }}>
+          <div className="ht-field" style={{ margin: 0, minWidth: 160 }}>
             <span className="ht-label">Lọc ngày</span>
-            <input
-              type="date"
-              className="ht-input ht-mono"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-label="Lọc theo ngày cấp"
-            />
-          </label>
+            <DatePicker data-testid="warehouse-nutrition-date" value={date} onChange={setDate} aria-label="Lọc theo ngày cấp" />
+          </div>
         }
       />
 

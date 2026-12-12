@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Callout, Dialog } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { Icon } from '../../components/ui/Icon';
 import { useAction } from '../../hooks/useAction';
 import { MEALS, type MealType, type PlanDraft, newLine, plusDaysIso, startMin, toMealType, todayIso } from './logic';
@@ -41,11 +42,11 @@ export const NutritionPlanDialog: React.FC<{ horseId: number; horseName: string;
         <div className="ht-grid-2">
           <div className="ht-field" style={{ margin: 0 }}>
             <label className="ht-label" htmlFor="np-start">Áp dụng từ<span className="ht-req">*</span></label>
-            <input id="np-start" data-testid="nutrition-start-input" type="date" className="ht-input" min={startMin(plan?.startDate)} value={draft.startDate} onChange={(e) => setDraft({ ...draft, startDate: e.target.value })} />
+            <DatePicker id="np-start" data-testid="nutrition-start-input" min={startMin(plan?.startDate)} value={draft.startDate} onChange={(v) => setDraft({ ...draft, startDate: v })} />
           </div>
           <div className="ht-field" style={{ margin: 0 }}>
             <label className="ht-label" htmlFor="np-end">Đến ngày<span className="ht-req">*</span></label>
-            <input id="np-end" data-testid="nutrition-end-input" type="date" className="ht-input" min={draft.startDate} value={draft.endDate} onChange={(e) => setDraft({ ...draft, endDate: e.target.value })} />
+            <DatePicker id="np-end" data-testid="nutrition-end-input" min={draft.startDate} value={draft.endDate} onChange={(v) => setDraft({ ...draft, endDate: v })} />
           </div>
         </div>
         <div style={{ display: 'grid', gap: 8 }}>

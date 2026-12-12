@@ -32,7 +32,7 @@ export const InjuryPanel: React.FC<{ horse: VetHorse; onChanged: () => void }> =
   };
 
   return (
-    <Panel title="Bản đồ chấn thương" sub="Xem dạng 2D hoặc 3D. Ở chế độ 2D, chọn bộ phận hoặc bấm trực tiếp lên sơ đồ để đặt vị trí, rồi bấm Thêm.">
+    <Panel title="Bản đồ chấn thương" sub="Xem dạng 2D hoặc 3D. Chọn bộ phận hoặc bấm trực tiếp lên sơ đồ 2D hay thân ngựa 3D để đặt vị trí, rồi bấm Thêm. Hai chế độ luôn cùng một vị trí.">
       <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
         <div className="ht-injury-tools">
           <select className="ht-select" value={mark.part} onChange={(e) => pickPart(e.target.value)} aria-label="Bộ phận">

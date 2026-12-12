@@ -7,6 +7,7 @@ import { useFetch } from '../../../hooks/useFetch';
 import { isIncident } from '../../../api/trainerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, PageHeader, Tabs } from '../../../components/ui/Ht';
+import { DatePicker } from '../../../features/date-picker';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { TaskCard } from './TaskCard';
@@ -50,8 +51,8 @@ export const GroomTodayTasks: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader title={isToday ? 'Công việc hôm nay' : `Công việc ngày ${day.slice(0, 5)}`} sub={<>{weekday(day)}, <span className="ht-mono">{day}</span> · {groom.zones.join(', ')}</>}
         actions={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-          <input type="date" className="ht-input" data-testid="task-day-input" aria-label="Xem việc theo ngày" style={{ height: 36, width: 160 }}
-            value={toIso(day)} onChange={(e) => setDay(e.target.value ? fromIso(e.target.value) : DEMO_NOW.date)} />
+          <DatePicker data-testid="task-day-input" aria-label="Xem việc theo ngày" style={{ width: 160 }}
+            value={toIso(day)} onChange={(v) => setDay(v ? fromIso(v) : DEMO_NOW.date)} />
           {!isToday && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="task-day-today" onClick={() => setDay(DEMO_NOW.date)}>Hôm nay</button>}
           <Badge tone="neutral">{tasks.length} việc</Badge><Badge tone="success">{done} xong</Badge>{late > 0 && <Badge tone="danger">{late} quá hạn</Badge>}
         </span>} />

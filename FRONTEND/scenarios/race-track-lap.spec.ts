@@ -20,6 +20,10 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('lap-summary')).toHaveCount(0);
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'pending');
   await expect(page.getByTestId('lap-progress')).toContainText('0 / 9 điểm');
+  await page.getByTestId('lap-flag-9').dispatchEvent('mouseover');
+  await expect(page.getByTestId('lap-flag-tooltip')).toContainText('Ngựa chưa chạy qua điểm này.');
+  await expect(page.getByTestId('lap-flag-tooltip')).not.toContainText('bpm');
+  await page.getByTestId('lap-flag-9').dispatchEvent('mouseout');
   await expect(page.getByTestId('lap-flag-1')).toHaveAttribute('data-state', 'passed', { timeout: 15000 });
 
   await expect(page.getByTestId('lap-summary')).toBeVisible({ timeout: 40000 });

@@ -9,11 +9,4 @@ export const isoToDmy = (s: string) => s.split('-').reverse().join('/');
 export const dowOf = (s: string) => DOW[fromDmy(s).getDay()];
 
 export const TODAY = DEMO_NOW.date;
-const monday = fromDmy(TODAY);
-monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-export const WEEK = Array.from({ length: 7 }, (_, i) => {
-  const d = new Date(monday);
-  d.setDate(monday.getDate() + i);
-  return [DOW[d.getDay()], toDmy(d)] as const;
-});
 export const METRICS = ['Nhịp tim (bpm)', 'Tốc độ (km/h)', 'Thời gian hồi phục'];
