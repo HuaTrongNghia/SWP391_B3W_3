@@ -8,3 +8,12 @@
 .ht-injury3d__list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .ht-injury3d__credit { text-align: center; color: var(--muted); font-size: 12px; }
 .ht-injury3d__credit a { color: inherit; text-decoration: underline; }
+.ht-injury3d__stage.is-editable model-viewer { cursor: crosshair; }
+.ht-injury3d__dot { display: block; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 3px solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--border-strong), 0 4px 10px rgba(11, 19, 17, .25); cursor: pointer; transform: translate(0, 0); }
+.ht-injury3d__dot[data-sev="mid"] { background: #f08c00; }
+.ht-injury3d__dot[data-sev="high"] { background: var(--danger); box-shadow: 0 0 0 6px rgba(225, 29, 72, .24), 0 4px 10px rgba(11, 19, 17, .25); }
+.ht-injury3d__dot[aria-pressed="true"] { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ht-injury3d__dot--pending { background: transparent; border: 3px dashed var(--primary); box-shadow: 0 0 0 4px rgba(16, 185, 129, .2); pointer-events: none; }
+.ht-injury3d__detail { max-width: 640px; margin: 0 auto; width: 100%; padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--glass-border); font-size: 14px; }
+.ht-injury3d__detail p { margin: 4px 0; }
+.ht-injury3d__detail small { color: var(--muted); }

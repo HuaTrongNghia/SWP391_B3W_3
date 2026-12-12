@@ -6,6 +6,7 @@ test('dialog backdrop covers full viewport on short pages and manager screens re
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, 'HeadTrainer');
   await page.goto('/trainer/schedule');
+  await page.getByTestId('tt-entry-s-S-0021').click();
   await page.getByTestId('evaluate-session-S-0021').click();
   const scrim = page.locator('.ht-scrim').first();
   await expect(scrim).toBeVisible();

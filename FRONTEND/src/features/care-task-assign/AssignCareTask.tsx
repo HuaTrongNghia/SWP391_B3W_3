@@ -4,6 +4,7 @@ import { useAction } from '../../hooks/useAction';
 import { useFetch } from '../../hooks/useFetch';
 import { Icon } from '../../components/ui/Icon';
 import { Callout, Dialog } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { TASK_TYPES, careTaskApi, emptyDraft, type CareTaskDraft } from './careTaskApi';
 
 const selectStyle: React.CSSProperties = { height: 44, width: '100%', fontSize: 14 };
@@ -39,7 +40,7 @@ const AssignDialog: React.FC<{ horseId: string; horseName: string; onClose: () =
         </div>
         <div className="ht-field" style={{ margin: 0 }}>
           <label className="ht-label" htmlFor="ct-date">Ngày<span className="ht-req">*</span></label>
-          <input id="ct-date" data-testid="care-task-date" type="date" className="ht-input" value={d.date} onChange={(e) => set('date', e.target.value)} />
+          <DatePicker id="ct-date" data-testid="care-task-date" value={d.date} onChange={(v) => set('date', v)} />
         </div>
         <div className="ht-field" style={{ margin: 0 }}>
           <label className="ht-label" htmlFor="ct-time">Giờ<span className="ht-req">*</span></label>

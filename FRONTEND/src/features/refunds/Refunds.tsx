@@ -5,6 +5,7 @@ import { useAction } from '../../hooks/useAction';
 import { useFetch } from '../../hooks/useFetch';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Dialog, money, PageHeader, Panel, Tabs } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { LoadState } from '../../components/trainer/TrainerParts';
 import { type Refund, type RefundStatus, refundsApi } from './refundsApi';
 
@@ -90,7 +91,7 @@ const ConfirmRefundDialog: React.FC<{ refund: Refund; onClose: () => void; onDon
         </div>
         <div className="ht-field">
           <label className="ht-label" htmlFor="refund-date">Ngày chuyển<span className="ht-req">*</span></label>
-          <input id="refund-date" data-testid="refund-date-input" type="date" className="ht-input" max={refundsApi.todayIso()} value={f.transferredOn} onChange={set('transferredOn')} />
+          <DatePicker id="refund-date" data-testid="refund-date-input" max={refundsApi.todayIso()} today={refundsApi.todayIso()} value={f.transferredOn} onChange={(v) => setF({ ...f, transferredOn: v })} />
         </div>
       </div>
       <div className="ht-field">

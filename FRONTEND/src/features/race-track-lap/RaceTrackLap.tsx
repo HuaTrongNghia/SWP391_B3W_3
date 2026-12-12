@@ -8,12 +8,14 @@ import './raceTrackLap.css';
 
 type Point = { x: number; y: number; visible: boolean };
 
-const flagState = (c: Checkpoint, shownM: number): FlagState => (!c.reading || shownM + 0.5 < c.toM ? 'pending' : c.issue ? 'warning' : 'passed');
+const reachedFlag = (c: Checkpoint, shownM: number) => !!c.reading && shownM + 0.5 >= c.toM;
+const flagState = (c: Checkpoint, shownM: number): FlagState => (!reachedFlag(c, shownM) ? 'pending' : c.issue ? 'warning' : 'passed');
+const LIVE_STEP_MS = 1700;
 
-const FlagTip: React.FC<{ c: Checkpoint }> = ({ c }) => (
+const FlagTip: React.FC<{ c: Checkpoint; reached: boolean }> = ({ c, reached }) => (
   <div className="ht-lap__tip" role="tooltip" data-testid="lap-flag-tooltip">
     <b>{c.label} · {metresText(c.toM)}</b>
-    {c.reading ? (
+    {reached && c.reading ? (
       <>
         <span>Nhịp tim: <strong>{c.reading.hr} bpm</strong></span>
         <span>Tốc độ: <strong>{c.reading.speed} km/h</strong></span>
@@ -41,18 +43,27 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
   const [replayM, setReplayM] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [tipAt, setTipAt] = useState<Point | null>(null);
-  const [stepping, setStepping] = useState(false);
-  const lastCovered = useRef(covered);
+  const [trackM, setTrackM] = useState(covered);
+  const trackRef = useRef(covered);
 
-  const shownM = replayM ?? covered;
+  const stepping = trackM < covered;
+  const shownM = replayM ?? trackM;
   const replaying = replayM !== null;
 
   useEffect(() => {
-    if (covered === lastCovered.current) return undefined;
-    lastCovered.current = covered;
-    setStepping(true);
-    const timer = window.setTimeout(() => setStepping(false), 2000);
-    return () => window.clearTimeout(timer);
+    const from = trackRef.current;
+    if (covered <= from) { trackRef.current = covered; setTrackM(covered); return undefined; }
+    const started = performance.now();
+    let frame = 0;
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - started) / LIVE_STEP_MS);
+      const next = from + (covered - from) * k;
+      trackRef.current = next;
+      setTrackM(next);
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [covered]);
 
   useEffect(() => {
@@ -85,7 +96,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
     const sc = sceneRef.current;
     if (!sc || !ready) return;
     sc.setProgress(total ? shownM / total : 0);
-    sc.setGalloping(replaying || (live && stepping && covered < total));
+    sc.setGalloping(replaying || stepping);
     sc.setFlags(checkpoints.map((c) => flagState(c, shownM)));
   });
 
@@ -106,16 +117,16 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
   }, [replaying, complete, covered, total]);
 
   const show = (i: number) => { setHover(i); setTipAt(points.current[i] ?? null); };
-  const passed = checkpoints.filter((c) => c.reading && shownM + 0.5 >= c.toM).length;
+  const passed = checkpoints.filter((c) => reachedFlag(c, shownM)).length;
   const summary = summarizeLap(checkpoints);
-  const finished = complete && !replaying;
+  const finished = complete && !replaying && !stepping;
 
   return (
     <Panel title="Sân đua mô phỏng · 1 vòng huấn luyện" sub={`Ngựa chạy ảo 1 vòng ${metresText(total)}, đo nhịp tim và tốc độ tại ${CHECKPOINT_COUNT} điểm cờ.`}
       right={(
-        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="lap-start" disabled={failed || replaying || (!covered && !complete)}
+        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="lap-start" disabled={failed || replaying || live || (!covered && !complete)}
           onClick={() => { replayFrom.current = performance.now(); setReplayM(0); }}>
-          {replaying ? 'Đang chạy…' : finished ? 'Chạy lại vòng' : 'Bắt đầu vòng chạy'}
+          {replaying ? 'Đang chạy…' : live ? 'Đang chạy trực tiếp' : finished ? 'Chạy lại vòng' : 'Bắt đầu vòng chạy'}
         </button>
       )}>
       <div className="ht-panel__body ht-lap">
@@ -133,7 +144,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
             );
           })}
           {hover !== null && tipAt && (
-            <div className="ht-lap__tipwrap" style={{ transform: `translate(${tipAt.x}px, ${tipAt.y}px)` }}><FlagTip c={checkpoints[hover]} /></div>
+            <div className="ht-lap__tipwrap" style={{ transform: `translate(${tipAt.x}px, ${tipAt.y}px)` }}><FlagTip c={checkpoints[hover]} reached={reachedFlag(checkpoints[hover], shownM)} /></div>
           )}
           <div className="ht-lap__zoom" role="group" aria-label="Phóng to, thu nhỏ sân">
             <button type="button" data-testid="lap-zoom-in" aria-label="Phóng to" disabled={!ready} onClick={() => sceneRef.current?.zoom(0.8)}>+</button>

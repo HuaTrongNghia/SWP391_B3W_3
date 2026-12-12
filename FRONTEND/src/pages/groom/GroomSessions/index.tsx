@@ -9,8 +9,10 @@ import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
+import { WeekView } from './WeekView';
 
 type Tab = 'TODAY' | 'UPCOMING' | 'PAST';
+type View = 'WEEK' | 'LIST';
 const isOpen = (s: TrainingSession) => ['IN_PROGRESS', 'RESUMED', 'PAUSED_PENDING_TRAINER'].includes(s.status);
 const key = (d: string) => d.split('/').reverse().join('');
 
@@ -18,6 +20,7 @@ export const GroomSessions: React.FC = () => {
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => groomApi.getMySessions(actor), [actor]);
   const [tab, setTab] = useState<Tab>('TODAY');
+  const [view, setView] = useState<View>('WEEK');
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (!USE_BACKEND) return undefined;
@@ -36,7 +39,17 @@ export const GroomSessions: React.FC = () => {
   return (
     <div className="ht ht-page">
       <PageHeader title="Phiên tập được giao" sub={<>HLV trưởng phân công · bạn bắt đầu phiên, nhập chỉ số và theo dõi ngưỡng an toàn (BR_02)</>}
-        actions={running > 0 ? <Badge tone="warning">{running} phiên đang mở</Badge> : undefined} />
+        actions={(
+          <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            {running > 0 && <Badge tone="warning">{running} phiên đang mở</Badge>}
+            <span className="ht-seg" role="group" aria-label="Cách xem">
+              <button type="button" aria-pressed={view === 'WEEK'} data-testid="groom-view-week" onClick={() => setView('WEEK')}>Thời khóa biểu</button>
+              <button type="button" aria-pressed={view === 'LIST'} data-testid="groom-view-list" onClick={() => setView('LIST')}>Danh sách</button>
+            </span>
+          </span>
+        )} />
+      {view === 'WEEK' && <WeekView actor={actor} sessions={data.sessions} />}
+      {view === 'LIST' && <>
       <Tabs<Tab> value={tab} onChange={setTab} items={[{ value: 'TODAY', label: 'Hôm nay', count: count('TODAY') }, { value: 'UPCOMING', label: 'Sắp tới', count: count('UPCOMING') }, { value: 'PAST', label: 'Đã qua', count: count('PAST') }]} />
       <Panel>
         <div style={{ overflowX: 'auto' }}>
@@ -70,6 +83,7 @@ export const GroomSessions: React.FC = () => {
           </table>
         </div>
       </Panel>
+      </>}
     </div>
   );
 };

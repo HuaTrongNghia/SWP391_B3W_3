@@ -4,16 +4,17 @@ import { USE_BACKEND } from '../../../api/beClient';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog } from '../../../components/ui/Ht';
+import { DatePicker } from '../../../features/date-picker';
 import { DEMO_NOW } from '../../../api/http';
 import { METRICS, TODAY, dmyToIso, dowOf, isoToDmy } from './constants';
 
 type Schedule = Awaited<ReturnType<typeof trainerApi.getSchedule>>;
 const selectStyle: React.CSSProperties = { height: 44 };
 
-export const AssignDialog: React.FC<{ data: Schedule; onClose: () => void; onDone: (s: TrainingSession) => void }> = ({ data, onClose, onDone }) => {
+export const AssignDialog: React.FC<{ data: Schedule; initialDate?: string; initialTime?: string; onClose: () => void; onDone: (s: TrainingSession) => void }> = ({ data, initialDate, initialTime, onClose, onDone }) => {
   const actor = useActor();
   const { busy, error, setError, run } = useAction();
-  const [form, setForm] = useState({ zone: '', horseId: '', date: TODAY, time: '09:00', groom: '', groomId: '', track: '', metrics: [METRICS[0], METRICS[1]] });
+  const [form, setForm] = useState({ zone: '', horseId: '', date: initialDate ?? TODAY, time: initialTime ?? '09:00', groom: '', groomId: '', track: '', metrics: [METRICS[0], METRICS[1]] });
   const runningPlans = data.plans.filter((p) => p.status === 'PLANNED' || p.status === 'ACTIVE');
   const horseTrack = (horseId: string) => trackLabel(planTrack(runningPlans.find((p) => p.horseId === horseId)));
   const planHasTrack = !!form.horseId && !!horseTrack(form.horseId);
@@ -91,8 +92,8 @@ export const AssignDialog: React.FC<{ data: Schedule; onClose: () => void; onDon
       <div className="ht-grid-2">
         <div className="ht-field">
           <label className="ht-label" htmlFor="as-date">Ngày{form.date && <span style={{ fontWeight: 400, color: 'var(--muted-foreground)' }}> · {dowOf(form.date)}{form.date === TODAY ? ' · hôm nay' : ''}</span>}</label>
-          <input id="as-date" data-testid="assign-date-input" type="date" className="ht-input" style={selectStyle} min={dmyToIso(TODAY)} value={dmyToIso(form.date)}
-            onChange={(e) => setForm({ ...form, date: e.target.value ? isoToDmy(e.target.value) : '' })} />
+          <DatePicker id="as-date" data-testid="assign-date-input" style={selectStyle} min={dmyToIso(TODAY)} value={dmyToIso(form.date)}
+            onChange={(v) => setForm({ ...form, date: v ? isoToDmy(v) : '' })} />
         </div>
         <div className="ht-field">
           <label className="ht-label" htmlFor="as-time">Giờ</label>

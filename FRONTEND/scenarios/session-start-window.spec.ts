@@ -11,6 +11,7 @@ test('groom sees 30-minute early start window, unlocks within 30 minutes, locks 
   test.setTimeout(60_000);
   await signIn(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions');
+  await page.getByTestId('groom-view-list').click();
   await expect(page.getByTestId('session-window-S-0024')).toHaveText('Được bắt đầu từ 10:30');
 
   await page.goto('/groom/sessions/S-0024');
@@ -48,6 +49,7 @@ test('groom sees 30-minute early start window, unlocks within 30 minutes, locks 
 
   await switchUser(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions');
+  await page.getByTestId('groom-view-list').click();
 
   const afternoonRow = page.locator('tbody tr', { hasText: '15:00' });
   await expect(afternoonRow).toContainText('Được bắt đầu từ 14:30');
@@ -57,6 +59,7 @@ test('groom sees 30-minute early start window, unlocks within 30 minutes, locks 
   await expect(page.getByTestId('start-session-btn')).toBeDisabled();
 
   await page.goto('/groom/sessions');
+  await page.getByTestId('groom-view-list').click();
   await page.getByRole('tab', { name: /Sắp tới/ }).click();
   const earlyMorningRow = page.locator('tbody tr', { hasText: '00:15' });
   await expect(earlyMorningRow).toContainText('Được bắt đầu từ 00:00');

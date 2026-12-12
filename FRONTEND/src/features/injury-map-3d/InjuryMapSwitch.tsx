@@ -13,7 +13,7 @@ export const InjuryMapSwitch: React.FC<InjuryMapProps> = (props) => {
         <button type="button" aria-pressed={view === '2d'} data-testid="injury-view-2d" onClick={() => choose('2d')}>2D</button>
         <button type="button" aria-pressed={view === '3d'} data-testid="injury-view-3d" onClick={() => choose('3d')}>3D</button>
       </div>
-      {view === '2d' ? <InjuryMap {...props} /> : <HorseModel3D injuries={props.injuries} horseName={props.horseName} />}
+      {view === '2d' ? <InjuryMap {...props} /> : <HorseModel3D {...props} />}
     </div>
   );
 };

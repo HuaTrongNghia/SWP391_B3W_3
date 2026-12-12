@@ -3,6 +3,7 @@ import { HORSE_BREEDS } from '../../api/ownerApi';
 import { useActor } from '../../auth/AuthContext';
 import { useAction } from '../../hooks/useAction';
 import { Callout, Dialog } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { Icon } from '../../components/ui/Icon';
 import { DEFAULT_MIN_SLOTS, MAX_PRIZE_RANKS, MIN_DAYS_BEFORE_RACE, MIN_DEADLINE_GAP_DAYS, MIN_PRIZE_RANKS, MIN_SLOTS, PRIZE_FEE_MULTIPLIER, minPrizeFor, shiftDay, validateTournament, withPrizeRanks } from './logic';
 import { todayIso, tournamentApi } from './tournamentApi';
@@ -96,13 +97,13 @@ export const TournamentForm: React.FC<{ tournament?: RaceTournament; onClose: ()
         <div className="ht-grid-2">
           <div className="ht-field">
             <label className="ht-label" htmlFor="tf-raceDate">Ngày thi đấu<span className="ht-req">*</span></label>
-            <input id="tf-raceDate" data-testid="tournament-raceDate" type="date" className="ht-input" value={d.raceDate} min={earliestRace} onChange={(e) => set({ raceDate: e.target.value })} aria-invalid={bad('raceDate')} />
+            <DatePicker id="tf-raceDate" data-testid="tournament-raceDate" value={d.raceDate} min={earliestRace} today={today} onChange={(v) => set({ raceDate: v })} aria-invalid={bad('raceDate')} />
             <span className="ht-hint">Sau hôm nay ít nhất {MIN_DAYS_BEFORE_RACE} ngày.</span>
             {err('raceDate')}
           </div>
           <div className="ht-field">
             <label className="ht-label" htmlFor="tf-deadline">Hạn đăng ký<span className="ht-req">*</span></label>
-            <input id="tf-deadline" data-testid="tournament-registrationDeadline" type="date" className="ht-input" value={d.registrationDeadline} min={today} max={latestDeadline} onChange={(e) => set({ registrationDeadline: e.target.value })} aria-invalid={bad('registrationDeadline')} />
+            <DatePicker id="tf-deadline" data-testid="tournament-registrationDeadline" value={d.registrationDeadline} min={today} max={latestDeadline} today={today} onChange={(v) => set({ registrationDeadline: v })} aria-invalid={bad('registrationDeadline')} />
             <span className="ht-hint">Trước ngày thi đấu ít nhất {MIN_DEADLINE_GAP_DAYS} ngày.</span>
             {err('registrationDeadline')}
           </div>

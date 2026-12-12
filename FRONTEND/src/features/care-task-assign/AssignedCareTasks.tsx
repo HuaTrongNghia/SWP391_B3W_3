@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { USE_BACKEND } from '../../api/beClient';
 import { useFetch } from '../../hooks/useFetch';
 import { Badge, Panel } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { TASK_LABEL, careTaskApi, todayIso, type AssignedStatus } from './careTaskApi';
 
 const STATUS: Record<AssignedStatus, [string, 'neutral' | 'info' | 'success' | 'danger']> = {
@@ -20,7 +21,7 @@ export const AssignedCareTasks: React.FC<{ horseId?: string; refreshKey?: number
     <Panel title="Việc chăm sóc đã giao" sub={horseId ? 'Việc đã giao cho Mã phu với ngựa này' : 'Việc Mã phu nhận theo ngày'}
       right={
         <div style={{ display: 'flex', gap: 8 }}>
-          <input type="date" className="ht-input" data-testid="assigned-tasks-date" aria-label="Ngày" style={{ height: 36, width: 160 }} value={date} onChange={(e) => setDate(e.target.value || todayIso())} />
+          <DatePicker data-testid="assigned-tasks-date" aria-label="Ngày" style={{ width: 160 }} value={date} onChange={(v) => setDate(v || todayIso())} />
           <select className="ht-select" data-testid="assigned-tasks-status" aria-label="Trạng thái" style={{ height: 36 }} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Mọi trạng thái</option>
             {(Object.keys(STATUS) as AssignedStatus[]).map((k) => <option key={k} value={k}>{STATUS[k][0]}</option>)}

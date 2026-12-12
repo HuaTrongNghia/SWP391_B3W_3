@@ -130,6 +130,7 @@ test('the horse record shows the groom guide; assigning uses the plan track and 
 test('a groom reads the type, track and numbered steps above the action buttons', async ({ page }) => {
   await signIn(page, 'Groom');
   await page.goto('/groom/sessions');
+  await page.getByTestId('groom-view-list').click();
   await page.locator('a[href^="/groom/sessions/"]').first().click();
   const guide = page.getByTestId('session-guide');
   await expect(guide.locator('ol li')).toHaveCount(5);

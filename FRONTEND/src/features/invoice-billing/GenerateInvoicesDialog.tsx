@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Callout, Dialog } from '../../components/ui/Ht';
+import { MonthPicker } from '../date-picker';
 import { useAction } from '../../hooks/useAction';
 import { billingApi, previousMonth, type GenerateResult } from './billingApi';
 
@@ -17,7 +18,7 @@ export const GenerateInvoicesDialog: React.FC<{ onClose: () => void; onDone: (re
       confirmLabel="Phát hành" onConfirm={confirm} disabled={!month}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <label className="ht-label" htmlFor="gen-month" style={{ display: 'block', marginBottom: 6 }}>Kỳ hóa đơn</label>
-      <input id="gen-month" data-testid="generate-month-input" type="month" className="ht-input" value={month} onChange={(e) => setMonth(e.target.value)} />
+      <MonthPicker id="gen-month" data-testid="generate-month-input" value={month} onChange={setMonth} />
       <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>Hệ thống cũng tự phát hành ngày 1 hằng tháng cho kỳ tháng trước.</p>
     </Dialog>
   );

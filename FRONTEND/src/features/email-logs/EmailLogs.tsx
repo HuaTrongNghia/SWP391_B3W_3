@@ -4,6 +4,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Loading, PageHeader, Panel } from '../../components/ui/Ht';
+import { DatePicker } from '../date-picker';
 import { EMPTY_FILTER, PURPOSE_LABEL, STATUS_LABEL, emailLogsApi, type EmailLogFilter, type EmailStatus } from './emailLogsApi';
 
 export const EmailLogs: React.FC = () => {
@@ -27,8 +28,8 @@ export const EmailLogs: React.FC = () => {
           <option value="">Mọi loại email</option>
           {Object.entries(PURPOSE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
-        <input type="date" className="ht-select" value={f.fromDate} onChange={(e) => set('fromDate', e.target.value)} aria-label="Từ ngày" data-testid="email-log-from" />
-        <input type="date" className="ht-select" value={f.toDate} onChange={(e) => set('toDate', e.target.value)} aria-label="Đến ngày" data-testid="email-log-to" />
+        <DatePicker className="ht-select" style={{ width: 160 }} value={f.fromDate} max={f.toDate || undefined} onChange={(v) => set('fromDate', v)} aria-label="Từ ngày" data-testid="email-log-from" />
+        <DatePicker className="ht-select" style={{ width: 160 }} value={f.toDate} min={f.fromDate || undefined} onChange={(v) => set('toDate', v)} aria-label="Đến ngày" data-testid="email-log-to" />
       </>}>
         {error && <Callout tone="danger" style={{ margin: 16 }}><span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>{error}<button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" onClick={reload} data-testid="email-log-retry">Thử lại</button></span></Callout>}
         {!data && loading ? <Loading /> : (
