@@ -1,43 +1,38 @@
-export const HORSE_MODEL_URL = '/models/galloping-horse.glb';
-export const HORSE_MODEL_ANIMATION = 'horse_A';
-export const HORSE_MODEL_SOURCE = 'https://poly.pizza/m/idqRg0ucZ7';
+export const HORSE_MODEL_URL = '/models/horse-poly.glb';
+export const HORSE_MODEL_ANIMATION = '';
+export const HORSE_MODEL_SOURCE = 'https://poly.pizza/m/f0_m8hH9BI9';
+export const HORSE_MODEL_TITLE = 'Horse';
+export const HORSE_MODEL_AUTHOR = 'Poly by Google';
+export const HORSE_MODEL_LICENSE = 'CC-BY 3.0';
 
 export const severityTone = (severity: string) => (severity === 'Nặng' ? 'danger' : severity === 'Trung bình' ? 'warning' : 'neutral');
 
-let viewerReady: Promise<unknown> | null = null;
-export const loadModelViewer = () => {
-  viewerReady ??= import('@google/model-viewer');
-  return viewerReady;
-};
-
 type MapPoint = { x: number; y: number };
-type ModelPoint = { x: number; y: number; z: number };
+type SidePoint = { y: number; z: number };
 
-const AXIS_Z = { origin: 182, perPercent: 4.12 };
-const AXIS_Y = { origin: 233, perPercent: 2.47 };
-const SIDE_X = 12;
+const AXIS_Z = { origin: 12.58, perPercent: 0.2262 };
+const AXIS_Y = { origin: 13.52, perPercent: 0.1404 };
 const clampPercent = (v: number) => Math.round(Math.min(100, Math.max(0, v)) * 10) / 10;
-const linearToModel = (m: MapPoint): ModelPoint => ({ x: SIDE_X, y: AXIS_Y.origin - AXIS_Y.perPercent * m.y, z: AXIS_Z.origin - AXIS_Z.perPercent * m.x });
-const linearToMap = (p: { y: number; z: number }): MapPoint => ({ x: (AXIS_Z.origin - p.z) / AXIS_Z.perPercent, y: (AXIS_Y.origin - p.y) / AXIS_Y.perPercent });
+const linearToModel = (m: MapPoint): SidePoint => ({ y: AXIS_Y.origin - AXIS_Y.perPercent * m.y, z: AXIS_Z.origin - AXIS_Z.perPercent * m.x });
+const linearToMap = (p: SidePoint): MapPoint => ({ x: (AXIS_Z.origin - p.z) / AXIS_Z.perPercent, y: (AXIS_Y.origin - p.y) / AXIS_Y.perPercent });
+const fixed = (map: MapPoint) => ({ map, model: linearToModel(map) });
 
-const ANCHORS: { map: MapPoint; model: ModelPoint }[] = [
-  { map: { x: 20, y: 17 }, model: { x: 0, y: 160, z: 108 } },
-  { map: { x: 33, y: 25 }, model: linearToModel({ x: 33, y: 25 }) },
-  { map: { x: 38, y: 40 }, model: linearToModel({ x: 38, y: 40 }) },
-  { map: { x: 35, y: 50 }, model: linearToModel({ x: 35, y: 50 }) },
-  { map: { x: 53, y: 38 }, model: linearToModel({ x: 53, y: 38 }) },
-  { map: { x: 55, y: 52 }, model: linearToModel({ x: 55, y: 52 }) },
-  { map: { x: 71, y: 42 }, model: linearToModel({ x: 71, y: 42 }) },
-  { map: { x: 84, y: 52 }, model: { x: 0, y: 128, z: -165 } },
-  { map: { x: 39, y: 66 }, model: { x: 12, y: 88, z: 80 } },
-  { map: { x: 44, y: 70 }, model: { x: -12, y: 75, z: 50 } },
-  { map: { x: 39, y: 74 }, model: { x: 13, y: 71, z: 96 } },
-  { map: { x: 38, y: 93 }, model: { x: 10, y: 37, z: 125 } },
-  { map: { x: 72, y: 64 }, model: { x: 8, y: 90, z: -115 } },
-  { map: { x: 79, y: 67 }, model: { x: -10, y: 90, z: -135 } },
-  { map: { x: 80, y: 72 }, model: { x: -11, y: 73, z: -143 } },
-  { map: { x: 72, y: 93 }, model: { x: 3, y: 10, z: -118 } },
-  { map: { x: 80, y: 93 }, model: { x: -11, y: 42, z: -174 } },
+const ANCHORS: { map: MapPoint; model: SidePoint }[] = [
+  { map: { x: 14, y: 27 }, model: { y: 10.2, z: 8.43 } },
+  { map: { x: 20, y: 6 }, model: { y: 12.8, z: 6.3 } },
+  { map: { x: 24, y: 27 }, model: { y: 9.85, z: 7.0 } },
+  { map: { x: 35, y: 25 }, model: { y: 10.0, z: 3.6 } },
+  fixed({ x: 35, y: 40 }),
+  fixed({ x: 45, y: 45 }),
+  fixed({ x: 55, y: 35 }),
+  fixed({ x: 58, y: 55 }),
+  fixed({ x: 70, y: 35 }),
+  fixed({ x: 80, y: 45 }),
+  fixed({ x: 86, y: 60 }),
+  fixed({ x: 41, y: 75 }),
+  fixed({ x: 75, y: 75 }),
+  fixed({ x: 41, y: 96 }),
+  fixed({ x: 75, y: 96 }),
 ];
 
 const blend = <T extends Record<string, number>>(distances: number[], values: T[]): T => {
@@ -49,27 +44,23 @@ const blend = <T extends Record<string, number>>(distances: number[], values: T[
   return Object.fromEntries(keys.map((k) => [k, values.reduce((acc, v, i) => acc + (v[k] as number) * weights[i], 0) / total])) as T;
 };
 
-export const mapToModel = (x: number, y: number): ModelPoint => {
+export const mapToModel = (x: number, y: number): SidePoint => {
   const base = linearToModel({ x, y });
   const offset = blend(
     ANCHORS.map((a) => Math.hypot(a.map.x - x, a.map.y - y)),
-    ANCHORS.map((a) => { const l = linearToModel(a.map); return { x: a.model.x, y: a.model.y - l.y, z: a.model.z - l.z }; }),
+    ANCHORS.map((a) => { const l = linearToModel(a.map); return { y: a.model.y - l.y, z: a.model.z - l.z }; }),
   );
-  return { x: offset.x, y: base.y + offset.y, z: base.z + offset.z };
+  return { y: base.y + offset.y, z: base.z + offset.z };
 };
 
-export const modelToMap = (p: { y: number; z: number }): MapPoint => {
+export const modelToMap = (p: SidePoint): MapPoint => {
   const base = linearToMap(p);
   const offset = blend(
-    ANCHORS.map((a) => Math.hypot(a.model.y - p.y, a.model.z - p.z)),
+    ANCHORS.map((a) => Math.hypot((a.model.y - p.y) / AXIS_Y.perPercent, (a.model.z - p.z) / AXIS_Z.perPercent)),
     ANCHORS.map((a) => { const l = linearToMap(a.model); return { x: a.map.x - l.x, y: a.map.y - l.y }; }),
   );
   return { x: clampPercent(base.x + offset.x), y: clampPercent(base.y + offset.y) };
 };
 
-export const hotspotPosition = (x: number, y: number) => {
-  const p = mapToModel(x, y);
-  return `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`;
-};
 export const severityKey = (severity: string) => (severity === 'Nặng' ? 'high' : severity === 'Trung bình' ? 'mid' : 'low');
 export const CLICK_TOLERANCE_PX = 6;
