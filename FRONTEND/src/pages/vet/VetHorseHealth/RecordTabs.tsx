@@ -48,7 +48,7 @@ const VAC_STATUS: Record<Vaccination['status'], [string, 'success' | 'warning' |
 };
 
 export const VaccinesTab: React.FC<{ vaccinations: Vaccination[] }> = ({ vaccinations }) => (
-  <Panel title="Tiêm phòng & tẩy giun" right={<Link className="ht-more" to="/vet/vaccinations">Lịch tiêm toàn đàn <Icon name="arrow" /></Link>}>
+  <Panel title="Tiêm phòng & tẩy giun">
     <table className="ht-table">
       <thead><tr><th>Mã</th><th>Loại</th><th>Ngày dự kiến</th><th>Trạng thái</th><th>Thực hiện</th></tr></thead>
       <tbody>
