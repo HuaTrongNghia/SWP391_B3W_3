@@ -20,6 +20,7 @@ export const PATH = {
     users: '/manager/users',
     auditLogs: '/manager/audit-logs',
     emailLogs: '/manager/email-logs',
+    activeUsers: '/manager/active-users',
     refunds: '/manager/refunds',
     training: '/manager/training',
     stable: '/manager/stable',

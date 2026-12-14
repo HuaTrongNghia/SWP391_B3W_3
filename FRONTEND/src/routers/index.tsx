@@ -24,6 +24,7 @@ import { ManagerFinanceReport } from '../pages/manager/ManagerFinanceReport';
 import { ManagerUsers } from '../pages/manager/ManagerUsers';
 import { ManagerAuditLogs } from '../pages/manager/ManagerAuditLogs';
 import { EmailLogs } from '../features/email-logs';
+import { ActiveUsers } from '../features/active-users';
 import { Refunds } from '../features/refunds';
 import { TrainingAdmin } from '../features/training-admin';
 import { ManagerTournamentDetail, ManagerTournaments, OwnerEntries, OwnerTournaments, RACE_FLOW_V2, TrainerConfirmations, VetRaceEntryExams } from '../features/tournament-registration';
@@ -86,6 +87,7 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
     [PATH.manager.users, <ManagerUsers />],
     [PATH.manager.auditLogs, <ManagerAuditLogs />],
     [PATH.manager.emailLogs, <EmailLogs />],
+    [PATH.manager.activeUsers, <ActiveUsers />],
     [PATH.manager.refunds, <Refunds />],
     [PATH.manager.training, <TrainingAdmin />],
     [PATH.manager.stable, <ManagerStable />],
