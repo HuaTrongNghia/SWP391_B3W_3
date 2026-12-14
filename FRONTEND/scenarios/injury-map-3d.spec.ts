@@ -55,3 +55,25 @@ test('the vet marks an injury on the 3D horse and the same spot shows on the 2D 
   expect(top).toBeGreaterThan(40);
   expect(top).toBeLessThan(65);
 });
+
+test('the horse owner can view the injury map in 2D and 3D but cannot mark injuries', async ({ page }) => {
+  test.setTimeout(90000);
+  await signIn(page, 'HorseOwner', 'Đỗ Minh Quân');
+  await page.goto('/owner/horses/h-storm?tab=HEALTH');
+  await expect(page.getByTestId('injury-view-switch')).toBeVisible();
+  await expect(page.locator('.ht-injury__canvas')).toBeVisible();
+  await expect(page.locator('.ht-injury__canvas.is-editable')).toHaveCount(0);
+
+  await page.getByTestId('injury-view-3d').click();
+  const viewer = page.getByTestId('injury-3d-viewer');
+  await expect(viewer).toHaveAttribute('data-loaded', 'true', { timeout: 30000 });
+  await expect(page.getByTestId('injury-3d-mark-INJ-01')).toBeAttached();
+  await page.getByTestId('injury-3d-mark-INJ-02').dispatchEvent('click');
+  await expect(page.getByTestId('injury-3d-detail')).toContainText('Vai');
+
+  await viewer.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const box = await viewer.boundingBox();
+  if (!box) throw new Error('viewer has no box');
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(page.getByTestId('injury-3d-pending')).toHaveCount(0);
+});

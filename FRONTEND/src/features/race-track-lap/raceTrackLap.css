@@ -24,3 +24,17 @@
 .ht-lap__zoom button + button { border-top: 1px solid var(--border); }
 .ht-lap__zoom button:hover:not(:disabled) { background: var(--bg); }
 .ht-lap__zoom button:disabled { opacity: .45; cursor: default; }
+.ht-lap__section { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.ht-lap__sechead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.ht-lap__sechead h3 { margin: 0; font-size: 15px; }
+.ht-lap__sechead p, .ht-lap__note { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.ht-lap-side { position: sticky; top: 16px; }
+.ht-lap-side__body { display: grid; gap: var(--space-3); }
+.ht-lap__totals--side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ht-lap__totals--side b { font-size: 14px; }
+.ht-readings { display: grid; gap: 6px; }
+.ht-readings__scroll { max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.ht-readings__table { font-size: 12px; }
+.ht-readings__table th { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); }
+.ht-readings__table th, .ht-readings__table td { padding: 8px 10px; white-space: nowrap; }
+.ht-readings__table td small { display: block; color: var(--muted); font-size: 11px; }

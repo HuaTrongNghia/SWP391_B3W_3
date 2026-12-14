@@ -23,7 +23,7 @@ interface Options {
 }
 
 const BODY_COLOR = 0x2d6a4f;
-const RIM_COLOR = new THREE.Color(0xb7f0d4);
+const RIM_COLOR = new THREE.Color(0x14532d);
 const CAMERA_FOV = 30;
 const CAMERA_POLAR = THREE.MathUtils.degToRad(80);
 

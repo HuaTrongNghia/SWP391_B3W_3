@@ -40,7 +40,7 @@ const Swatch: React.FC<{ bg: string; line: string; round?: boolean; children: Re
   </span>
 );
 
-export const LiveHrChart: React.FC<{ session: TrainingSession }> = ({ session: s }) => {
+export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }> = ({ session: s, bare }) => {
   const gradient = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const max = s.thresholds.hr;
@@ -73,10 +73,9 @@ export const LiveHrChart: React.FC<{ session: TrainingSession }> = ({ session: s
   const tipLeft = active && hover !== null ? (x(hover) / W) * 100 : 0;
   const tipTop = active ? Math.min(62, Math.max(30, (y(active.hr) / H) * 100)) : 0;
 
-  return (
-    <Panel title="Biểu đồ nhịp tim và tốc độ thời gian thực"
-      sub={`Dải an toàn: ${lower} – ${max} bpm (Ngưỡng dưới ${minHr} bpm, dung sai ${HR_TOLERANCE} bpm)`}
-      right={(
+  const title = 'Biểu đồ nhịp tim và tốc độ thời gian thực';
+  const sub = `Dải an toàn: ${lower} – ${max} bpm (Ngưỡng dưới ${minHr} bpm, dung sai ${HR_TOLERANCE} bpm)`;
+  const legend = (
         <span className="ht-chart-legend" style={{ flexWrap: 'wrap' }}>
           <span data-testid="live-hr-legend-hr" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, height: 3, background: 'var(--info)', borderRadius: 2 }} />Nhịp tim (bpm, trục trái)</span>
           <span data-testid="live-hr-legend-speed" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><i style={{ width: 16, height: 0, borderTop: `3px dashed ${SPEED_COLOR}` }} />Tốc độ (km/h, trục phải)</span>
@@ -85,8 +84,9 @@ export const LiveHrChart: React.FC<{ session: TrainingSession }> = ({ session: s
           <Swatch bg="var(--success)" line="var(--success)" round>Hồi phục</Swatch>
           <Swatch bg="var(--danger)" line="var(--danger)" round>Vượt ngưỡng</Swatch>
         </span>
-      )}>
-      <div className="ht-panel__body">
+  );
+  const content = (
+      <div className={bare ? undefined : 'ht-panel__body'}>
         {!rs.length ? (
           <div className="ht-empty" data-testid="live-hr-empty" style={{ border: '1px dashed var(--border)', borderRadius: 'var(--radius-md)', padding: 40 }}>
             Chưa có dữ liệu nhịp tim. Mã phu bấm “Bắt đầu phiên tập” để bắt đầu theo dõi.
@@ -157,6 +157,14 @@ export const LiveHrChart: React.FC<{ session: TrainingSession }> = ({ session: s
           </div>
         )}
       </div>
-    </Panel>
   );
+  if (bare) {
+    return (
+      <section className="ht-lap__section" data-testid="live-hr-section">
+        <div className="ht-lap__sechead"><div><h3>{title}</h3><p>{sub}</p></div>{legend}</div>
+        {content}
+      </section>
+    );
+  }
+  return <Panel title={title} sub={sub} right={legend}>{content}</Panel>;
 };
