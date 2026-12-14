@@ -96,8 +96,7 @@ export const ManagerRegistrationDetail: React.FC = () => {
             <>
               <button
                 type="button"
-                className="ht-btn ht-btn--secondary"
-                style={{ color: 'var(--danger-ink)' }}
+                className="ht-btn ht-btn--danger"
                 onClick={() => setDlg('reject')}
               >
                 <Icon name="x" />
