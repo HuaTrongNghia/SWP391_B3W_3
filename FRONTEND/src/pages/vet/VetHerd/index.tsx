@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HealthStatus, HEALTH_LABEL } from '../../../api/trainerApi';
-import { dueWithin7, isOpenProtocol, VET_ACTION_STATES, vetApi } from '../../../api/vetApi';
+import { isOpenProtocol, VET_ACTION_STATES, vetApi } from '../../../api/vetApi';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { PageHeader, Panel, StatCard, Tabs } from '../../../components/ui/Ht';
@@ -29,7 +29,6 @@ export const VetHerd: React.FC = () => {
   const locked = horses.filter((h) => h.trainingLocked);
   const toAct = data.protocols.filter((p) => VET_ACTION_STATES.includes(p.state));
   const delayed = data.protocols.filter((p) => p.delayed && isOpenProtocol(p));
-  const due7 = data.vaccinations.filter(dueWithin7);
   const exams = data.proposals.filter((p) => p.status === 'WAITING_VET_EXAM');
   const feeds = data.feedRequests.filter((f) => f.status === 'PENDING' && (f.canDecide == null || f.canDecide === true));
   const count = (s: HealthStatus) => horses.filter((h) => h.health === s).length;
@@ -54,7 +53,6 @@ export const VetHerd: React.FC = () => {
       <div className="ht-stats">
         <StatCard icon="clip" tone="danger" value={newCases.length} label="Ca khám mới" meta={newCases.length ? `ưu tiên: ${newCases.filter((c) => c.severity === 'HIGH').length} mức cao` : undefined} onClick={() => navigate('/vet/cases')} />
         <StatCard icon="file" tone="warning" value={toAct.length} label="Phác đồ cần bác sĩ xử lý" onClick={() => navigate('/vet/protocols')} />
-        <StatCard icon="calendar" tone="info" value={due7.length} label="Tiêm / tẩy giun trong 7 ngày" onClick={() => navigate('/vet/vaccinations')} />
         <StatCard icon="trend" tone="gold" value={exams.length} label="Chờ khám trước thi đấu" onClick={() => navigate('/vet/race-exams')} />
       </div>
 
