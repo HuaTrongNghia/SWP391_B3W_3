@@ -61,7 +61,6 @@ export const NAV_BY_ROLE: Record<Role, NavGroup[]> = {
       { path: PATH.vet.medicines, icon: 'box', label: 'Danh mục thuốc' },
     ] },
     { title: 'Phòng bệnh', items: [
-      { path: PATH.vet.vaccinations, icon: 'calendar', label: 'Tiêm phòng & tẩy giun' },
       { path: PATH.vet.raceExams, icon: 'trend', label: 'Khám trước thi đấu', count: 3 },
     ] },
   ],
