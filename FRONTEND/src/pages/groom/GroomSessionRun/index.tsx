@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { USE_BACKEND } from '../../../api/beClient';
 import { groomApi, sessionStartWindow } from '../../../api/groomApi';
-import { adjustmentText, guideOf, HR_TOLERANCE, hrAlert, minHrOf, planTrack, readingIssue, SESSION_LABEL, trackLabel, type Reading } from '../../../api/trainerApi';
+import { adjustmentText, guideOf, HR_TOLERANCE, hrAlert, minHrOf, planTrack, SESSION_LABEL, trackLabel } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { useFetch } from '../../../hooks/useFetch';
@@ -10,10 +10,10 @@ import { PATH } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
-import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, readingSegmentLabel, segmentLabel, segmentRange } from '../../../features/session-segments';
+import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
 import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, simulationApi } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
-import { RaceTrackLap } from '../../../features/race-track-lap';
+import { LapMetricsPanel, RaceTrackLap } from '../../../features/race-track-lap';
 
 export const GroomSessionRun: React.FC = () => {
   const { id = '' } = useParams();
@@ -36,11 +36,9 @@ export const GroomSessionRun: React.FC = () => {
   const d = s.decision;
   const segmented = isSegmented(s);
   const simulated = isSimulated(s);
-  const tableReadings = simulated ? s.readings.slice(-12) : s.readings;
   const segment = nextSegment(s);
   const complete = !segmented || allSegmentsRecorded(s);
   const minHr = minHrOf(s.thresholds);
-  const issue = (r: Reading) => readingIssue(r, s.thresholds);
   const low = !!last && (last.alertReasons ? last.alertReasons.includes('HEART_RATE_LOW') : hrAlert(last.hr, s.thresholds.hr, minHr) === 'Dưới ngưỡng');
   const planType = s.planType ?? plan.type;
   const track = trackLabel(s.trackType ?? planTrack(plan)) || s.track;
@@ -102,8 +100,7 @@ export const GroomSessionRun: React.FC = () => {
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
           <SegmentTrack session={s} />
-          <RaceTrackLap session={s} />
-          <LiveHrChart session={s} />
+          <RaceTrackLap session={s} chart={<LiveHrChart session={s} bare />} />
 
           {running && !simulated && (!segmented || segment) && (
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
@@ -120,27 +117,6 @@ export const GroomSessionRun: React.FC = () => {
             </Panel>
           )}
 
-          <Panel title="Bảng chỉ số" sub={simulated ? `12 số đo gần nhất / ${s.readings.length}` : undefined}>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="ht-table">
-                <thead><tr><th>{segmented ? 'Đoạn đường' : 'Thời điểm'}</th><th>Nhịp tim</th><th>Tốc độ</th><th>Ghi chú</th></tr></thead>
-                <tbody>
-                  {tableReadings.map((r, i) => (
-                    <tr key={`r${i}`}>
-                      <td className="ht-mono">{r.segmentNo ? <>Đoạn {readingSegmentLabel(r)}<small style={{ display: 'block' }}>{segmentRange({ fromM: r.segmentStartM ?? 0, toM: r.segmentEndM ?? 0 })}</small></> : r.t}</td>
-                      <td className="ht-mono" style={issue(r) ? { color: 'var(--danger)', fontWeight: 700 } : undefined}>{r.hr} bpm</td>
-                      <td className="ht-mono">{r.speed} km/h</td>
-                      <td>{r.recovery ? <Badge tone="info" plain>Hồi phục</Badge> : issue(r) && <Badge tone="danger" plain>{issue(r)}</Badge>}</td>
-                    </tr>
-                  ))}
-                  {(s.recovery ?? []).map((r, i) => (
-                    <tr key={`h${i}`}><td className="ht-mono">{r.t}</td><td className="ht-mono">{r.hr} bpm</td><td>—</td><td><Badge tone={issue(r) ? 'danger' : 'info'} plain>{issue(r) ? `Đo hồi phục: ${issue(r)}` : 'Đo hồi phục'}</Badge></td></tr>
-                  ))}
-                  {!s.readings.length && <tr><td colSpan={4} className="ht-empty">Chưa có số liệu.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
         </div>
 
         <div>
@@ -186,6 +162,7 @@ export const GroomSessionRun: React.FC = () => {
               <DemoResetButton onDone={reload} />
             </div>
           </Panel>
+          <LapMetricsPanel session={s} />
         </div>
       </div>
     </div>

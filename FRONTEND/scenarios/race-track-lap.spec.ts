@@ -14,10 +14,18 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('lap-flag-1')).toBeVisible();
   await expect(page.getByTestId('lap-flag-9')).toBeVisible();
   await expect(page.getByTestId('lap-summary')).toBeVisible();
-  await expect(page.getByTestId('lap-summary-9')).toContainText('Vượt ngưỡng');
+  await expect(page.getByText('Kết thúc 1 vòng huấn luyện · Bảng chỉ số')).toBeVisible();
+  await expect(page.getByTestId('lap-summary')).toContainText('Điểm vượt ngưỡng');
+  await expect(page.getByTestId('lap-summary').getByTestId('readings-table')).toBeVisible();
+  await expect(page.getByTestId('lap-summary').getByTestId('readings-table')).toContainText('Vượt ngưỡng');
+  const lapPanel = page.locator('section, div').filter({ has: page.getByTestId('lap-stage') }).filter({ has: page.getByTestId('live-hr-chart') }).last();
+  await expect(lapPanel).toBeVisible();
+  const stageBox = await page.getByTestId('lap-stage').boundingBox();
+  const tableBox = await page.getByTestId('readings-table').boundingBox();
+  expect(stageBox && tableBox && tableBox.x > stageBox.x + stageBox.width).toBeTruthy();
 
   await page.getByTestId('lap-start').click();
-  await expect(page.getByTestId('lap-summary')).toHaveCount(0);
+  await expect(page.getByTestId('lap-summary')).toBeVisible();
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'pending');
   await expect(page.getByTestId('lap-progress')).toContainText('0 / 9 điểm');
   await page.getByTestId('lap-flag-9').dispatchEvent('mouseover');
@@ -26,8 +34,7 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await page.getByTestId('lap-flag-9').dispatchEvent('mouseout');
   await expect(page.getByTestId('lap-flag-1')).toHaveAttribute('data-state', 'passed', { timeout: 15000 });
 
-  await expect(page.getByTestId('lap-summary')).toBeVisible({ timeout: 40000 });
-  await expect(page.getByTestId('lap-progress')).toContainText('9 / 9 điểm');
+  await expect(page.getByTestId('lap-progress')).toContainText('9 / 9 điểm', { timeout: 40000 });
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'warning');
   await expect(page.getByTestId('lap-start')).toHaveText('Chạy lại vòng');
 

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { Badge, Panel } from '../../components/ui/Ht';
 import { HORSE_MODEL_URL } from '../injury-map-3d/logic';
-import { buildCheckpoints, CHECKPOINT_COUNT, coveredOnLap, isRunning, LAP_SECONDS, lapComplete, lapLength, metresText, summarizeLap, type Checkpoint } from './lapData';
+import { buildCheckpoints, CHECKPOINT_COUNT, coveredOnLap, isRunning, LAP_SECONDS, lapComplete, lapLength, metresText, type Checkpoint } from './lapData';
 import type { FlagState, TrackScene } from './scene';
 import './raceTrackLap.css';
 
@@ -27,7 +27,7 @@ const FlagTip: React.FC<{ c: Checkpoint; reached: boolean }> = ({ c, reached }) 
   </div>
 );
 
-export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }) => {
+export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.ReactNode }> = ({ session, chart }) => {
   const checkpoints = useMemo(() => buildCheckpoints(session), [session]);
   const total = lapLength(session);
   const covered = coveredOnLap(session, checkpoints);
@@ -118,7 +118,6 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
 
   const show = (i: number) => { setHover(i); setTipAt(points.current[i] ?? null); };
   const passed = checkpoints.filter((c) => reachedFlag(c, shownM)).length;
-  const summary = summarizeLap(checkpoints);
   const finished = complete && !replaying && !stepping;
 
   return (
@@ -158,29 +157,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession }> = ({ session }
           <span><i data-state="pending" />Chưa qua</span><span><i data-state="passed" />Đã qua, trong ngưỡng</span><span><i data-state="warning" />Đã qua, vượt ngưỡng</span>
           <span className="sub">Mũi tên trắng trên đường chạy chỉ hướng ngựa chạy · rê chuột vào số trên cờ để xem chỉ số · kéo để xoay sân, bấm + / − để phóng to, thu nhỏ</span>
         </div>
-        {finished && (
-          <div className="ht-lap__summary" data-testid="lap-summary">
-            <h3>Kết thúc 1 vòng huấn luyện</h3>
-            <div className="ht-lap__totals">
-              <span>Quãng đường<b>{metresText(summary.distanceM)}</b></span>
-              <span>Nhịp tim TB / cao nhất<b>{summary.avgHr} / {summary.maxHr} bpm</b></span>
-              <span>Tốc độ TB / cao nhất<b>{summary.avgSpeed} / {summary.maxSpeed} km/h</b></span>
-              <span>Điểm vượt ngưỡng<b>{summary.issues} / {CHECKPOINT_COUNT}</b></span>
-            </div>
-            <table className="ht-table">
-              <thead><tr><th>Điểm</th><th>Mốc</th><th>Nhịp tim</th><th>Tốc độ</th><th>Thời điểm</th><th>Đánh giá</th></tr></thead>
-              <tbody>
-                {checkpoints.map((c) => (
-                  <tr key={c.no} data-testid={`lap-summary-${c.no}`}>
-                    <td className="strong">{c.label}</td><td className="mono">{metresText(c.toM)}</td>
-                    <td className="mono">{c.reading?.hr} bpm</td><td className="mono">{c.reading?.speed} km/h</td><td className="mono">{c.reading?.t}</td>
-                    <td><Badge tone={c.issue ? 'danger' : 'success'} plain>{c.issue || 'Trong ngưỡng'}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {chart}
       </div>
     </Panel>
   );

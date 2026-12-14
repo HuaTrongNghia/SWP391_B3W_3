@@ -4,8 +4,8 @@ import type { Vaccination } from '../../../api/trainerApi';
 import { CASE_LABEL, type Protocol, type VetCase, type VetHorse } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, Timeline } from '../../../components/ui/Ht';
-import { InjuryMap } from '../../../components/vet/InjuryMap';
 import { ProtocolBadge, ProtocolPath } from '../../../components/vet/VetParts';
+import { InjuryMapSwitch } from '../../../features/injury-map-3d';
 import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
 import { phaseProgressOf } from '../../../features/protocol-phases/phaseState';
 import { PATH, toPath } from '../../../routers/routerPath';
@@ -29,7 +29,7 @@ export const HealthTab: React.FC<{ horse: VetHorse; protocols: Protocol[]; cases
       <div>
         <Panel title="Sơ đồ chấn thương" sub={h.injuries.length ? `${h.injuries.length} vị trí do Bác sĩ thú y ghi nhận` : 'Chưa ghi nhận chấn thương'}
           right={<span style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="lock" size={12} />Chỉ xem</span>}>
-          <div className="ht-panel__body"><InjuryMap injuries={h.injuries} horseName={h.name} selectedId={sel} onSelect={setSel} /></div>
+          <div className="ht-panel__body"><InjuryMapSwitch injuries={h.injuries} horseName={h.name} selectedId={sel} onSelect={setSel} /></div>
         </Panel>
         <Panel title="Phác đồ điều trị" sub="Bác sĩ thú y lập và điều trị theo giai đoạn — chủ ngựa theo dõi trạng thái & chi phí">
           <div className="ht-panel__body" style={{ display: 'grid', gap: 16 }}>
