@@ -44,7 +44,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
     if (issue) { setError(issue); return; }
     const ok = choice === 'stop'
       ? await run(async () => { const r = await trainerApi.stopAndRequestVet(s, note, actor); toast(`Đã dừng ${s.id} và gửi bác sĩ${r.decision?.caseId ? ` — ca ${r.decision.caseId}` : ''}.`); })
-      : await run(() => trainerApi.adjustAndContinue(s, { intensity: adj.intensity || undefined, distanceM: distanceDone ? undefined : num(adj.distanceM), targetSpeedKmh: num(adj.targetSpeedKmh), hrMin: num(adj.hrMin), hrLimit: num(adj.hrLimit), note }, actor), `Đã điều chỉnh giáo án và cho ${s.horseName} tiếp tục phiên ${s.id}.`);
+      : await run(() => trainerApi.adjustAndContinue(s, { intensity: adj.intensity || undefined, distanceM: distanceDone ? undefined : num(adj.distanceM), targetSpeedKmh: num(adj.targetSpeedKmh), hrMin: num(adj.hrMin), hrLimit: num(adj.hrLimit), note }, actor), s.simulated ? `Đã gửi điều chỉnh phiên ${s.id} cho Mã phu xác nhận.` : `Đã điều chỉnh giáo án và cho ${s.horseName} tiếp tục phiên ${s.id}.`);
     if (ok) setNote('');
   };
 
@@ -105,7 +105,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
         {error && <Callout tone="danger">{error}</Callout>}
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderTop: '1px solid var(--border)', paddingTop: 16, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="info" size={14} />Mã phu chỉ tiếp tục khi bạn đã điều chỉnh và hệ thống cho phép.</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)', display: 'inline-flex', gap: 6, alignItems: 'center' }}><Icon name="info" size={14} />{s.simulated ? 'Mã phu phải xác nhận điều chỉnh của bạn rồi mới cho ngựa tập tiếp.' : 'Mã phu chỉ tiếp tục khi bạn đã điều chỉnh và hệ thống cho phép.'}</span>
           <button type="button" className={`ht-btn ${choice === 'stop' ? 'ht-btn--danger' : 'ht-btn--primary'}`} data-testid="decision-submit" onClick={submit}
             disabled={busy || (choice === 'adjust' && !canContinue)} aria-busy={busy || undefined}>
             <Busy busy={busy} label="Đang lưu…"><Icon name="send" />{choice === 'stop' ? 'Dừng phiên & gửi Bác sĩ' : 'Điều chỉnh & cho tiếp tục'}</Busy>

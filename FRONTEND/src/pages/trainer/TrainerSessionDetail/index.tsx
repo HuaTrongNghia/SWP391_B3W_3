@@ -49,7 +49,7 @@ export const TrainerSessionDetail: React.FC = () => {
             <p>
               {s.pausedReason && <span data-testid="session-paused-reason">{s.pausedReason} </span>}
               {peak && <>Nhịp tim đạt <b className="ht-mono">{peak.hr} bpm</b> / ngưỡng {s.thresholds.hr}{s.pausedAt ? ' · ' : '. '}</>}
-              {s.pausedAt ? <>dừng lúc <b className="ht-mono">{s.pausedAt}</b> bởi {incident ? `Mã phu ${s.groom}` : 'Hệ thống'}.{' '}</> : null}
+              {s.pausedAt ? <>dừng lúc <b className="ht-mono">{s.pausedAt}</b> bởi {incident || s.simulated ? `Mã phu ${s.groom}` : 'Hệ thống'}.{' '}</> : null}
               {groomStopped ? <span data-testid="session-groom-stopped">Bạn chưa xác nhận cảnh báo sau 10 phút nên Mã phu {s.groom} đã dừng phiên và gửi ca <span className="ht-mono">{s.stopCaseCode ?? s.decision?.caseId ?? '—'}</span> cho bác sĩ. Bạn vẫn đánh giá được phiên này.</span>
                 : pending ? 'Đang chờ quyết định của bạn.' : s.decision?.caseId
                 ? <>Đã gửi ca <span className="ht-mono">{s.decision.caseId}</span> cho bác sĩ. Giáo án vẫn chạy; Mã phu chưa bắt đầu được buổi tập mới của ngựa cho đến khi bác sĩ đóng ca hoặc khóa huấn luyện.</>

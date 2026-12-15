@@ -22,7 +22,7 @@ export const generateSample = (s: Pick<TrainingSession, 'thresholds' | 'targetSp
   if (mode === 'standing') {
     const from = last?.hr ?? max;
     const floor = Math.max(min, max - 45);
-    return { hr: Math.max(floor, Math.round(from - between(rand, 1, 6))), speed: 0 };
+    return { hr: Math.max(floor, Math.round(from - (from > max ? between(rand, 6, 10) : between(rand, 1, 6)))), speed: 0 };
   }
   if (mode === 'recovery') {
     const from = last?.hr ?? max;
@@ -31,6 +31,9 @@ export const generateSample = (s: Pick<TrainingSession, 'thresholds' | 'targetSp
   }
   return { hr: Math.round(between(rand, Math.max(min, max - 50), max - 8)), speed: round1(Math.min(speedCap - 0.5, between(rand, target * 0.85, target * 1.05))) };
 };
+
+export const needsGroomAlert = (s: Pick<TrainingSession, 'status' | 'simulated' | 'consecutiveExceedCount' | 'recoveryState'>) =>
+  !!s.simulated && (s.status === 'IN_PROGRESS' || s.status === 'RESUMED') && !s.recoveryState && (s.consecutiveExceedCount ?? 0) >= ALERT_EVERY - 1;
 
 export const isSimulated = (s: Pick<TrainingSession, 'simulated'>) => !!s.simulated;
 export const trainingReadings = (s: Pick<TrainingSession, 'readings'>) => s.readings.filter((r) => !r.recovery);

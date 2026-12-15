@@ -8,8 +8,9 @@ import { nextId } from '../../api/groomApi/shared';
 import { hrAlert, minHrOf } from '../../api/trainerApi/labels';
 import type { Reading, TrainingAlert, TrainingPlan, TrainingSession } from '../../api/trainerApi/types';
 import {
-  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
+  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, needsGroomAlert, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
 } from './engine';
+import { clearRunGate } from './runGate';
 
 const DEFAULT_DISTANCE_M = 1200;
 const TRAINER_WAIT_LABEL = '10 phút';
@@ -35,6 +36,7 @@ const pauseReason = (s: TrainingSession, sample: SimSample) => {
 export const simulationApi = {
   async start(s: TrainingSession, actor: Actor) {
     const started = await groomApi.start(s, actor);
+    clearRunGate(s.id);
     if (USE_BACKEND) {
       const first = generateSample(started, 'normal', undefined);
       await be.post(`/training-sessions/${s.id}/readings`, { heartRate: first.hr, speedKmh: first.speed, simulated: true });
@@ -50,6 +52,7 @@ export const simulationApi = {
   async enable(s: TrainingSession) {
     const paused = s.status === 'PAUSED_PENDING_TRAINER';
     if (!running(s) && !paused) throw new Error('Chỉ bật mô phỏng khi phiên đang diễn ra hoặc đang tạm dừng.');
+    clearRunGate(s.id);
     if (USE_BACKEND) {
       const sample = generateSample(s, paused ? 'standing' : 'normal', s.readings[s.readings.length - 1]);
       if (paused && s.totalDistanceM == null) {
@@ -114,7 +117,15 @@ export const simulationApi = {
         alerts: [{ to: plan?.createdBy ?? 'HLV trưởng', role: 'HLV trưởng', channel: 'cảnh báo', at: DEMO_NOW.time, seen: false }],
       } : {}),
     });
-    if (alert) await addAudit(actor, { action: pause ? 'SESSION_AUTO_PAUSED' : 'TRAINING_ALERT', label: pause ? 'Phiên tự tạm dừng (vượt ngưỡng 5 lần)' : `Cảnh báo lặp lại lần ${count}`, object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: data.status, reason: pauseReason(s, sample) });
+    if (alert) await addAudit(actor, { action: pause ? 'SESSION_AUTO_PAUSED' : 'TRAINING_ALERT', label: pause ? 'Mã phu báo HLV vượt ngưỡng, phiên tạm dừng' : `Cảnh báo lặp lại lần ${count}`, object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: data.status, reason: pauseReason(s, sample) });
+    return data;
+  },
+
+  async alertTrainer(s: TrainingSession, actor: Actor) {
+    const last = s.readings[s.readings.length - 1];
+    if (!needsGroomAlert(s) || !last) throw new Error('Ngựa không còn vượt ngưỡng, chưa cần báo HLV.');
+    const data = await simulationApi.addReading(s, { hr: last.hr, speed: last.speed }, actor);
+    if (data.status !== 'PAUSED_PENDING_TRAINER') throw new Error('Cảnh báo chưa gửi được cho HLV trưởng, hãy thử lại.');
     return data;
   },
 

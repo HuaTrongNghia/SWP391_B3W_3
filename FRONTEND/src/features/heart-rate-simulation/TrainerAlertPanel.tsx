@@ -19,7 +19,7 @@ export const TrainerAlertPanel: React.FC<{ session: TrainingSession; actor: Acto
   if (!alerts.length) return null;
   return (
     <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>Cảnh báo nhịp tim <Badge tone="demo">MÔ PHỎNG</Badge></span>}
-      sub="Mỗi 5 lần vượt ngưỡng liên tiếp tạo một cảnh báo. Xác nhận đã nhận rồi mới chọn hướng xử lý."
+      sub="Mã phu gửi cảnh báo khi ngựa vượt ngưỡng liên tiếp. Xác nhận đã nhận rồi mới chọn hướng xử lý."
       right={unseen ? <Badge tone="danger">{unseen} chưa xem</Badge> : undefined}>
       <div className="ht-panel__body" data-testid="alert-panel" style={{ display: 'grid', gap: 12 }}>
         {act.error && <Callout tone="danger">{act.error}</Callout>}

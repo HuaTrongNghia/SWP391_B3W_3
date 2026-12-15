@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Actor } from '../../api/managerApi';
 import type { TrainingSession } from '../../api/trainerApi/types';
+import { adjustmentText } from '../../api/trainerApi/labels';
 import { USE_BACKEND } from '../../api/beClient';
 import { useAction } from '../../hooks/useAction';
 import { PATH } from '../../routers/routerPath';
@@ -9,17 +10,20 @@ import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Panel, StatCard } from '../../components/ui/Ht';
 import { ALERT_EVERY, TRAINER_RESPONSE_MINUTES, alertWasSent, countdownText, groomMayStop, summarize, trainerDeadlineMs, trainingReadings, unseenAlerts } from './engine';
 import { GroomStopDialog } from './GroomStopDialog';
+import { isStandingStill, runStageOf } from './runGate';
 import { simulationApi } from './simulationApi';
 import { useNow } from './useLivePolling';
 import { useSimulation } from './useSimulation';
 
 const metres = (v: number) => `${Math.round(v).toLocaleString('vi-VN')} m`;
 
-export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor; onChange: () => void }> = ({ session: s, actor, onChange }) => {
+export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor; onChange: () => void; onConfirmAdjustment: () => void }> = ({ session: s, actor, onChange, onConfirmAdjustment }) => {
   const sim = useSimulation(s, actor, onChange);
   const act = useAction(onChange);
   const paused = s.status === 'PAUSED_PENDING_TRAINER';
   const running = s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
+  const stage = runStageOf(s);
+  const waiting = isStandingStill(stage);
   const deadline = trainerDeadlineMs(s);
   const now = useNow(deadline !== null);
   const overdue = deadline !== null && now >= deadline;
@@ -36,22 +40,44 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
   const [stopping, setStopping] = useState(false);
   const stopAllowed = typeof s.canGroomStop === 'boolean' ? s.canGroomStop : USE_BACKEND ? null : groomMayStop(s, now);
   const trainerSawAlert = paused && overdue && unseenAlerts(s).length === 0;
-  const endBlock = paused ? 'Phiên đang chờ HLV quyết định.' : recovering ? 'Ngựa đang hồi phục.' : !rs.length ? 'Chưa có số đo.' : '';
+  const endBlock = stage === 'alert' ? 'Ngựa đang vượt ngưỡng, hãy báo HLV trưởng.' : stage === 'confirm' ? 'Hãy xác nhận điều chỉnh của HLV trưởng.' : paused ? 'Phiên đang chờ HLV quyết định.' : recovering ? 'Ngựa đang hồi phục.' : !rs.length ? 'Chưa có số đo.' : '';
 
   return (
     <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>Theo dõi nhịp tim trực tiếp <Badge tone="demo">MÔ PHỎNG</Badge></span>}
-      sub={`Số đo tự sinh mỗi 1,8 giây. Vượt ngưỡng ${ALERT_EVERY} lần liên tiếp → tự tạm dừng và báo HLV trưởng.`}
-      right={<span className="ht-mono" data-testid="sim-exceed-count" style={{ fontSize: 13, color: count ? 'var(--danger)' : 'var(--muted)' }}>Vượt liên tiếp <b>{count}</b>/{ALERT_EVERY}</span>}>
+      sub="Số đo tự sinh mỗi 1,8 giây. Vượt ngưỡng liên tiếp → ngựa dừng lại, bạn bấm nút để báo HLV trưởng."
+      right={<span className="ht-mono" data-testid="sim-exceed-count" style={{ fontSize: 13, color: count ? 'var(--danger)' : 'var(--muted)' }}>{stage === 'alert' ? <b>Cần báo HLV trưởng</b> : <>Vượt liên tiếp <b>{count}</b>/{ALERT_EVERY}</>}</span>}>
       <div className="ht-panel__body" data-testid="sim-panel" style={{ display: 'grid', gap: 16 }}>
         {(sim.error || act.error) && <Callout tone="danger">{sim.error || act.error}</Callout>}
 
         <div className="ht-stats" style={{ marginBottom: 0 }}>
           <StatCard icon="heart" tone="danger" value={<span data-testid="sim-current-hr">{lastAny?.hr ?? '—'}</span>} unit="bpm" label="Nhịp tim hiện tại" alert={!!lastAny?.exceeded} meta={lastAny?.recovery ? 'Hồi phục' : undefined} />
           <StatCard icon="pulse" tone="info" value={rs.length ? stats.avgHeartRate : '—'} unit="bpm" label="Nhịp tim trung bình" meta={rs.length ? `Max ${stats.maxHeartRate}` : undefined} />
-          <StatCard icon="trend" tone="brand" value={last?.speed ?? '—'} unit="km/h" label="Tốc độ hiện tại" meta={paused ? 'Ngựa đang đứng' : rs.length ? `TB ${stats.avgSpeed}` : undefined} />
-          <StatCard icon="chart" tone="gold" value={<span data-testid="sim-distance">{metres(covered)}</span>} label={`Quãng đường / ${metres(total)}`} meta={paused ? 'Tạm dừng · ngừng đếm' : `${rs.length} số đo`} />
+          <StatCard icon="trend" tone="brand" value={waiting ? 0 : last?.speed ?? '—'} unit="km/h" label="Tốc độ hiện tại" meta={paused || waiting ? 'Ngựa đang đứng' : rs.length ? `TB ${stats.avgSpeed}` : undefined} />
+          <StatCard icon="chart" tone="gold" value={<span data-testid="sim-distance">{metres(covered)}</span>} label={`Quãng đường / ${metres(total)}`} meta={paused || waiting ? 'Tạm dừng · ngừng đếm' : `${rs.length} số đo`} />
         </div>
 
+        {stage === 'alert' && (
+          <Callout tone="danger" icon="alarm" testId="sim-needs-alert" title="Ngựa vượt ngưỡng — HLV trưởng chưa được báo">
+            <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+              <span>Đo được {last?.hr} bpm, {last?.speed} km/h (ngưỡng {s.thresholds.hr} bpm). Ngựa đã dừng lại. Bấm nút để gửi cảnh báo cho HLV trưởng.</span>
+              <button type="button" className="ht-btn ht-btn--danger" data-testid="sim-send-alert" disabled={act.busy}
+                onClick={() => act.run(() => simulationApi.alertTrainer(s, actor), 'Đã gửi cảnh báo cho HLV trưởng.')}>
+                <Icon name="alert" size={16} />Gửi cảnh báo cho HLV
+              </button>
+            </div>
+          </Callout>
+        )}
+        {stage === 'confirm' && (
+          <Callout tone="info" testId="sim-needs-confirm" title="HLV trưởng đã gửi điều chỉnh">
+            <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+              <span>{adjustmentText(s.decision?.adjustment ?? {}) || 'Giữ nguyên thông số'}{s.decision?.note ? ` — ${s.decision.note}` : ''}</span>
+              <button type="button" className="ht-btn ht-btn--primary" data-testid="sim-confirm-adjustment" onClick={onConfirmAdjustment}>
+                <Icon name="check" size={16} />Xác nhận điều chỉnh
+              </button>
+            </div>
+          </Callout>
+        )}
+        {stage === 'start' && <Callout tone="info" icon="pulse" testId="sim-needs-start" title="Đã xác nhận điều chỉnh">Bấm “Bắt đầu vòng chạy” ở sân đua bên dưới để ngựa tập tiếp.</Callout>}
         {paused && deadline !== null && (
           <Callout tone={overdue ? 'danger' : 'info'} icon="clock" testId="sim-trainer-wait" title={overdue ? 'HLV chưa phản hồi' : 'Đang chờ HLV trưởng'}>
             {!overdue
@@ -73,10 +99,10 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
 
         {(running || paused) && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button type="button" className="ht-btn ht-btn--secondary" data-testid="sim-demo-exceed" disabled={sim.exceeding || !!s.recoveryState || (running && sim.distanceDone)} onClick={sim.demoExceed}>
+            <button type="button" className="ht-btn ht-btn--secondary" data-testid="sim-demo-exceed" disabled={paused || waiting || sim.exceeding || !!s.recoveryState || (running && sim.distanceDone)} onClick={sim.demoExceed}>
               <Icon name="warn" size={16} />Demo vượt ngưỡng
             </button>
-            <button type="button" className="ht-btn ht-btn--secondary" data-testid="sim-demo-recovery" disabled={act.busy || !!s.recoveryState} onClick={() => act.run(sim.demoRecovery, 'Bắt đầu theo dõi hồi phục.')}>
+            <button type="button" className="ht-btn ht-btn--secondary" data-testid="sim-demo-recovery" disabled={act.busy || waiting || !!s.recoveryState} onClick={() => act.run(sim.demoRecovery, 'Bắt đầu theo dõi hồi phục.')}>
               <Icon name="refresh" size={16} />Demo hồi phục
             </button>
             {recovered && running && !sent && (

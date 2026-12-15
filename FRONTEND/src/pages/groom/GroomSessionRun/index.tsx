@@ -11,15 +11,20 @@ import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
 import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
-import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, simulationApi } from '../../../features/heart-rate-simulation';
+import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, runStageOf, simulationApi, useRunGate, type RunStage } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
 import { LapMetricsPanel, RaceTrackLap } from '../../../features/race-track-lap';
+
+const LAP_LABEL: Record<Exclude<RunStage, 'closed'>, string> = {
+  running: 'Đang chạy trực tiếp', alert: 'Đang dừng', paused: 'Chờ HLV quyết định', confirm: 'Cần xác nhận điều chỉnh', start: 'Bắt đầu vòng chạy',
+};
 
 export const GroomSessionRun: React.FC = () => {
   const { id = '' } = useParams();
   const actor = useActor();
   const { data, loading, error, reload } = useFetch(() => groomApi.getSession(id, actor), [id, actor]);
   const act = useAction(reload);
+  const gate = useRunGate();
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (!USE_BACKEND || data?.session.status !== 'SCHEDULED') return undefined;
@@ -36,6 +41,10 @@ export const GroomSessionRun: React.FC = () => {
   const d = s.decision;
   const segmented = isSegmented(s);
   const simulated = isSimulated(s);
+  const stage = runStageOf(s);
+  const lapControl = simulated && stage !== 'closed'
+    ? { label: LAP_LABEL[stage], onStart: stage === 'start' ? () => gate.startLap(s) : undefined }
+    : undefined;
   const segment = nextSegment(s);
   const complete = !segmented || allSegmentsRecorded(s);
   const minHr = minHrOf(s.thresholds);
@@ -77,7 +86,7 @@ export const GroomSessionRun: React.FC = () => {
         </Callout>
       )}
       {(s.status === 'RESUMED' || s.status === 'IN_PROGRESS') && d?.type === 'ADJUST_CONTINUE' && d.adjustment && (
-        <Callout tone="info" title={`HLV ${d.by} cho tiếp tục`} style={{ marginBottom: 16 }} testId="session-adjusted">
+        <Callout tone="info" title={stage === 'confirm' ? `HLV ${d.by} gửi điều chỉnh — chờ bạn xác nhận` : `HLV ${d.by} cho tiếp tục`} style={{ marginBottom: 16 }} testId="session-adjusted">
           {adjustmentText(d.adjustment) ? `Điều chỉnh: ${adjustmentText(d.adjustment)}. ` : 'Giữ nguyên thông số. '}{d.note}
         </Callout>
       )}
@@ -85,7 +94,7 @@ export const GroomSessionRun: React.FC = () => {
 
       <div className="ht-cols">
         <div>
-          {simulated && (running || paused) && <SimulationPanel session={s} actor={actor} onChange={reload} />}
+          {simulated && (running || paused) && <SimulationPanel session={s} actor={actor} onChange={reload} onConfirmAdjustment={() => gate.confirmAdjustment(s)} />}
           {!simulated && (running || paused) && (
             <Panel
               title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>Theo dõi nhịp tim trực tiếp <Badge tone="demo">MÔ PHỎNG</Badge></span>}
@@ -100,7 +109,7 @@ export const GroomSessionRun: React.FC = () => {
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
           <SegmentTrack session={s} />
-          <RaceTrackLap session={s} chart={<LiveHrChart session={s} bare />} />
+          <RaceTrackLap session={s} chart={<LiveHrChart session={s} bare />} control={lapControl} />
 
           {running && !simulated && (!segmented || segment) && (
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
@@ -157,7 +166,15 @@ export const GroomSessionRun: React.FC = () => {
                 </button>
               )}
               {running && !simulated && !complete && <small style={{ color: 'var(--muted)' }}>Nhập đủ {s.segments?.length ?? 0} đoạn đường mới kết thúc được phiên.</small>}
-              <Link className="ht-btn ht-btn--ghost" to={`${PATH.groom.incidents}?horse=${horse.id}`}><Icon name="alert" size={16} />Báo sự cố cho ngựa này</Link>
+              {stage === 'alert' ? (
+                <button type="button" className="ht-btn ht-btn--danger" data-testid="report-horse-btn" disabled={act.busy}
+                  onClick={() => act.run(() => simulationApi.alertTrainer(s, actor), 'Đã gửi cảnh báo cho HLV trưởng.')}>
+                  <Icon name="alert" size={16} />Báo sự cố cho ngựa này
+                </button>
+              ) : (
+                <Link className="ht-btn ht-btn--ghost" data-testid="report-horse-btn" to={`${PATH.groom.incidents}?horse=${horse.id}`}><Icon name="alert" size={16} />Báo sự cố cho ngựa này</Link>
+              )}
+              {stage === 'alert' && <small style={{ color: 'var(--danger)' }}>Ngựa đang vượt ngưỡng. Bấm nút trên để gửi cảnh báo cho HLV trưởng.</small>}
               {paused && <small style={{ color: 'var(--muted)' }}>Đang chờ HLV trưởng quyết định — chỉ HLV mới có quyền cho tiếp tục.</small>}
               <DemoResetButton onDone={reload} />
             </div>

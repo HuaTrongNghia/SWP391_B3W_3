@@ -17,11 +17,41 @@ const startSimulation = async (page: Page) => {
   await expect(page.getByTestId('complete-session-btn')).toHaveCount(0);
 };
 
-test('five exceeded readings pause the session, the trainer acknowledges and adjusts, and the owner sees the simulated summary', async ({ page }) => {
+const exceedUntilStopped = async (page: Page) => {
+  await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-needs-alert')).toBeVisible({ timeout: 20_000 });
+};
+
+const reportToTrainer = async (page: Page) => {
+  await exceedUntilStopped(page);
+  await page.getByTestId('report-horse-btn').click();
+  await expect(page.getByTestId('sim-countdown')).toBeVisible();
+};
+
+test('an exceeding horse stops but the trainer hears nothing until the groom reports it', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startSimulation(page);
+  await exceedUntilStopped(page);
+  await page.waitForTimeout(5_000);
+  await expect(page.getByText('Tạm dừng — chờ HLV')).toHaveCount(0);
+  await expect(page.getByTestId('lap-start')).toBeDisabled();
+  await expect(page.getByTestId('sim-end')).toBeDisabled();
+
+  await switchUser(page, 'HeadTrainer', 'Lê Minh Tâm');
+  await page.goto('/trainer/sessions/S-0024');
+  await expect(page.getByTestId('lap-stage')).toBeVisible();
+  await expect(page.getByTestId('alert-panel')).toHaveCount(0);
+
+  await switchUser(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0024');
+  await page.getByTestId('sim-send-alert').click();
+  await expect(page.getByText('Tạm dừng — chờ HLV').first()).toBeVisible();
+});
+
+test('the groom reports an exceeding horse, confirms the trainer adjustment and restarts the lap, and the owner sees the simulated summary', async ({ page }) => {
   test.setTimeout(150_000);
   await startSimulation(page);
-  await page.getByTestId('sim-demo-exceed').click();
-  await expect(page.getByTestId('sim-countdown')).toBeVisible({ timeout: 20_000 });
+  await reportToTrainer(page);
   await expect(page.getByText('Tạm dừng — chờ HLV').first()).toBeVisible();
   await expect(page.getByTestId('session-paused-reason')).toContainText('5 lần liên tiếp');
   await expect(page.getByTestId('sim-end')).toBeDisabled();
@@ -48,6 +78,17 @@ test('five exceeded readings pause the session, the trainer acknowledges and adj
   await page.goto('/groom/sessions/S-0024');
   await expect(page.getByTestId('session-adjusted')).toBeVisible();
   await expect(page.getByTestId('sim-exceed-count')).toContainText('0/5');
+  const frozen = await page.getByTestId('sim-distance').innerText();
+  await expect(page.getByTestId('lap-start')).toBeDisabled();
+  await page.waitForTimeout(4_000);
+  await expect(page.getByTestId('sim-distance')).toHaveText(frozen);
+  await page.getByTestId('sim-confirm-adjustment').click();
+  await expect(page.getByTestId('lap-start')).toHaveText('Bắt đầu vòng chạy');
+  await page.waitForTimeout(4_000);
+  await expect(page.getByTestId('sim-distance')).toHaveText(frozen);
+  await page.getByTestId('lap-start').click();
+  await expect(page.getByTestId('lap-start')).toHaveText('Đang chạy trực tiếp');
+  await expect(page.getByTestId('sim-distance')).not.toHaveText(frozen, { timeout: 10_000 });
   await expect(page.getByTestId('sim-distance-done')).toBeVisible({ timeout: 90_000 });
   await page.getByTestId('sim-end').click();
   const summary = page.getByTestId('session-summary-S-0024');
@@ -83,8 +124,7 @@ test('when the trainer does not acknowledge in ten minutes the groom stops the s
   test.setTimeout(90_000);
   await page.clock.install();
   await startSimulation(page);
-  await page.getByTestId('sim-demo-exceed').click();
-  await expect(page.getByTestId('sim-countdown')).toBeVisible({ timeout: 20_000 });
+  await reportToTrainer(page);
   await expect(page.getByTestId('sim-groom-stop')).toHaveCount(0);
   await page.clock.fastForward('10:05');
   await expect(page.getByTestId('sim-trainer-wait')).toContainText('HLV chưa phản hồi');
@@ -107,8 +147,7 @@ test('once the trainer acknowledges the alert the groom can no longer stop the s
   test.setTimeout(90_000);
   await page.clock.install();
   await startSimulation(page);
-  await page.getByTestId('sim-demo-exceed').click();
-  await expect(page.getByTestId('sim-countdown')).toBeVisible({ timeout: 20_000 });
+  await reportToTrainer(page);
   await expect(page.getByTestId('sim-panel')).toContainText('Ngựa đang đứng');
 
   await switchUser(page, 'HeadTrainer', 'Lê Minh Tâm');
