@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Actor } from '../../api/managerApi';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { TICK_MS, generateSample, type SimMode } from './engine';
+import { isStandingStill, runStageOf } from './runGate';
 import { simulationApi } from './simulationApi';
 
 const isRunning = (s: TrainingSession) => s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
@@ -20,10 +21,10 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
 
   const total = session.totalDistanceM ?? 0;
   const distanceDone = total > 0 && (session.distanceCoveredM ?? 0) >= total;
-  const active = !!session.simulated && (session.status === 'PAUSED_PENDING_TRAINER' || (isRunning(session) && (!distanceDone || !!session.recoveryState)));
+  const active = !!session.simulated && !isStandingStill(runStageOf(session)) && (session.status === 'PAUSED_PENDING_TRAINER' || (isRunning(session) && (!distanceDone || !!session.recoveryState)));
 
   const tick = useCallback(async () => {
-    if (inFlight.current) return;
+    if (inFlight.current || isStandingStill(runStageOf(sessionRef.current))) return;
     inFlight.current = true;
     try {
       const current = sessionRef.current;

@@ -27,7 +27,9 @@ const FlagTip: React.FC<{ c: Checkpoint; reached: boolean }> = ({ c, reached }) 
   </div>
 );
 
-export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.ReactNode }> = ({ session, chart }) => {
+export interface LapControl { label: string; onStart?: () => void }
+
+export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.ReactNode; control?: LapControl }> = ({ session, chart, control }) => {
   const checkpoints = useMemo(() => buildCheckpoints(session), [session]);
   const total = lapLength(session);
   const covered = coveredOnLap(session, checkpoints);
@@ -123,9 +125,9 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.Re
   return (
     <Panel title="Sân đua mô phỏng · 1 vòng huấn luyện" sub={`Ngựa chạy ảo 1 vòng ${metresText(total)}, đo nhịp tim và tốc độ tại ${CHECKPOINT_COUNT} điểm cờ.`}
       right={(
-        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="lap-start" disabled={failed || replaying || live || (!covered && !complete)}
-          onClick={() => { replayFrom.current = performance.now(); setReplayM(0); }}>
-          {replaying ? 'Đang chạy…' : live ? 'Đang chạy trực tiếp' : finished ? 'Chạy lại vòng' : 'Bắt đầu vòng chạy'}
+        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="lap-start" disabled={control ? !control.onStart : failed || replaying || live || (!covered && !complete)}
+          onClick={control?.onStart ?? (() => { replayFrom.current = performance.now(); setReplayM(0); })}>
+          {control ? control.label : replaying ? 'Đang chạy…' : live ? 'Theo dõi trực tiếp' : finished ? 'Chạy lại vòng' : 'Bắt đầu vòng chạy'}
         </button>
       )}>
       <div className="ht-panel__body ht-lap">
