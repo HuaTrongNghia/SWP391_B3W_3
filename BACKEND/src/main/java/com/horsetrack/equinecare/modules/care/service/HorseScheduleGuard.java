@@ -55,6 +55,17 @@ public class HorseScheduleGuard {
     @Value("${app.nutrition.evening-time:17:00}")
     private String eveningTime;
 
+    @Transactional(readOnly = true)
+    public boolean isGroomTraining(Integer groomId) {
+        return groomId != null && sessionRepository.existsByAssignedTo_UserIdAndStatusIn(groomId, SESSION_RUNNING);
+    }
+
+    public void assertGroomCanClean(Integer groomId) {
+        if (isGroomTraining(groomId)) {
+            throw new IllegalArgumentException("Bạn đang thực hiện phiên tập, hãy kết thúc phiên tập trước khi xác nhận dọn chuồng.");
+        }
+    }
+
     /** Buổi tập còn chiếm lịch của ngựa giao với khoảng [from, to) */
     @Transactional(readOnly = true)
     public Optional<TrainingSession> sessionClash(Integer horseId, LocalDateTime from, LocalDateTime to) {
@@ -66,6 +77,7 @@ public class HorseScheduleGuard {
     /** Giao việc chăm sóc: không trùng buổi tập đã xếp trước của ngựa */
     @Transactional(readOnly = true)
     public void assertCareSlotFree(Integer horseId, String horseName, LocalDate day, LocalTime time) {
+        // BR_F2.1_09: Khi giao việc chăm sóc, kiểm tra giờ tập của cùng ngựa.
         if (day == null || time == null) {
             return;
         }
@@ -80,6 +92,7 @@ public class HorseScheduleGuard {
     /** Xếp buổi tập: không trùng việc chăm sóc đang mở hoặc bữa ăn của thực đơn đang áp dụng của ngựa */
     @Transactional(readOnly = true)
     public void assertSessionSlotFree(Integer horseId, String horseName, LocalDateTime start) {
+        // BR_F2.1_09: Khi xếp buổi tập, kiểm tra việc chăm sóc và giờ ăn của cùng ngựa.
         LocalDateTime end = start.plusMinutes(sessionMinutes);
         LocalDate day = start.toLocalDate();
         List<CareTask> tasks = careTaskRepository.findByHorse_HorseIdAndTaskDate(horseId, day);
