@@ -1,14 +1,52 @@
 package com.horsetrack.equinecare.modules.care.repository;
 
 import com.horsetrack.equinecare.modules.care.entity.CareTask;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface CareTaskRepository extends JpaRepository<CareTask, Integer> {
+
+    boolean existsByStall_StallIdAndStatusIn(Integer stallId, List<String> statuses);
+
+    @Query("SELECT t.horse.horseId FROM CareTask t WHERE t.taskId = :id")
+    Optional<Integer> findHorseIdByTaskId(@Param("id") Integer id);
+
+    @Query("SELECT t.stall.stallId FROM CareTask t WHERE t.taskId = :id")
+    Optional<Integer> findStallIdByTaskId(@Param("id") Integer id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.stall.stallId = :stallId AND t.taskType = 'CLEAN' "
+            + "AND t.horse IS NULL AND t.status IN ('TODO', 'IN_PROGRESS') ORDER BY t.taskId")
+    List<CareTask> findOpenStallCleaningForUpdate(@Param("stallId") Integer stallId);
+
+    @Query("SELECT t FROM CareTask t WHERE t.groom.userId = :groomId AND t.taskType = 'CLEAN' "
+            + "AND t.horse IS NULL AND t.status IN ('TODO', 'IN_PROGRESS') AND t.taskDate < :date "
+            + "ORDER BY t.taskDate, t.scheduledTime, t.taskId")
+    List<CareTask> findUnfinishedStallCleaningBefore(@Param("groomId") Integer groomId, @Param("date") LocalDate date);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.taskId = :id")
+    Optional<CareTask> findByIdForUpdate(@Param("id") Integer id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.horse.horseId = :horseId "
+            + "AND t.status IN ('TODO', 'IN_PROGRESS') ORDER BY t.taskId")
+    List<CareTask> findOpenForUpdate(@Param("horseId") Integer horseId);
+
+    @Query("SELECT t FROM CareTask t WHERE t.horse.horseId = :horseId AND t.status IN ('DONE', 'SKIPPED') "
+            + "ORDER BY t.taskDate DESC, t.scheduledTime DESC, t.taskId DESC")
+    Page<CareTask> findHistory(@Param("horseId") Integer horseId, Pageable pageable);
 
     List<CareTask> findByGroom_UserIdAndTaskDateOrderByScheduledTimeAsc(Integer groomId, LocalDate taskDate);
 
