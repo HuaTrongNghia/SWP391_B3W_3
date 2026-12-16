@@ -219,7 +219,7 @@ Nhóm 3, theo tài liệu SRS:
 
 - Hứa Trọng Nghĩa
 - Ngô Minh Toàn
-- Ngô Gia Cát
+- Thành Nhân
 - Lương Gia Toàn
 - Nguyễn Vỹ Long
 
