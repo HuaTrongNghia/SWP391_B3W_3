@@ -32,7 +32,7 @@ export const generateSample = (s: Pick<TrainingSession, 'thresholds' | 'targetSp
   return { hr: Math.round(between(rand, Math.max(min, max - 50), max - 8)), speed: round1(Math.min(speedCap - 0.5, between(rand, target * 0.85, target * 1.05))) };
 };
 
-export const needsGroomAlert = (s: Pick<TrainingSession, 'status' | 'simulated' | 'consecutiveExceedCount' | 'recoveryState'>) =>
+export const isOneExceedBeforeAlert = (s: Pick<TrainingSession, 'status' | 'simulated' | 'consecutiveExceedCount' | 'recoveryState'>) =>
   !!s.simulated && (s.status === 'IN_PROGRESS' || s.status === 'RESUMED') && !s.recoveryState && (s.consecutiveExceedCount ?? 0) >= ALERT_EVERY - 1;
 
 export const isSimulated = (s: Pick<TrainingSession, 'simulated'>) => !!s.simulated;
@@ -46,6 +46,10 @@ export const simSegments = (totalM: number, coveredM: number): Segment[] => [1, 
 });
 
 export const exceedsLimit = (s: Pick<TrainingSession, 'thresholds'>, sample: SimSample) => !!hrAlert(sample.hr, s.thresholds.hr, minHrOf(s.thresholds)) || sample.speed > s.thresholds.speed;
+export const reasonsOf = (s: Pick<TrainingSession, 'thresholds'>, sample: SimSample) => {
+  const issue = hrAlert(sample.hr, s.thresholds.hr, minHrOf(s.thresholds));
+  return [issue === 'Dưới ngưỡng' && 'HEART_RATE_LOW', issue === 'Vượt ngưỡng' && 'HEART_RATE_HIGH', sample.speed > s.thresholds.speed && 'SPEED_HIGH'].filter((x): x is string => !!x);
+};
 export const isRecoveredHr = (s: Pick<TrainingSession, 'thresholds'>, hr: number) => hr >= minHrOf(s.thresholds) - HR_TOLERANCE && hr <= s.thresholds.hr;
 
 export const clockLabel = (ms: number) => {

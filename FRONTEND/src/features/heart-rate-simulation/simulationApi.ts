@@ -8,8 +8,9 @@ import { nextId } from '../../api/groomApi/shared';
 import { hrAlert, minHrOf } from '../../api/trainerApi/labels';
 import type { Reading, TrainingAlert, TrainingPlan, TrainingSession } from '../../api/trainerApi/types';
 import {
-  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, needsGroomAlert, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
+  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, reasonsOf, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
 } from './engine';
+import { heldReadingOf } from './heldReading';
 import { clearRunGate } from './runGate';
 
 const DEFAULT_DISTANCE_M = 1200;
@@ -21,11 +22,6 @@ const fresh = async (id: string) => {
   return (await http.get<TrainingSession>(`/trainingSessions/${id}`)).data;
 };
 const save = async (id: string, patch: Partial<TrainingSession>) => (await http.patch<TrainingSession>(`/trainingSessions/${id}`, patch)).data;
-
-const reasonsOf = (s: TrainingSession, sample: SimSample) => {
-  const issue = hrAlert(sample.hr, s.thresholds.hr, minHrOf(s.thresholds));
-  return [issue === 'Dưới ngưỡng' && 'HEART_RATE_LOW', issue === 'Vượt ngưỡng' && 'HEART_RATE_HIGH', sample.speed > s.thresholds.speed && 'SPEED_HIGH'].filter((x): x is string => !!x);
-};
 
 const pauseReason = (s: TrainingSession, sample: SimSample) => {
   const issue = hrAlert(sample.hr, s.thresholds.hr, minHrOf(s.thresholds));
@@ -122,9 +118,9 @@ export const simulationApi = {
   },
 
   async alertTrainer(s: TrainingSession, actor: Actor) {
-    const last = s.readings[s.readings.length - 1];
-    if (!needsGroomAlert(s) || !last) throw new Error('Ngựa không còn vượt ngưỡng, chưa cần báo HLV.');
-    const data = await simulationApi.addReading(s, { hr: last.hr, speed: last.speed }, actor);
+    const held = heldReadingOf(s);
+    if (!held) throw new Error('Ngựa không còn vượt ngưỡng, chưa cần báo HLV.');
+    const data = await simulationApi.addReading(s, { hr: held.hr, speed: held.speed }, actor);
     if (data.status !== 'PAUSED_PENDING_TRAINER') throw new Error('Cảnh báo chưa gửi được cho HLV trưởng, hãy thử lại.');
     return data;
   },

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Actor } from '../../api/managerApi';
 import type { TrainingSession } from '../../api/trainerApi/types';
-import { TICK_MS, generateSample, type SimMode } from './engine';
+import { TICK_MS, exceedsLimit, generateSample, isOneExceedBeforeAlert, type SimMode } from './engine';
+import { holdReading } from './heldReading';
 import { isStandingStill, runStageOf } from './runGate';
 import { simulationApi } from './simulationApi';
 
@@ -21,7 +22,7 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
 
   const total = session.totalDistanceM ?? 0;
   const distanceDone = total > 0 && (session.distanceCoveredM ?? 0) >= total;
-  const active = !!session.simulated && !isStandingStill(runStageOf(session)) && (session.status === 'PAUSED_PENDING_TRAINER' || (isRunning(session) && (!distanceDone || !!session.recoveryState)));
+  const active = !!session.simulated && !isStandingStill(runStageOf(session)) && (session.status === 'PAUSED_PENDING_TRAINER' || (isRunning(session) && (!distanceDone || !!session.recoveryState || exceeding)));
 
   const tick = useCallback(async () => {
     if (inFlight.current || isStandingStill(runStageOf(sessionRef.current))) return;
@@ -33,7 +34,8 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
       const standing = current.status === 'PAUSED_PENDING_TRAINER';
       const mode: SimMode = current.recoveryState || asRecovery ? 'recovery' : standing ? 'standing' : exceedRef.current === key ? 'exceed' : 'normal';
       const sample = generateSample(current, mode, current.readings[current.readings.length - 1]);
-      sessionRef.current = await simulationApi.addReading(current, sample, actor, asRecovery);
+      if (!asRecovery && isOneExceedBeforeAlert(current) && exceedsLimit(current, sample)) holdReading(current, sample);
+      else sessionRef.current = await simulationApi.addReading(current, sample, actor, asRecovery);
       setError('');
       onChange();
     } catch (e) {

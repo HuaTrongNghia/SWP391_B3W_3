@@ -1,5 +1,6 @@
 export { simulationApi } from './simulationApi';
 export { assertAlertsSeen, decisionPatch, isSimulated, isTrainerOverdue, summarize, unseenAlerts } from './engine';
+export { withHeldReading } from './heldReading';
 export { runStageOf, useRunGate, type RunStage } from './runGate';
 export { SimulationPanel } from './SimulationPanel';
 export { TrainerAlertPanel } from './TrainerAlertPanel';

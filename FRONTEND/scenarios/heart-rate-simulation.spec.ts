@@ -19,6 +19,8 @@ const startSimulation = async (page: Page) => {
 
 const exceedUntilStopped = async (page: Page) => {
   await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('4/5', { timeout: 20_000 });
+  await expect(page.getByTestId('sim-needs-alert')).toHaveCount(0);
   await expect(page.getByTestId('sim-needs-alert')).toBeVisible({ timeout: 20_000 });
 };
 
@@ -32,7 +34,12 @@ test('an exceeding horse stops but the trainer hears nothing until the groom rep
   test.setTimeout(90_000);
   await startSimulation(page);
   await exceedUntilStopped(page);
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('5/5');
+  await expect(page.getByTestId('readings-table').getByText('Nhịp tim cao')).toHaveCount(5);
   await page.waitForTimeout(5_000);
+  await page.reload();
+  await expect(page.getByTestId('sim-needs-alert')).toContainText('5 lần liên tiếp');
+  await expect(page.getByTestId('readings-table').getByText('Nhịp tim cao')).toHaveCount(5);
   await expect(page.getByText('Tạm dừng — chờ HLV')).toHaveCount(0);
   await expect(page.getByTestId('lap-start')).toBeDisabled();
   await expect(page.getByTestId('sim-end')).toBeDisabled();
@@ -46,6 +53,7 @@ test('an exceeding horse stops but the trainer hears nothing until the groom rep
   await page.goto('/groom/sessions/S-0024');
   await page.getByTestId('sim-send-alert').click();
   await expect(page.getByText('Tạm dừng — chờ HLV').first()).toBeVisible();
+  await expect(page.getByTestId('readings-table').getByText('Nhịp tim cao').first()).toBeVisible();
 });
 
 test('the groom reports an exceeding horse, confirms the trainer adjustment and restarts the lap, and the owner sees the simulated summary', async ({ page }) => {

@@ -11,7 +11,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
 import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
-import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, runStageOf, simulationApi, useRunGate, type RunStage } from '../../../features/heart-rate-simulation';
+import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, runStageOf, simulationApi, useRunGate, withHeldReading, type RunStage } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
 import { LapMetricsPanel, RaceTrackLap } from '../../../features/race-track-lap';
 
@@ -42,6 +42,7 @@ export const GroomSessionRun: React.FC = () => {
   const segmented = isSegmented(s);
   const simulated = isSimulated(s);
   const stage = runStageOf(s);
+  const shown = withHeldReading(s);
   const lapControl = simulated && stage !== 'closed'
     ? { label: LAP_LABEL[stage], onStart: stage === 'start' ? () => gate.startLap(s) : undefined }
     : undefined;
@@ -108,8 +109,8 @@ export const GroomSessionRun: React.FC = () => {
             />
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
-          <SegmentTrack session={s} />
-          <RaceTrackLap session={s} chart={<LiveHrChart session={s} bare />} control={lapControl} />
+          <SegmentTrack session={shown} />
+          <RaceTrackLap session={shown} chart={<LiveHrChart session={shown} bare />} control={lapControl} />
 
           {running && !simulated && (!segmented || segment) && (
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
@@ -174,12 +175,12 @@ export const GroomSessionRun: React.FC = () => {
               ) : (
                 <Link className="ht-btn ht-btn--ghost" data-testid="report-horse-btn" to={`${PATH.groom.incidents}?horse=${horse.id}`}><Icon name="alert" size={16} />Báo sự cố cho ngựa này</Link>
               )}
-              {stage === 'alert' && <small style={{ color: 'var(--danger)' }}>Ngựa đang vượt ngưỡng. Bấm nút trên để gửi cảnh báo cho HLV trưởng.</small>}
+              {stage === 'alert' && <small style={{ color: 'var(--danger)' }}>Ngựa vượt ngưỡng 5 lần liên tiếp. Bấm nút trên để gửi cảnh báo cho HLV trưởng.</small>}
               {paused && <small style={{ color: 'var(--muted)' }}>Đang chờ HLV trưởng quyết định — chỉ HLV mới có quyền cho tiếp tục.</small>}
               <DemoResetButton onDone={reload} />
             </div>
           </Panel>
-          <LapMetricsPanel session={s} />
+          <LapMetricsPanel session={shown} />
         </div>
       </div>
     </div>
