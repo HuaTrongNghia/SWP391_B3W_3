@@ -8,7 +8,7 @@ import { PageHeader, useToast } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { DetailSheet, SessionDetail, WeekTimetable, mondayOf, sessionEntry, type TimetableEntry } from '../../../features/week-timetable';
 import { TODAY } from './constants';
-import { EvaluateQueue, PausedBanners, VaccinesSoon } from './ScheduleParts';
+import { EvaluateQueue, PausedBanners } from './ScheduleParts';
 import { AssignDialog } from './AssignDialog';
 import { EvaluateDialog } from './EvaluateDialog';
 
@@ -47,9 +47,8 @@ export const TrainerSchedule: React.FC = () => {
         onEmptySlot={(date, time) => setAssignAt({ date, time })}
         legend={<><span><i style={{ background: 'var(--primary)' }} />Buổi tập</span><span><i style={{ background: 'var(--danger)' }} />Tạm dừng, chờ bạn quyết định</span><span>Rê chuột vào ô trống rồi bấm + để phân công nhanh</span></>} />
 
-      <div className="ht-cols" style={{ marginTop: 'var(--space-5)' }}>
-        <div><EvaluateQueue sessions={sessions.filter((s) => s.status === 'COMPLETED' && !s.evaluation)} onEvaluate={setEvalFor} /></div>
-        <div><VaccinesSoon vaccinations={data.vaccinations.filter((v) => v.status === 'DUE_SOON' || v.status === 'POSTPONED')} /></div>
+      <div style={{ marginTop: 'var(--space-5)' }}>
+        <EvaluateQueue sessions={sessions.filter((s) => s.status === 'COMPLETED' && !s.evaluation)} onEvaluate={setEvalFor} />
       </div>
 
       {opened && (
