@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { TrainingSession } from '../../api/trainerApi/types';
-import { needsGroomAlert } from './engine';
+import { clearHeldReading, heldReadingOf } from './heldReading';
 
 export type RunStage = 'running' | 'alert' | 'paused' | 'confirm' | 'start' | 'closed';
 type GateStep = 'confirmed' | 'started';
-type GateSession = Pick<TrainingSession, 'id' | 'status' | 'simulated' | 'decision' | 'adjustmentCount' | 'consecutiveExceedCount' | 'recoveryState'>;
+type GateSession = Pick<TrainingSession, 'id' | 'status' | 'simulated' | 'decision' | 'adjustmentCount' | 'consecutiveExceedCount' | 'recoveryState' | 'readings'>;
 
 const storageKey = (id: string) => `horsetrack_run_gate_${id}`;
 const adjustmentKey = (s: GateSession) => `${s.adjustmentCount ?? 0}`;
@@ -15,7 +15,10 @@ const readStep = (s: GateSession): GateStep | null => {
 };
 const writeStep = (s: GateSession, step: GateStep) => localStorage.setItem(storageKey(s.id), `${adjustmentKey(s)}|${step}`);
 
-export const clearRunGate = (id: string) => localStorage.removeItem(storageKey(id));
+export const clearRunGate = (id: string) => {
+  localStorage.removeItem(storageKey(id));
+  clearHeldReading(id);
+};
 
 export const runStageOf = (s: GateSession): RunStage => {
   if (s.status === 'PAUSED_PENDING_TRAINER') return 'paused';
@@ -24,7 +27,7 @@ export const runStageOf = (s: GateSession): RunStage => {
     const step = readStep(s);
     if (step !== 'started') return step === 'confirmed' ? 'start' : 'confirm';
   }
-  return needsGroomAlert(s) ? 'alert' : 'running';
+  return heldReadingOf(s) ? 'alert' : 'running';
 };
 
 export const isStandingStill = (stage: RunStage) => stage === 'alert' || stage === 'confirm' || stage === 'start';

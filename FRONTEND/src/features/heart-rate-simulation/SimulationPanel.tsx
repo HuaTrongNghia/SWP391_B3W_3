@@ -10,6 +10,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Panel, StatCard } from '../../components/ui/Ht';
 import { ALERT_EVERY, TRAINER_RESPONSE_MINUTES, alertWasSent, countdownText, groomMayStop, summarize, trainerDeadlineMs, trainingReadings, unseenAlerts } from './engine';
 import { GroomStopDialog } from './GroomStopDialog';
+import { withHeldReading } from './heldReading';
 import { isStandingStill, runStageOf } from './runGate';
 import { simulationApi } from './simulationApi';
 import { useNow } from './useLivePolling';
@@ -27,16 +28,17 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
   const deadline = trainerDeadlineMs(s);
   const now = useNow(deadline !== null);
   const overdue = deadline !== null && now >= deadline;
-  const rs = trainingReadings(s);
+  const shown = withHeldReading(s);
+  const rs = trainingReadings(shown);
   const last = rs[rs.length - 1];
-  const lastAny = s.readings[s.readings.length - 1];
-  const stats = summarize(s);
-  const count = s.consecutiveExceedCount ?? 0;
+  const lastAny = shown.readings[shown.readings.length - 1];
+  const stats = summarize(shown);
+  const count = shown.consecutiveExceedCount ?? 0;
   const recovering = s.recoveryState === 'RECOVERING';
   const recovered = s.recoveryState === 'RECOVERED';
   const sent = alertWasSent(s) || paused;
   const total = s.totalDistanceM ?? 0;
-  const covered = s.distanceCoveredM ?? 0;
+  const covered = shown.distanceCoveredM ?? 0;
   const [stopping, setStopping] = useState(false);
   const stopAllowed = typeof s.canGroomStop === 'boolean' ? s.canGroomStop : USE_BACKEND ? null : groomMayStop(s, now);
   const trainerSawAlert = paused && overdue && unseenAlerts(s).length === 0;
@@ -44,8 +46,8 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
 
   return (
     <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>Theo dõi nhịp tim trực tiếp <Badge tone="demo">MÔ PHỎNG</Badge></span>}
-      sub="Số đo tự sinh mỗi 1,8 giây. Vượt ngưỡng liên tiếp → ngựa dừng lại, bạn bấm nút để báo HLV trưởng."
-      right={<span className="ht-mono" data-testid="sim-exceed-count" style={{ fontSize: 13, color: count ? 'var(--danger)' : 'var(--muted)' }}>{stage === 'alert' ? <b>Cần báo HLV trưởng</b> : <>Vượt liên tiếp <b>{count}</b>/{ALERT_EVERY}</>}</span>}>
+      sub={`Số đo tự sinh mỗi 1,8 giây. Vượt ngưỡng đủ ${ALERT_EVERY} lần liên tiếp → ngựa dừng lại, bạn bấm nút để báo HLV trưởng.`}
+      right={<span className="ht-mono" data-testid="sim-exceed-count" style={{ fontSize: 13, color: count ? 'var(--danger)' : 'var(--muted)' }}>Vượt liên tiếp <b>{count}</b>/{ALERT_EVERY}{stage === 'alert' && <b> · Cần báo HLV trưởng</b>}</span>}>
       <div className="ht-panel__body" data-testid="sim-panel" style={{ display: 'grid', gap: 16 }}>
         {(sim.error || act.error) && <Callout tone="danger">{sim.error || act.error}</Callout>}
 
@@ -57,9 +59,9 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
         </div>
 
         {stage === 'alert' && (
-          <Callout tone="danger" icon="alarm" testId="sim-needs-alert" title="Ngựa vượt ngưỡng — HLV trưởng chưa được báo">
+          <Callout tone="danger" icon="alarm" testId="sim-needs-alert" title={`Ngựa vượt ngưỡng ${ALERT_EVERY} lần liên tiếp — HLV trưởng chưa được báo`}>
             <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
-              <span>Đo được {last?.hr} bpm, {last?.speed} km/h (ngưỡng {s.thresholds.hr} bpm). Ngựa đã dừng lại. Bấm nút để gửi cảnh báo cho HLV trưởng.</span>
+              <span>Lần đo thứ {ALERT_EVERY}: {last?.hr} bpm, {last?.speed} km/h (ngưỡng {s.thresholds.hr} bpm). Ngựa đã dừng lại. Bấm nút để gửi cảnh báo cho HLV trưởng.</span>
               <button type="button" className="ht-btn ht-btn--danger" data-testid="sim-send-alert" disabled={act.busy}
                 onClick={() => act.run(() => simulationApi.alertTrainer(s, actor), 'Đã gửi cảnh báo cho HLV trưởng.')}>
                 <Icon name="alert" size={16} />Gửi cảnh báo cho HLV
@@ -95,7 +97,7 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
             {sent ? 'Đã báo HLV trưởng — chờ HLV quyết định cho tập tiếp hay dừng.' : 'Chưa phải báo HLV. Bạn có thể cho ngựa tập tiếp.'}
           </Callout>
         )}
-        {running && sim.distanceDone && !s.recoveryState && <Callout tone="success" icon="check" testId="sim-distance-done" title="Đã đủ quãng đường">Bấm “Kết thúc phiên” để lưu tổng hợp buổi tập.</Callout>}
+        {running && sim.distanceDone && !s.recoveryState && !waiting && !sim.exceeding && <Callout tone="success" icon="check" testId="sim-distance-done" title="Đã đủ quãng đường">Bấm “Kết thúc phiên” để lưu tổng hợp buổi tập.</Callout>}
 
         {(running || paused) && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
