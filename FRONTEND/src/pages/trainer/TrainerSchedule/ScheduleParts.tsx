@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { TrainingSession, Vaccination } from '../../../api/trainerApi';
+import { TrainingSession } from '../../../api/trainerApi';
 import { Icon } from '../../../components/ui/Icon';
-import { Panel, Timeline } from '../../../components/ui/Ht';
+import { Panel } from '../../../components/ui/Ht';
 
 export const PausedBanners: React.FC<{ sessions: TrainingSession[] }> = ({ sessions }) => (
   <>
@@ -27,13 +27,5 @@ export const EvaluateQueue: React.FC<{ sessions: TrainingSession[]; onEvaluate: 
       ))}
       {sessions.length === 0 && <li className="ht-empty" style={{ padding: 16 }}>Đã chấm hết.</li>}
     </ul>
-  </Panel>
-);
-
-export const VaccinesSoon: React.FC<{ vaccinations: Vaccination[] }> = ({ vaccinations }) => (
-  <Panel as="h3" title="Lịch tiêm 7 ngày tới" right={<span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>tránh xếp tập nặng</span>}>
-    <div className="ht-panel__body">
-      <Timeline items={vaccinations.map((v) => ({ tone: v.status === 'POSTPONED' ? 'warning' : 'info', what: <><b>{v.horse}</b> · {v.type}</>, when: v.due }))} />
-    </div>
   </Panel>
 );

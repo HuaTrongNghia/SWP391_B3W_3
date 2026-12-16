@@ -11,6 +11,9 @@ test('the head trainer reads the week timetable by slot, opens a session and ass
   await expect(grid.locator('tbody th').first()).toContainText('05:00–07:00');
   await expect(page.getByTestId('tt-entry-s-S-0020')).toContainText('Hoàn thành');
 
+  await expect(page.getByRole('heading', { name: 'Chờ đánh giá phong độ' })).toBeVisible();
+  await expect(page.getByText('Lịch tiêm 7 ngày tới')).toHaveCount(0);
+
   await page.getByTestId('tt-entry-s-S-0024').click();
   const sheet = page.getByTestId('tt-detail-dialog');
   await expect(sheet).toContainText('Thunder');
