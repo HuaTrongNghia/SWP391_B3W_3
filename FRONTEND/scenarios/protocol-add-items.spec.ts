@@ -4,6 +4,10 @@ import { signIn } from './support';
 test('vet adds medicine to a stock-available protocol, creating the next version sent to stock check', async ({ page }) => {
   await signIn(page, 'Veterinarian');
   await page.goto('/vet/protocols/PD-0012');
+  const path = page.getByTestId('protocol-path');
+  await expect(path).toContainText('Chờ kho kiểm tồn');
+  await expect(path).toContainText('Hoàn tất');
+  await expect(path).not.toContainText(/[A-Z]{3,}_[A-Z]/);
   await expect(page.getByText('Sửa phác đồ (phiên bản mới)')).toHaveCount(0);
   await page.getByTestId('add-items-btn').click();
   const dialog = page.getByTestId('add-items-dialog');

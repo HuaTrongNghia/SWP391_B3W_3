@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ProtocolState } from '../../api/managerApi';
-import { CaseSource, Protocol, PROTOCOL_FLOW, PROTOCOL_LABEL, Severity, SEVERITY_LABEL, SOURCE_LABEL } from '../../api/vetApi';
+import { CaseSource, Protocol, PROTOCOL_FLOW, PROTOCOL_LABEL, PROTOCOL_STEP_LABEL, Severity, SEVERITY_LABEL, SOURCE_LABEL } from '../../api/vetApi';
 import { Badge } from '../ui/Ht';
 import { Icon, IconName } from '../ui/Icon';
 
@@ -26,14 +26,14 @@ export const ProtocolPath: React.FC<{ protocol: Pick<Protocol, 'path' | 'state'>
   const closed = ['COMPLETED', 'SUPERSEDED', 'CANCELLED'].includes(protocol.state);
   const alt: ProtocolState[] = ['STOCK_SHORTAGE', 'REQUIRES_VET_REVIEW', 'SUPERSEDED', 'CANCELLED'];
   return (
-    <div className="ht-path" aria-label="Trạng thái phác đồ">
+    <div className="ht-path" data-testid="protocol-path" aria-label="Trạng thái phác đồ">
       {seen.map((s, i) => (
         <React.Fragment key={`${s}-${i}`}>
           {i > 0 && <Icon name="chev" />}
-          <span data-state={i === seen.length - 1 ? (alt.includes(s) ? 'alt' : 'current') : 'done'}>{s}</span>
+          <span data-state={i === seen.length - 1 ? (alt.includes(s) ? 'alt' : 'current') : 'done'}>{PROTOCOL_STEP_LABEL[s] ?? s}</span>
         </React.Fragment>
       ))}
-      {!closed && rest.map((s) => <React.Fragment key={s}><Icon name="chev" /><span>{s}</span></React.Fragment>)}
+      {!closed && rest.map((s) => <React.Fragment key={s}><Icon name="chev" /><span>{PROTOCOL_STEP_LABEL[s]}</span></React.Fragment>)}
     </div>
   );
 };

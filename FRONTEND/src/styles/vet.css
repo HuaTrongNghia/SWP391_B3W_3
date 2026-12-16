@@ -74,7 +74,7 @@
 .ht-sum .total { font: 700 20px/28px var(--font-sans); color: var(--foreground); }
 
 .ht-path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
-.ht-path span { padding: 3px 8px; border-radius: var(--radius-pill); background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-family: var(--font-mono); }
+.ht-path span { padding: 3px 8px; border-radius: var(--radius-pill); background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
 .ht-path span[data-state="done"] { background: var(--success-soft); border-color: transparent; color: var(--success-ink); }
 .ht-path span[data-state="current"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .ht-path span[data-state="alt"] { background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger-ink); }
