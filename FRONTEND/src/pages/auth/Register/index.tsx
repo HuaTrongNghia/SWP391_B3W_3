@@ -128,7 +128,6 @@ export const Register: React.FC = () => {
       asideFoot={(
         <div className="ht-auth__benefits">
           <div className="ht-auth__benefits-title">Quyền lợi cổng Chủ ngựa</div>
-          <div className="ht-auth__benefits-item"><i><Icon name="pulse" size={14} /></i><span>Giám sát sinh trắc học IoT 24/7</span></div>
           <div className="ht-auth__benefits-item"><i><Icon name="heart" size={14} /></i><span>Hồ sơ y tế & phác đồ thú y minh bạch</span></div>
           <div className="ht-auth__benefits-item"><i><Icon name="shield" size={14} /></i><span>Đối soát VNPay & đăng ký giải đấu</span></div>
         </div>
