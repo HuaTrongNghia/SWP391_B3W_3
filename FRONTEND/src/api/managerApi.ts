@@ -63,6 +63,15 @@ export interface StaffInput {
   fullName: string; username: string; email: string; phone: string; password: string; role: StaffRole;
   specialization?: string;
 }
+const phoneKey = (phone?: string) => (phone ?? '').replace(/[\s.-]/g, '').replace(/^\+84/, '0');
+const duplicateErrors = (users: UserRecord[], v: Pick<StaffInput, 'username' | 'email' | 'phone'>) => {
+  const same = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.toLowerCase();
+  return [
+    users.some((u) => same(u.username, v.username)) && 'Tên đăng nhập đã tồn tại.',
+    users.some((u) => same(u.email, v.email)) && 'Email đã được sử dụng.',
+    !!phoneKey(v.phone) && users.some((u) => phoneKey(u.phone) === phoneKey(v.phone)) && 'Số điện thoại đã được sử dụng.',
+  ].filter((e): e is string => !!e);
+};
 export const BE_STAFF_ROLE: Partial<Record<StaffRole, string>> = { HeadTrainer: 'Trainer', Veterinarian: 'Veterinarian', Groom: 'Groom', WarehouseManager: 'Warehouse Manager' };
 export interface AssignedStall { id: string; zone: string; horseId: string | null; horse: string | null; status: string; groom: string }
 export const MAX_TRAINER_HORSES = 5;
@@ -92,7 +101,7 @@ export const addAudit = (actor: Actor, e: Omit<AuditLog, 'id' | 'at' | 'who' | '
     ...e,
   }).then((r) => r.data);
 
-interface UserRecord extends Omit<ManagedUser, 'fullName'> { fullname: string; password?: string }
+interface UserRecord extends Omit<ManagedUser, 'fullName'> { fullname: string; password?: string; phone?: string }
 const beUserAction = async (url: string, body: Record<string, string>): Promise<ManagedUser> => {
   const u = await beData<{ userId: number; username: string; fullName: string; email: string; role?: string; roleName: string; status?: string; lockReason?: string | null; openTasks?: number; horsesOwned?: number; lastLogin?: string | null }>(be.put(url, body));
   invalidate('users', 'auditLogs');
@@ -394,6 +403,10 @@ export const managerApi = {
 
   async createStaff(input: StaffInput, actor: Actor): Promise<ManagedUser & { emailNote?: string; emailFailed?: boolean }> {
     const v = { ...input, fullName: input.fullName.trim(), username: input.username.trim(), email: input.email.trim(), phone: input.phone.replace(/[\s.-]/g, '') };
+    if (USE_BACKEND) invalidate('users');
+    const users = await get<UserRecord[]>('/users');
+    const duplicates = duplicateErrors(users, v);
+    if (duplicates.length) throw new Error(duplicates.join('\n'));
     let id: string;
     let emailNote: string | undefined;
     if (USE_BACKEND) {
@@ -407,9 +420,6 @@ export const managerApi = {
       id = `be-${v.username}`;
       invalidate('users', 'auditLogs');
     } else {
-      const users = await get<UserRecord[]>('/users');
-      if (users.some((u) => u.username.toLowerCase() === v.username.toLowerCase())) throw new Error('Tên đăng nhập đã tồn tại.');
-      if (users.some((u) => u.email.toLowerCase() === v.email.toLowerCase())) throw new Error('Email đã được sử dụng.');
       id = String(Math.max(0, ...users.map((u) => Number(u.id) || 0)) + 1);
       await http.post('/users', { id, username: v.username, password: v.password, fullname: v.fullName, email: v.email, phone: v.phone, role: v.role, status: 'ACTIVE', lastLogin: '—', openTasks: 0, zones: v.specialization && (v.role === 'HeadTrainer' || v.role === 'Groom') ? [v.specialization] : [] });
       if (v.role === 'Groom') await http.post('/grooms', { id, name: v.fullName, zones: v.specialization ? [v.specialization] : [] });
