@@ -60,7 +60,7 @@ export const casesApi = {
       });
       await addHistory(horse, `Khám & bật khóa huấn luyện · #${c.id} — ${exam.diagnosis}`, 'danger');
     }
-    await addAudit(actor, { action: 'RECORD_EXAM_TREATMENT', label: 'Khám & chỉ định điều trị (bật VetLock)', object: `${c.id} · ${c.horse}`, area: 'med', from: c.status, to: 'MONITORING', reason: exam.diagnosis });
+    await addAudit(actor, { action: 'RECORD_EXAM_TREATMENT', label: 'Khám & chỉ định điều trị (khóa huấn luyện)', object: `${c.id} · ${c.horse}`, area: 'med', from: c.status, to: 'MONITORING', reason: exam.diagnosis });
     return data;
   },
 
@@ -111,7 +111,7 @@ export const casesApi = {
     const clearanceStatus = unpaid.length > 0 ? 'WAITING_PAYMENT' : 'WAITING_MEDICAL_CLEARANCE';
     await http.patch(`/horses/${c.horseId}`, { clinicallyRecoveredAt: recoveredAt, recoveryCaseId: c.id });
     await addHistory(horse, `Xác nhận hồi phục ca #${c.id} — chờ tất toán / ca mở khác trước khi mở khóa`, 'warning');
-    await addAudit(actor, { action: 'RECOVER_CASE_AWAITING_CLEARANCE', label: 'Xác nhận hồi phục (giữ VetLock chờ đủ điều kiện)', object: `${c.id} · ${c.horse}`, area: 'med', from: c.status, to: `CLOSED · ${clearanceStatus}`, reason: trimmed });
+    await addAudit(actor, { action: 'RECOVER_CASE_AWAITING_CLEARANCE', label: 'Xác nhận hồi phục (giữ khóa huấn luyện chờ đủ điều kiện)', object: `${c.id} · ${c.horse}`, area: 'med', from: c.status, to: `CLOSED · ${clearanceStatus}`, reason: trimmed });
     return { trainingLocked: true, clearanceStatus };
   },
 

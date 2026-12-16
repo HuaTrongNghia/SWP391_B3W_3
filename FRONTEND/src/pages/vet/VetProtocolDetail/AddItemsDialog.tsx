@@ -102,20 +102,22 @@ export const AddItemsDialog: React.FC<{ protocol: Protocol; onClose: () => void;
         <button type="button" className="ht-btn ht-btn--secondary" data-testid="add-item-line" onClick={addLine} disabled={!itemId} style={{ height: 44 }}><Icon name="check" size={15} />Thêm vào danh sách</button>
       </div>
 
-      <table className="ht-table" style={{ marginTop: 16 }} data-testid="add-item-list">
-        <thead><tr><th>Giai đoạn</th><th>Thuốc / vật tư</th><th style={{ textAlign: 'right' }}>Số lượng</th><th style={{ textAlign: 'right' }}>Thành tiền</th><th aria-label="Bỏ" /></tr></thead>
-        <tbody>
-          {adds.map((a) => (
-            <tr key={`${a.phaseNo}-${a.itemId}`}>
-              <td>{a.phaseNo}. {phaseName(a.phaseNo)}</td>
-              <td><span className="strong">{a.name}</span>{p.phases.find((ph) => ph.no === a.phaseNo)?.items.some((it) => it.itemId === a.itemId) && <span className="sub">đã có trong giai đoạn — cộng thêm số lượng</span>}</td>
-              <td style={{ textAlign: 'right' }}>{a.qty} {a.unit}</td>
-              <td style={{ textAlign: 'right' }}>{money(a.qty * a.unitPrice)}</td>
-              <td style={{ textAlign: 'right' }}><button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" aria-label={`Bỏ ${a.name}`} onClick={() => setAdds((xs) => xs.filter((x) => x !== a))}><Icon name="x" size={14} /></button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table" style={{ marginTop: 16 }} data-testid="add-item-list">
+          <thead><tr><th>Giai đoạn</th><th>Thuốc / vật tư</th><th style={{ textAlign: 'right' }}>Số lượng</th><th style={{ textAlign: 'right' }}>Thành tiền</th><th aria-label="Bỏ" /></tr></thead>
+          <tbody>
+            {adds.map((a) => (
+              <tr key={`${a.phaseNo}-${a.itemId}`}>
+                <td>{a.phaseNo}. {phaseName(a.phaseNo)}</td>
+                <td><span className="strong">{a.name}</span>{p.phases.find((ph) => ph.no === a.phaseNo)?.items.some((it) => it.itemId === a.itemId) && <span className="sub">đã có trong giai đoạn — cộng thêm số lượng</span>}</td>
+                <td style={{ textAlign: 'right' }}>{a.qty} {a.unit}</td>
+                <td style={{ textAlign: 'right' }}>{money(a.qty * a.unitPrice)}</td>
+                <td style={{ textAlign: 'right' }}><button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" aria-label={`Bỏ ${a.name}`} onClick={() => setAdds((xs) => xs.filter((x) => x !== a))}><Icon name="x" size={14} /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {!adds.length && <div className="ht-empty">Chưa thêm thuốc / vật tư nào.</div>}
       {adds.length > 0 && <p style={{ margin: '12px 0 0', textAlign: 'right' }}>Chi phí thêm: <b>{money(addedCost)}</b> · tổng mới khoảng <b>{money(p.cost + addedCost)}</b></p>}
     </Dialog>

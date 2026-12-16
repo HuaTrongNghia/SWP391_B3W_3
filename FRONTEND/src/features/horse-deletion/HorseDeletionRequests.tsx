@@ -43,7 +43,7 @@ export const HorseDeletionRequests: React.FC<{ canDecide?: boolean; onChanged?: 
                     {r.status === 'PENDING' && (
                       <span style={{ display: 'inline-flex', gap: 6 }}>
                         <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid={`horse-deletion-approve-${r.requestId}`} onClick={() => setDeciding({ row: r, kind: 'approve' })}><Icon name="check" size={14} />Duyệt</button>
-                        <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`horse-deletion-reject-${r.requestId}`} onClick={() => setDeciding({ row: r, kind: 'reject' })}>Từ chối</button>
+                        <button type="button" className="ht-btn ht-btn--ghost ht-btn--warn-text ht-btn--sm" data-testid={`horse-deletion-reject-${r.requestId}`} onClick={() => setDeciding({ row: r, kind: 'reject' })}>Từ chối</button>
                       </span>
                     )}
                   </td>

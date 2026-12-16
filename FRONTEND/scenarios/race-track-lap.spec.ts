@@ -24,7 +24,12 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   const tableBox = await page.getByTestId('readings-table').boundingBox();
   expect(stageBox && tableBox && tableBox.x > stageBox.x + stageBox.width).toBeTruthy();
 
+  const canvasHost = page.getByTestId('lap-canvas');
+  await expect(canvasHost).toHaveAttribute('data-animated', 'true', { timeout: 30000 });
   await page.getByTestId('lap-start').click();
+  await expect(canvasHost).toHaveAttribute('data-gait', /\d/);
+  const firstGait = await canvasHost.getAttribute('data-gait');
+  await expect.poll(() => canvasHost.getAttribute('data-gait')).not.toBe(firstGait);
   await expect(page.getByTestId('lap-summary')).toBeVisible();
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'pending');
   await expect(page.getByTestId('lap-progress')).toContainText('0 / 9 điểm');
@@ -33,10 +38,15 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('lap-flag-tooltip')).not.toContainText('bpm');
   await page.getByTestId('lap-flag-9').dispatchEvent('mouseout');
   await expect(page.getByTestId('lap-flag-1')).toHaveAttribute('data-state', 'passed', { timeout: 15000 });
+  const chartCursor = page.getByTestId('live-hr-cursor');
+  const chartIndex = async () => Number(await chartCursor.getAttribute('data-index'));
+  const firstIndex = await chartIndex();
+  await expect.poll(chartIndex).toBeGreaterThan(firstIndex);
 
   await expect(page.getByTestId('lap-progress')).toContainText('9 / 9 điểm', { timeout: 40000 });
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'warning');
   await expect(page.getByTestId('lap-start')).toHaveText('Chạy lại vòng');
+  await expect(chartCursor).toHaveCount(0);
 
   await page.getByTestId('lap-flag-9').dispatchEvent('mouseover');
   const tip = page.getByTestId('lap-flag-tooltip');

@@ -48,7 +48,7 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
       <div>
         {USE_BACKEND && <NutritionPlanPanel key={`np-${feedRequests.length}`} horseId={horse.id} horseName={horse.name} locked={horse.trainingLocked} role="HeadTrainer" />}
         {USE_BACKEND && (
-          <Panel as="h3" title="Đề nghị điều chỉnh khẩu phần" right={<span style={{ fontSize: 12, color: 'var(--muted)' }}>BR_03</span>}>
+          <Panel as="h3" title="Đề nghị điều chỉnh khẩu phần">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
               <FeedRequestList requests={feedRequests.filter((f) => f.horseId === horse.id)} onChanged={() => onChanged?.()} empty="Không có đề nghị đang chờ." />
             </div>
@@ -71,18 +71,20 @@ export const HealthTab: React.FC<{ horse: Horse }> = ({ horse }) => {
       <div>
         <Panel title="Bản đồ chấn thương" sub="Chỉ xem, dạng 2D hoặc 3D — ghi nhận do Bác sĩ thú y">
           <div className="ht-panel__body"><InjuryMapSwitch injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} /></div>
-          <table className="ht-table">
-            <thead><tr><th>Bộ phận</th><th>Mức độ</th><th>Ngày ghi</th><th>Bác sĩ</th><th>Ghi chú</th></tr></thead>
-            <tbody>
-              {horse.injuries.map((i) => (
-                <tr key={i.id ?? i.part}>
-                  <td className="strong">{i.part}</td>
-                  <td><Badge tone={i.severity === 'Nặng' ? 'danger' : 'warning'}>{i.severity}</Badge></td>
-                  <td className="mono">{i.date}</td><td>{i.vet}</td><td>{i.note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ht-table-scroll">
+            <table className="ht-table">
+              <thead><tr><th>Bộ phận</th><th>Mức độ</th><th>Ngày ghi</th><th>Bác sĩ</th><th>Ghi chú</th></tr></thead>
+              <tbody>
+                {horse.injuries.map((i) => (
+                  <tr key={i.id ?? i.part}>
+                    <td className="strong">{i.part}</td>
+                    <td><Badge tone={i.severity === 'Nặng' ? 'danger' : 'warning'}>{i.severity}</Badge></td>
+                    <td className="mono">{i.date}</td><td>{i.vet}</td><td>{i.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {horse.injuries.length === 0 && <div className="ht-empty">Không có chấn thương được ghi nhận.</div>}
         </Panel>
       </div>
@@ -111,20 +113,22 @@ export const TrainingTab: React.FC<{ history: TrainingSession[]; plans: Training
     </Panel>
     <div style={{ height: 24 }} />
     <Panel title="Các giáo án">
-      <table className="ht-table">
-        <thead><tr><th>Mã</th><th>Loại · mục tiêu</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-          {plans.map((p) => (
-            <tr key={p.id}>
-              <td className="id">{p.id}</td>
-              <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
-              <td className="mono">{p.startDate}</td>
-              <td className="mono">{p.endDate ?? '—'}</td>
-              <td><Badge tone={PLAN_LABEL[p.status][1]}>{PLAN_LABEL[p.status][0]}</Badge></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table">
+          <thead><tr><th>Mã</th><th>Loại · mục tiêu</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            {plans.map((p) => (
+              <tr key={p.id}>
+                <td className="id">{p.id}</td>
+                <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
+                <td className="mono">{p.startDate}</td>
+                <td className="mono">{p.endDate ?? '—'}</td>
+                <td><Badge tone={PLAN_LABEL[p.status][1]}>{PLAN_LABEL[p.status][0]}</Badge></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   </>
 );
@@ -133,20 +137,22 @@ export const RacesTab: React.FC<{ proposals: RaceProposal[]; tournaments: Tourna
   const tour = (tid: string) => tournaments.find((t) => t.id === tid);
   return (
     <Panel title="Đề xuất & kết quả thi đấu" right={<Link className="ht-more" to="/trainer/races">Giải đua <Icon name="arrow" /></Link>}>
-      <table className="ht-table">
-        <thead><tr><th>Mã</th><th>Giải</th><th>Ngày</th><th>Trạng thái</th><th>Kết quả</th></tr></thead>
-        <tbody>
-          {proposals.map((p) => (
-            <tr key={p.id}>
-              <td className="id">{p.id}</td>
-              <td className="strong">{tour(p.tournamentId)?.name}</td>
-              <td className="mono">{tour(p.tournamentId)?.date}</td>
-              <td><Badge tone={PROPOSAL_LABEL[p.status][1]}>{PROPOSAL_LABEL[p.status][0]}</Badge></td>
-              <td>{p.result ? <b>Hạng {p.result.rank} · <span className="ht-mono">{p.result.time}</span></b> : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table">
+          <thead><tr><th>Mã</th><th>Giải</th><th>Ngày</th><th>Trạng thái</th><th>Kết quả</th></tr></thead>
+          <tbody>
+            {proposals.map((p) => (
+              <tr key={p.id}>
+                <td className="id">{p.id}</td>
+                <td className="strong">{tour(p.tournamentId)?.name}</td>
+                <td className="mono">{tour(p.tournamentId)?.date}</td>
+                <td><Badge tone={PROPOSAL_LABEL[p.status][1]}>{PROPOSAL_LABEL[p.status][0]}</Badge></td>
+                <td>{p.result ? <b>Hạng {p.result.rank} · <span className="ht-mono">{p.result.time}</span></b> : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {proposals.length === 0 && <div className="ht-empty">Chưa có đề xuất thi đấu.</div>}
     </Panel>
   );

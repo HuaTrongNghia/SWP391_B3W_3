@@ -38,7 +38,7 @@ export const GroomSessions: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Phiên tập được giao" sub={<>HLV trưởng phân công · bạn bắt đầu phiên, nhập chỉ số và theo dõi ngưỡng an toàn (BR_02)</>}
+      <PageHeader title="Phiên tập được giao" sub={<>HLV trưởng phân công · bạn bắt đầu phiên, nhập chỉ số và theo dõi ngưỡng an toàn</>}
         actions={(
           <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             {running > 0 && <Badge tone="warning">{running} phiên đang mở</Badge>}

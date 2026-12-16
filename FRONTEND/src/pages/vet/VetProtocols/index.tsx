@@ -39,7 +39,7 @@ export const VetProtocols: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Phác đồ điều trị" sub="Bác sĩ lập phác đồ, gửi kho kiểm tồn và tự xác nhận — không qua Quản lý CLB duyệt (BR_07)."
+      <PageHeader title="Phác đồ điều trị" sub="Bác sĩ lập phác đồ, gửi kho kiểm tồn và tự xác nhận — không qua Quản lý CLB duyệt."
         actions={<Link data-testid="create-protocol-btn" className="ht-btn ht-btn--primary" to="/vet/protocols/new"><Icon name="file" />Tạo phác đồ</Link>} />
       <Tabs<Tab> value={tab} onChange={setTab} items={[
         { value: 'act', label: 'Cần bác sĩ xử lý', count: groups.act.length },
@@ -71,16 +71,18 @@ export const VetProtocols: React.FC = () => {
         <>
           <div style={{ height: 24 }} />
           <Panel title="Lô hàng liên quan" sub="Thông tin do Quản lý kho cập nhật — kho không tự đổi thuốc.">
-            <table className="ht-table">
-              <thead><tr><th>Lô</th><th>Mặt hàng</th><th>ETA</th><th>Cho</th><th>Trạng thái</th></tr></thead>
-              <tbody>
-                {data.shipments.map((s) => (
-                  <tr key={s.id}><td className="id">{s.id}</td><td className="strong">{s.item}</td>
-                    <td className="mono">{s.etaOld && <s style={{ color: 'var(--muted)' }}>{s.etaOld}</s>} {s.eta}</td><td className="mono">{s.forRef}</td>
-                    <td>{s.status === 'DELAYED' ? <span style={{ color: 'var(--danger-ink)', fontWeight: 600 }}>Trễ</span> : 'Đang vận chuyển'}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ht-table-scroll">
+              <table className="ht-table">
+                <thead><tr><th>Lô</th><th>Mặt hàng</th><th>Ngày về</th><th>Cho</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                  {data.shipments.map((s) => (
+                    <tr key={s.id}><td className="id">{s.id}</td><td className="strong">{s.item}</td>
+                      <td className="mono">{s.etaOld && <s style={{ color: 'var(--muted)' }}>{s.etaOld}</s>} {s.eta}</td><td className="mono">{s.forRef}</td>
+                      <td>{s.status === 'DELAYED' ? <span style={{ color: 'var(--danger-ink)', fontWeight: 600 }}>Trễ</span> : 'Đang vận chuyển'}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Panel>
         </>
       )}

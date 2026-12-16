@@ -44,7 +44,7 @@ export const VetHerd: React.FC = () => {
           <Icon name="truck" />
           <div>
             <b>Lô hàng trễ — phác đồ <span className="ht-mono">{p.id}</span> ({p.horse}) cần thuốc từ <span className="ht-mono">{p.requiredBy}</span>, hàng về <span className="ht-mono">{p.wait?.eta ?? '—'}</span>.</b>
-            <p>Đánh giá lại tình trạng ngựa: sửa phác đồ, dùng phương án thay thế hoặc tiếp tục chờ nếu vẫn an toàn (BR_07).</p>
+            <p>Đánh giá lại tình trạng ngựa: sửa phác đồ, dùng phương án thay thế hoặc tiếp tục chờ nếu vẫn an toàn.</p>
           </div>
           <Link className="ht-more" to={`/vet/protocols/${p.id}`}>Đánh giá lại <Icon name="arrow" /></Link>
         </div>
@@ -110,7 +110,7 @@ export const VetHerd: React.FC = () => {
               )) : <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Không có ca mới.</p>}
             </div>
           </Panel>
-          <Panel as="h3" title="Ngựa đang khóa huấn luyện" right={<span style={{ fontSize: 12, color: 'var(--muted)' }}>BR_01</span>}>
+          <Panel as="h3" title="Ngựa đang khóa huấn luyện">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
               {locked.length ? locked.map((h) => (
                 <Link key={h.id} to={`/vet/horses/${h.id}`} className="ht-quote" style={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>
@@ -122,7 +122,7 @@ export const VetHerd: React.FC = () => {
             </div>
           </Panel>
           {feeds.length > 0 && (
-            <Panel as="h3" title="Thức ăn đặc biệt chờ duyệt" right={<span style={{ fontSize: 12, color: 'var(--muted)' }}>BR_03</span>}>
+            <Panel as="h3" title="Thức ăn đặc biệt chờ duyệt">
               <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
                 {feeds.map((f) => (
                   <Link key={f.id} to={`/vet/horses/${f.horseId}`} className="ht-quote" style={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>

@@ -25,68 +25,70 @@ export const StockCheckForm: React.FC<{ protocol: Protocol; items: StockItem[]; 
 
   const submit = () => run(
     () => warehouseApi.respondStock(p, Object.fromEntries(short.map((l) => [l.itemId, poByItem[l.itemId] || null])), actor),
-    uncovered.length ? `${p.id}: đã trả bác sĩ xem xét lại (REQUIRES_VET_REVIEW).` : `${p.id}: đã duyệt kế hoạch toàn phác đồ (STOCK_AVAILABLE).`,
+    uncovered.length ? `${p.id}: đã trả bác sĩ xem xét lại.` : `${p.id}: đã duyệt kế hoạch toàn phác đồ.`,
   );
 
   return (
     <Panel title="Thẩm định toàn bộ thuốc phác đồ" sub={`Đối chiếu nhu cầu cộng dồn của cả ${p.phases.length} giai đoạn với tồn khả dụng và đơn nhập đang mở.`}>
-      <table className="ht-table" data-testid="warehouse-stock-check-table">
-        <thead><tr><th>Vật tư (giai đoạn)</th><th className="num">Tổng cần</th><th className="num">Khả dụng</th><th className="num">Giữ thực tế</th><th>Lô xuất trước (FEFO)</th><th>Đơn nhập bù thiếu · ETA</th></tr></thead>
-        <tbody>
-          {lines.map((l) => {
-            const ships = openShipments.filter((s) => poUnreceivedFor(s, l.itemId) > 0);
-            const picked = poByItem[l.itemId] ? ships.find((s) => s.id === poByItem[l.itemId]) : undefined;
-            const pickedQty = picked ? poUnreceivedFor(picked, l.itemId) : 0;
-            const pickedLate = picked ? dateKey(picked.eta) > dateKey(l.earliestStartDate) : false;
-            return (
-              <tr key={l.itemId} className={l.short ? 'is-warn' : undefined}>
-                <td>
-                  <span className="strong">{l.name}</span>
-                  <span className="sub">GĐ {l.phasesUsed.join(', ')} · cần từ <span className="ht-mono">{l.earliestStartDate}</span></span>
-                </td>
-                <td className="num">{l.need} {l.unit}</td>
-                <td className="num">{l.available}</td>
-                <td className="num"><b>{l.held}</b></td>
-                <td className="mono" style={{ fontSize: 12 }}>{l.lot ? `${l.lot} · HSD ${l.expiry}` : '—'}</td>
-                <td>
-                  {l.short === 0 ? <Badge tone="success">Đủ tồn thực tế</Badge> : (
-                    <div style={{ display: 'grid', gap: 6 }}>
-                      <Badge tone={picked && pickedQty >= l.short && !pickedLate ? 'warning' : 'danger'}>
-                        Thiếu {l.short} {l.unit}{picked && pickedQty >= l.short && !pickedLate ? ' · PO về kịp' : ''}
-                      </Badge>
-                      <select
-                        className="ht-select"
-                        data-testid={`stock-po-select-${l.itemId}`}
-                        style={{ height: 34 }}
-                        value={poByItem[l.itemId] ?? ''}
-                        onChange={(e) => setPoByItem({ ...poByItem, [l.itemId]: e.target.value })}
-                        aria-label={`Đơn nhập cho ${l.name}`}
-                      >
-                        <option value="">Chưa liên kết đơn nhập</option>
-                        {ships.map((s) => {
-                          const rem = poUnreceivedFor(s, l.itemId);
-                          const late = dateKey(s.eta) > dateKey(l.earliestStartDate);
-                          return (
-                            <option key={s.id} value={s.id}>
-                              {s.id} · còn {rem} {l.unit} · ETA {s.eta.slice(0, 5)}{late ? ' (về trễ)' : ''}{rem < l.short ? ' (không đủ bù)' : ''}
-                            </option>
-                          );
-                        })}
-                      </select>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table" data-testid="warehouse-stock-check-table">
+          <thead><tr><th>Vật tư (giai đoạn)</th><th className="num">Tổng cần</th><th className="num">Khả dụng</th><th className="num">Giữ thực tế</th><th>Đơn nhập bù thiếu</th></tr></thead>
+          <tbody>
+            {lines.map((l) => {
+              const ships = openShipments.filter((s) => poUnreceivedFor(s, l.itemId) > 0);
+              const picked = poByItem[l.itemId] ? ships.find((s) => s.id === poByItem[l.itemId]) : undefined;
+              const pickedQty = picked ? poUnreceivedFor(picked, l.itemId) : 0;
+              const pickedLate = picked ? dateKey(picked.eta) > dateKey(l.earliestStartDate) : false;
+              return (
+                <tr key={l.itemId} className={l.short ? 'is-warn' : undefined}>
+                  <td>
+                    <span className="strong">{l.name}</span>
+                    <span className="sub">GĐ {l.phasesUsed.join(', ')} · cần từ <span className="ht-mono">{l.earliestStartDate}</span></span>
+                    {l.lot && <span className="sub">Xuất trước lô <span className="ht-mono">{l.lot}</span> · hạn dùng {l.expiry}</span>}
+                  </td>
+                  <td className="num">{l.need} {l.unit}</td>
+                  <td className="num">{l.available}</td>
+                  <td className="num"><b>{l.held}</b></td>
+                  <td>
+                    {l.short === 0 ? <Badge tone="success">Đủ tồn thực tế</Badge> : (
+                      <div style={{ display: 'grid', gap: 6 }}>
+                        <Badge tone={picked && pickedQty >= l.short && !pickedLate ? 'warning' : 'danger'}>
+                          Thiếu {l.short} {l.unit}{picked && pickedQty >= l.short && !pickedLate ? ' · đơn nhập về kịp' : ''}
+                        </Badge>
+                        <select
+                          className="ht-select"
+                          data-testid={`stock-po-select-${l.itemId}`}
+                          style={{ height: 34 }}
+                          value={poByItem[l.itemId] ?? ''}
+                          onChange={(e) => setPoByItem({ ...poByItem, [l.itemId]: e.target.value })}
+                          aria-label={`Đơn nhập cho ${l.name}`}
+                        >
+                          <option value="">Chưa liên kết đơn nhập</option>
+                          {ships.map((s) => {
+                            const rem = poUnreceivedFor(s, l.itemId);
+                            const late = dateKey(s.eta) > dateKey(l.earliestStartDate);
+                            return (
+                              <option key={s.id} value={s.id}>
+                                {s.id} · còn {rem} {l.unit} · ngày về {s.eta.slice(0, 5)}{late ? ' (về trễ)' : ''}{rem < l.short ? ' (không đủ bù)' : ''}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <div className="ht-panel__body" style={{ display: 'grid', gap: 12, paddingTop: 16 }}>
         {short.length > 0 && (
           <Callout tone={uncovered.length ? 'demo' : 'info'} icon="truck">
             {uncovered.length
-              ? <>Đơn nhập phải đủ bù phần thiếu và về chậm nhất vào ngày bắt đầu sớm nhất của thuốc. Nếu chưa có đơn phù hợp, bạn có thể <Link to={`/warehouse/shipments?for=${p.id}`}>tạo đơn nhập</Link> hoặc gửi kết quả <b>REQUIRES_VET_REVIEW</b> để bác sĩ điều chỉnh đơn.</>
-              : 'Các mặt hàng thiếu đều đã có đơn nhập đủ số lượng và về kịp mốc bắt đầu — phác đồ đủ điều kiện duyệt kế hoạch (STOCK_AVAILABLE).'}
+              ? <>Đơn nhập phải đủ bù phần thiếu và về chậm nhất vào ngày bắt đầu sớm nhất của thuốc. Nếu chưa có đơn phù hợp, bạn có thể <Link to={`/warehouse/shipments?for=${p.id}`}>tạo đơn nhập</Link> hoặc trả lại để bác sĩ điều chỉnh đơn.</>
+              : 'Các mặt hàng thiếu đều đã có đơn nhập đủ số lượng và về kịp mốc bắt đầu — phác đồ đủ điều kiện duyệt kế hoạch.'}
           </Callout>
         )}
         {error && <Callout tone="danger">{error}</Callout>}

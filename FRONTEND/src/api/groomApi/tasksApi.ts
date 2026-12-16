@@ -58,7 +58,7 @@ export const tasksApi = {
       const dash = await get<{ lateTasks: { title: string; groom: string; due: string; late: string; doneAt?: string }[] }>('/dashboard');
       await http.patch('/dashboard', { lateTasks: [{ title: `${t.title} — ${taskTarget(t)}`, groom: t.groom, due: t.time, late: lateText(late), doneAt }, ...dash.lateTasks] });
     }
-    await addAudit(actor, { action: late ? 'TASK_DONE_LATE' : 'TASK_DONE', label: late ? 'Hoàn thành việc trễ SLA' : 'Hoàn thành công việc', object: `${t.id} · ${t.title} ${t.horse ?? ''}`, area: 'train', to: `xong ${doneAt}${late ? ` · trễ ${late} phút (BR_05)` : ''}`, reason: input.note.trim() || undefined });
+    await addAudit(actor, { action: late ? 'TASK_DONE_LATE' : 'TASK_DONE', label: late ? 'Hoàn thành việc trễ hạn' : 'Hoàn thành công việc', object: `${t.id} · ${t.title} ${t.horse ?? ''}`, area: 'train', to: `xong ${doneAt}${late ? ` · trễ ${late} phút` : ''}`, reason: input.note.trim() || undefined });
     return { task: data, late };
   },
 

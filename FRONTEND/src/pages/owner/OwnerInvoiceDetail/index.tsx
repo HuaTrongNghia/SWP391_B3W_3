@@ -27,8 +27,8 @@ export const OwnerInvoiceDetail: React.FC = () => {
     { title: 'Phát hành', date: i.issuedAt, note: 'Hóa đơn được lập', tone: 'brand' },
     { title: 'Hạn thanh toán', date: i.dueDate, note: 'Kết thúc kỳ thanh toán', tone: 'brand' },
     { title: 'Bắt đầu quá hạn', date: addDays(i.dueDate, 1), note: `Ân hạn ${POLICY.graceDays} ngày`, tone: 'warning' },
-    { title: 'Tính phí phạt', date: addDays(i.dueDate, POLICY.graceDays + 1), note: `${POLICY.penaltyRate * 100}% giá trị (BR_12)`, tone: 'danger' },
-    { title: 'Mốc đình chỉ', date: addDays(i.dueDate, POLICY.suspendDays), note: `Quá hạn ${POLICY.suspendDays} ngày (BR_13)`, tone: 'danger' },
+    { title: 'Tính phí phạt', date: addDays(i.dueDate, POLICY.graceDays + 1), note: `${POLICY.penaltyRate * 100}% giá trị`, tone: 'danger' },
+    { title: 'Mốc đình chỉ', date: addDays(i.dueDate, POLICY.suspendDays), note: `Quá hạn ${POLICY.suspendDays} ngày`, tone: 'danger' },
   ];
 
   return (
@@ -39,7 +39,7 @@ export const OwnerInvoiceDetail: React.FC = () => {
         <div className="ht-banner" role="alert">
           <Icon name="lock" />
           <div><b>Hợp đồng đình chỉ — dịch vụ đang tạm dừng từ {i.suspendedSince}.</b>
-            <p>Bạn vẫn xem và thanh toán được hóa đơn. Thanh toán không tự động khôi phục dịch vụ: cần tất toán đủ (đã xác minh) rồi Quản lý CLB mới kích hoạt lại (BR_14).</p></div>
+            <p>Bạn vẫn xem và thanh toán được hóa đơn. Thanh toán không tự động khôi phục dịch vụ: cần tất toán đủ (đã xác minh) rồi Quản lý CLB mới kích hoạt lại.</p></div>
         </div>
       )}
 

@@ -50,7 +50,7 @@ export const ManagerInvoices: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Hóa đơn" sub="Theo dõi thu tiền, quá hạn và đình chỉ dịch vụ theo BR_12 · BR_13 · BR_14."
+      <PageHeader title="Hóa đơn" sub="Theo dõi thu tiền, quá hạn và đình chỉ dịch vụ."
         actions={USE_BACKEND ? <BillingActions onChanged={reload} /> : undefined} />
 
       <div className="ht-stats">

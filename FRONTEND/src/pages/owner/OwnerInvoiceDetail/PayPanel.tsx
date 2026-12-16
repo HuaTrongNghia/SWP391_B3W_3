@@ -47,8 +47,8 @@ export const PayPanel: React.FC<{ invoice: OwnerInvoice; due: InvoiceDue; paymen
         <dl className="ht-sum">
           <dt>Giá trị dịch vụ</dt><dd>{money(i.amount)}</dd>
           {!settled && <>
-            <dt>Phí phạt quá hạn (BR_12)</dt><dd style={{ color: due.penalty ? 'var(--danger)' : undefined }}>{due.penalty ? money(due.penalty) : due.overdueDays > 0 ? 'Trong ân hạn' : '—'}</dd>
-            {due.reactivationFee > 0 && <><dt>Phí kích hoạt lại (BR_14)</dt><dd>{money(due.reactivationFee)}</dd></>}
+            <dt>Phí phạt quá hạn</dt><dd style={{ color: due.penalty ? 'var(--danger)' : undefined }}>{due.penalty ? money(due.penalty) : due.overdueDays > 0 ? 'Trong ân hạn' : '—'}</dd>
+            {due.reactivationFee > 0 && <><dt>Phí kích hoạt lại</dt><dd>{money(due.reactivationFee)}</dd></>}
             <dt className="is-total">Tổng</dt><dd className="is-total">{money(due.total)}</dd>
           </>}
         </dl>
@@ -85,7 +85,7 @@ export const PayPanel: React.FC<{ invoice: OwnerInvoice; due: InvoiceDue; paymen
             </div>
           </Callout>
         )}
-        {i.status === 'REACTIVATION_PENDING' && <Callout tone="info" title="Đã tất toán — chờ kích hoạt lại">Quản lý CLB kiểm tra điều kiện và mở lại dịch vụ (BR_14). Thanh toán không tự động khôi phục dịch vụ.</Callout>}
+        {i.status === 'REACTIVATION_PENDING' && <Callout tone="info" title="Đã tất toán — chờ kích hoạt lại">Quản lý CLB kiểm tra điều kiện và mở lại dịch vụ. Thanh toán không tự động khôi phục dịch vụ.</Callout>}
         <small style={{ color: 'var(--muted)' }}>Chỉ giao dịch được máy chủ xác minh chữ ký và số tiền mới được ghi nhận.</small>
 
         {payments.length > 0 && (

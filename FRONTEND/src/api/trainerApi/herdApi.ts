@@ -1,7 +1,8 @@
 import type { Actor } from '../managerApi';
+import { getRaceProposals, getRaceTournaments } from '../raceRecords';
 import { be, beData, USE_BACKEND } from '../beClient';
 import type { FeedRequest } from '../vetApi';
-import type { TrainingPlan, TrainingSession, Tournament, RaceProposal, Vaccination, Stall } from './types';
+import type { TrainingPlan, TrainingSession, Vaccination, Stall } from './types';
 import { get, myHorses, getMyHorse, ofHorses, withLiveStatus, withPlanFlags } from './shared';
 
 export const herdApi = {
@@ -22,8 +23,8 @@ export const herdApi = {
       get<TrainingPlan[]>('/trainingPlans', { horseId: id }),
       get<TrainingSession[]>('/trainingSessions', { horseId: id }),
       get<Vaccination[]>('/vaccinations', { horseId: id }),
-      get<RaceProposal[]>('/raceProposals', { horseId: id }),
-      get<Tournament[]>('/tournaments'),
+      getRaceProposals({ horseId: id }),
+      getRaceTournaments(),
       USE_BACKEND ? get<FeedRequest[]>('/feedRequests', { horseId: id }).catch(() => [] as FeedRequest[]) : Promise.resolve([] as FeedRequest[]),
     ]);
     return { horse, plans: withPlanFlags(await withLiveStatus(plans, sessions), sessions), sessions, vaccinations, proposals, tournaments, feedRequests };

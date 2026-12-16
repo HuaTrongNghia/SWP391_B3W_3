@@ -30,6 +30,7 @@ export const WarehouseShipments: React.FC = () => {
   const list = shipments.filter(inTab);
   const current = shipments.find((s) => s.id === sel && inTab(s)) ?? list[0];
   const count = (t: Tab) => shipments.filter((s) => (t === 'open' ? OPEN_SHIPMENT.includes(s.status) : t === 'received' ? s.status === 'RECEIVED' : s.status === 'CANCELLED')).length;
+  const shortages = data.needs.filter((n) => n.isShort);
   const close = () => { setAction(null); reload(); };
 
   const onAction = (a: ShipmentAction) => {
@@ -42,10 +43,10 @@ export const WarehouseShipments: React.FC = () => {
       <PageHeader title="Đơn nhập hàng" sub="Theo dõi Đã đặt → Đang giao → Bị trễ → Đã nhận / Đã hủy. Chỉ hàng đã nhận thực tế mới được cộng vào tồn."
         actions={<><SuppliersButton /><button type="button" className="ht-btn ht-btn--primary" onClick={() => setCreateOpen(true)}><Icon name="truck" />Tạo đơn nhập</button></>} />
 
-      {data.needs.length > 0 && (
-        <div className="ht-banner ht-banner--warning" role="status">
+      {shortages.length > 0 && (
+        <div className="ht-banner ht-banner--warning" role="status" data-testid="shipment-shortages">
           <Icon name="warn" />
-          <div><b>{data.needs.length} nhu cầu đang thiếu chưa có đơn nhập</b><p>{data.needs.slice(0, 3).map((n) => n.label).join(' · ')}</p></div>
+          <div><b>{shortages.length} nhu cầu đang thiếu chưa có đơn nhập</b><p>{shortages.slice(0, 3).map((n) => n.label).join(' · ')}</p></div>
           <button type="button" className="ht-more" onClick={() => setCreateOpen(true)}>Tạo đơn <Icon name="arrow" /></button>
         </div>
       )}

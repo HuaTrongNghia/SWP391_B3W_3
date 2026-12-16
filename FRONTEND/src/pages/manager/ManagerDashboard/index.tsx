@@ -49,7 +49,7 @@ export const ManagerDashboard: React.FC = () => {
       {d.autoStop && <div className="ht-banner" role="alert">
         <Icon name="alarm" />
         <div>
-          <b>Phiên tập <span className="ht-mono">{d.autoStop.session}</span> ({d.autoStop.horse}) đã tự dừng lúc <span className="ht-mono">{d.autoStop.at}</span> — nhịp tim {d.autoStop.hr} bpm, ngưỡng {d.autoStop.limit} (BR_02).</b>
+          <b>Phiên tập <span className="ht-mono">{d.autoStop.session}</span> ({d.autoStop.horse}) đã tự dừng lúc <span className="ht-mono">{d.autoStop.at}</span> — nhịp tim {d.autoStop.hr} bpm, ngưỡng {d.autoStop.limit}.</b>
           <p>HLV trưởng {d.autoStop.decidedBy} đã dừng phiên và gửi ca khám <span className="ht-mono">{d.autoStop.caseId}</span> cho Bác sĩ lúc <span className="ht-mono">{d.autoStop.decidedAt}</span>. Bạn chỉ theo dõi.</p>
         </div>
         <Link className="ht-more" to="/manager/audit-logs">Xem nhật ký <Icon name="arrow" /></Link>
@@ -59,8 +59,8 @@ export const ManagerDashboard: React.FC = () => {
         <StatCard icon="pulse" tone="brand" value={d.kpi.horses} label="Ngựa đang quản lý" meta={d.kpi.horsesTrend} metaTone="up" />
         <StatCard icon="clip" tone="info" value={d.kpi.pendingRegs} label="Hồ sơ ngựa chờ duyệt" meta={`cũ nhất ${d.kpi.oldestPendingDays} ngày`} onClick={() => navigate('/manager/registrations')} />
         <StatCard icon="heart" tone="gold" value={d.kpi.medicalWatch} label="Ca y tế cần theo dõi" meta={d.kpi.shortage ? `${d.kpi.shortage} thiếu thuốc` : "không thiếu thuốc"} onClick={() => navigate('/manager/medical-monitoring')} />
-        <StatCard icon="alarm" tone="danger" value={d.kpi.lateTasks} label="Việc trễ SLA > 45 phút" meta={`+${d.kpi.lateTasksToday} hôm nay`} metaTone="danger" alert />
-        <StatCard icon="truck" tone="warning" value={d.kpi.delayedShipments} label="Lô hàng kho bị trễ" meta={d.kpi.delayedShipments ? `ETA ${d.kpi.delayedEta}` : "đúng hẹn"} onClick={() => navigate('/manager/medical-monitoring')} />
+        <StatCard icon="alarm" tone="danger" value={d.kpi.lateTasks} label="Việc trễ hạn > 45 phút" meta={`+${d.kpi.lateTasksToday} hôm nay`} metaTone="danger" alert />
+        <StatCard icon="truck" tone="warning" value={d.kpi.delayedShipments} label="Lô hàng kho bị trễ" meta={d.kpi.delayedShipments ? `Ngày về ${d.kpi.delayedEta}` : "đúng hẹn"} onClick={() => navigate('/manager/medical-monitoring')} />
       </div>
 
       <div className="ht-cols">

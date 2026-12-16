@@ -36,9 +36,9 @@ export const TaskCard: React.FC<{ task: CareTask; horse?: VetHorse; onDone: (t: 
             : locked
             ? <span data-testid={`task-locked-${t.id}`}><Icon name="clock" size={13} /> Chưa tới giờ · xác nhận hoàn thành được từ <span className="ht-mono">{slot.from.slice(0, 5)}</span></span>
             : t.status === 'DONE'
-            ? <span className={late ? 'is-late' : 'is-ok'}><Icon name="check" size={13} /> Hoàn thành lúc {t.doneAt}{late ? ` · trễ ${late} phút SLA` : ''}</span>
-            : state === 'late' ? <span className="is-late"><Icon name="alarm" size={13} /> {late} phút quá hạn SLA ({t.sla})</span>
-            : <span className={state === 'soon' ? 'is-soon' : undefined}><Icon name="clock" size={13} /> SLA {t.sla} · còn {end - nowM} phút</span>}
+            ? <span className={late ? 'is-late' : 'is-ok'}><Icon name="check" size={13} /> Hoàn thành lúc {t.doneAt}{late ? ` · trễ ${late} phút` : ''}</span>
+            : state === 'late' ? <span className="is-late"><Icon name="alarm" size={13} /> {late} phút quá hạn ({t.sla})</span>
+            : <span className={state === 'soon' ? 'is-soon' : undefined}><Icon name="clock" size={13} /> Hạn {t.sla} · còn {end - nowM} phút</span>}
           {state === 'late' && <span><Icon name="check" size={13} /> Đã báo Quản lý CLB</span>}
         </div>
         {(diet || t.warning || t.instructions.length > 0 || t.note || state === 'soon') && (

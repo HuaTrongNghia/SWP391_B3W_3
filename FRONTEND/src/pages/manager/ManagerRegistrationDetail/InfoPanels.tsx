@@ -82,7 +82,7 @@ export const Attachments: React.FC<{ reg: Registration }> = ({ reg: d }) => {
 };
 
 export const RegistrationHistory: React.FC<{ items: TimelineItem[] }> = ({ items }) => (
-  <Panel as="h3" title="Lịch sử hồ sơ" right={<Badge tone="neutral" plain style={{ fontFamily: 'var(--font-mono)' }}>BR_10</Badge>}>
+  <Panel as="h3" title="Lịch sử hồ sơ">
     <div className="ht-panel__body"><Timeline items={items} /></div>
   </Panel>
 );

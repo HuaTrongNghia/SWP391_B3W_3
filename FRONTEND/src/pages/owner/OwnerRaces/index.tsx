@@ -70,7 +70,7 @@ export const OwnerRaces: React.FC = () => {
                     <button type="button" className="ht-btn ht-btn--secondary" onClick={() => setAnswer(false)}><Icon name="x" size={16} />Từ chối</button>
                   </div>
                 )}
-                {p.status === 'VET_FAILED' && <Callout tone="danger">Ngựa không đạt khám — quy trình đăng ký nội bộ dừng lại (BR_04).</Callout>}
+                {p.status === 'VET_FAILED' && <Callout tone="danger">Ngựa không đạt khám — quy trình đăng ký nội bộ dừng lại.</Callout>}
                 {p.status === 'READY_TO_SUBMIT' && <Callout tone="success">Bạn đã đồng ý. CLB sẽ gửi hồ sơ cho ban tổ chức (ngoài hệ thống) — trạng thái chưa có nghĩa BTC đã nhận.</Callout>}
                 {p.ownerResponse && !p.ownerResponse.agree && <Callout tone="info">Bạn đã từ chối lúc {p.ownerResponse.at}: “{p.ownerResponse.reason}”.</Callout>}
                 {p.result && <Callout tone="success" title={`Kết quả: hạng ${p.result.rank} · ${p.result.time}`}>{p.result.note}</Callout>}

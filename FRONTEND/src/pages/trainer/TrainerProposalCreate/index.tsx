@@ -55,7 +55,7 @@ export const TrainerProposalCreate: React.FC = () => {
 
       <Panel>
         <div className="ht-panel__body" style={{ paddingTop: 20 }}>
-          <ol className="ht-stepper" aria-label="Quy trình BR_04">
+          <ol className="ht-stepper" aria-label="Quy trình đề xuất">
             <li className="ht-step" data-state="current"><span className="ht-step__dot">1</span>HLV đề xuất</li><li className="ht-step-line" aria-hidden="true" />
             <li className="ht-step"><span className="ht-step__dot">2</span>Chủ ngựa đồng ý</li><li className="ht-step-line" aria-hidden="true" />
             <li className="ht-step"><span className="ht-step__dot">3</span>Khám sức khỏe</li><li className="ht-step-line" aria-hidden="true" />
@@ -85,7 +85,7 @@ export const TrainerProposalCreate: React.FC = () => {
             </div>
           </Panel>
 
-          <Panel title="Chọn ngựa đủ điều kiện" sub="Ngựa chấn thương, cách ly hoặc đang khóa y tế không thể chọn (BR_01).">
+          <Panel title="Chọn ngựa đủ điều kiện" sub="Ngựa chấn thương, cách ly hoặc đang khóa y tế không thể chọn.">
             <div className="ht-panel__body" style={{ display: 'grid', gap: 8 }}>
               {data.horses.map((h) => {
                 const why = raceBlock(h) ?? (tournamentId && dup(h.id) ? `Đã có đề xuất ${dup(h.id)?.id}` : null);
@@ -95,7 +95,7 @@ export const TrainerProposalCreate: React.FC = () => {
                     <input type="radio" name="horse" checked={horseId === h.id} disabled={!!why} onChange={() => setHorseId(h.id)} />
                     <span style={{ display: 'grid', flex: 1 }}>
                       <b style={{ fontWeight: 600 }}>{h.name}</b>
-                      <span style={{ fontSize: 12, color: why ? 'var(--danger-ink)' : 'var(--muted)' }}>{why ?? <>{h.breed} · {h.sex} {h.age} tuổi · chủ {h.owner}</>}</span>
+                      <span style={{ fontSize: 12, color: why ? 'var(--danger-ink)' : 'var(--muted)' }}>{why ?? <>{h.breed} · {h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · chủ {h.owner}</>}</span>
                     </span>
                     <Badge tone={ht}>{hl}</Badge>
                   </label>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Timeline, money } from '../../components/ui/Ht';
 import { ENTRY_LABEL, TOURNAMENT_LABEL } from './labels';
-import { DEFAULT_MIN_SLOTS, countdown, criteriaText, fmtDate, fmtDateTime } from './logic';
+import { countdown, criteriaText, fmtDate, fmtDateTime } from './logic';
 import { clockNow } from './tournamentApi';
 import type { EntryStatus, RaceEntry, RaceTournament, TournamentStatus } from './types';
 
@@ -23,6 +23,8 @@ export const Deadline: React.FC<{ entry: RaceEntry; testId?: string }> = ({ entr
   );
 };
 
+const slotsText = ({ minSlots, slots }: RaceTournament) => (minSlots && minSlots < slots ? `${minSlots}–${slots}` : `Tối đa ${slots}`);
+
 export const TournamentFacts: React.FC<{ t: RaceTournament }> = ({ t }) => (
   <dl className="ht-kv">
     <dt>Ban tổ chức</dt><dd>{t.organizer}</dd>
@@ -31,7 +33,7 @@ export const TournamentFacts: React.FC<{ t: RaceTournament }> = ({ t }) => (
     <dt>Cự ly</dt><dd>{t.distanceM} m</dd>
     <dt>Hạn đăng ký</dt><dd className="ht-mono">{fmtDate(t.registrationDeadline)}</dd>
     <dt>Lệ phí</dt><dd>{t.entryFee ? money(t.entryFee) : 'Miễn phí'}</dd>
-    <dt>Số suất</dt><dd>{t.minSlots ?? DEFAULT_MIN_SLOTS}–{t.slots}</dd>
+    <dt>Số suất</dt><dd>{slotsText(t)}</dd>
     <dt>Điều kiện</dt><dd>{criteriaText(t)}</dd>
     <dt>Giải thưởng</dt><dd>{t.prizes.length ? t.prizes.map((p) => `Hạng ${p.rank}: ${money(p.amount)}`).join(' · ') : '—'}</dd>
   </dl>

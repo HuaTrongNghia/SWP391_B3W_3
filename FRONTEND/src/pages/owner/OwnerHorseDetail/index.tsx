@@ -5,7 +5,7 @@ import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { BackButton, Badge, Callout, money, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
-import { SESSION_LABEL } from '../../../api/trainerApi';
+import { PLAN_LABEL, SESSION_LABEL } from '../../../api/trainerApi';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { HorsePhotoEditor } from '../../../features/horse-photo';
 import { TrainingResults } from '../../../features/owner-training-results';
@@ -47,11 +47,11 @@ export const OwnerHorseDetail: React.FC = () => {
       <Tabs.Panel value="INFO">
         <div className="ht-cols">
           <div>
-            <Panel title="Tình trạng huấn luyện" right={plan ? <Badge tone={h.trainingLocked ? 'danger' : 'success'}>{h.trainingLocked ? 'Tạm khóa' : 'Đang tập'}</Badge> : undefined}>
+            <Panel title="Tình trạng huấn luyện" right={plan ? <Badge tone={h.trainingLocked ? 'danger' : PLAN_LABEL[plan.status][1]}>{h.trainingLocked ? 'Tạm khóa' : PLAN_LABEL[plan.status][0]}</Badge> : undefined}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
                 {plan ? (
                   <>
-                    <div><b>{plan.name}</b> {plan.status === 'COMPLETED' && <Badge tone="success" plain>Đã hoàn thành</Badge>}<div style={{ fontSize: 13, color: 'var(--muted)' }}>{plan.goal} · bắt đầu {plan.startDate}{plan.endDate ? ` · kết thúc ${plan.endDate}` : ''} · HLV {plan.createdBy}</div></div>
+                    <div><b>{plan.name}</b><div style={{ fontSize: 13, color: 'var(--muted)' }}>{plan.goal} · bắt đầu {plan.startDate}{plan.endDate ? ` · kết thúc ${plan.endDate}` : ''} · HLV {plan.createdBy}</div></div>
                     {plan.pausedReason && <Callout tone="demo" icon="alarm" testId="plan-delay">{plan.pausedReason}</Callout>}
                   </>
                 ) : <p style={{ margin: 0, color: 'var(--muted)' }}>Chưa có giáo án đang chạy.</p>}
@@ -94,7 +94,7 @@ export const OwnerHorseDetail: React.FC = () => {
                 </dl>
               </div>
             </Panel>
-            <Callout tone="info" title="Phạm vi xem (BR_09)">Bạn xem được hồ sơ, sức khỏe, phác đồ và chi phí của ngựa thuộc sở hữu của mình. Chỉ Bác sĩ thú y và HLV mới chỉnh sửa chuyên môn.</Callout>
+            <Callout tone="info" title="Phạm vi xem">Bạn xem được hồ sơ, sức khỏe, phác đồ và chi phí của ngựa thuộc sở hữu của mình. Chỉ Bác sĩ thú y và HLV mới chỉnh sửa chuyên môn.</Callout>
           </div>
         </div>
       </Tabs.Panel>

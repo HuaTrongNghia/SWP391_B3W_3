@@ -41,7 +41,7 @@ const SuppliersDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <>
       <Dialog open onClose={onClose} icon="truck" tone="brand" width={820} testId="suppliers-dialog" title="Nhà cung cấp"
-        sub="Danh sách dùng khi tạo đơn nhập hàng. Ngừng hợp tác thì không xóa, chỉ ẩn khỏi lựa chọn." confirmLabel="Đóng" onConfirm={onClose}>
+        sub="Danh sách dùng khi tạo đơn nhập hàng. Ngừng hợp tác thì không xóa, chỉ ẩn khỏi lựa chọn." confirmLabel="Đóng" viewOnly onConfirm={onClose}>
         {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
           <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid="supplier-add-btn" onClick={() => setEditing('new')}><Icon name="truck" />Thêm nhà cung cấp</button>

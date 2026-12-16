@@ -14,35 +14,39 @@ export const RecentRegistrations: React.FC<{ d: Dash }> = ({ d }) => {
   const navigate = useNavigate();
   return (
     <Panel title="Đăng ký ngựa gần đây" sub={`${d.kpi.pendingRegs} hồ sơ đang chờ bạn duyệt`} right={<Link className="ht-more" to="/manager/registrations">Hàng đợi duyệt <Icon name="arrow" /></Link>}>
-      <table className="ht-table">
-        <thead><tr><th>Mã hồ sơ</th><th>Ngựa</th><th>Chủ ngựa</th><th>Ngày gửi</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-          {d.recentRegistrations.map((r) => (
-            <tr key={r.id} data-href tabIndex={0} onClick={() => navigate(`/manager/registrations/${r.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/manager/registrations/${r.id}`)}>
-              <td className="id">{r.id}</td><td className="strong">{r.horse.name}</td><td>{r.owner.fullName}</td>
-              <td className="mono">{r.submittedAt.slice(0, 10)}</td><td>{regBadge(r.status, r.firstIssue)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table">
+          <thead><tr><th>Mã hồ sơ</th><th>Ngựa</th><th>Chủ ngựa</th><th>Ngày gửi</th><th>Trạng thái</th></tr></thead>
+          <tbody>
+            {d.recentRegistrations.map((r) => (
+              <tr key={r.id} data-href tabIndex={0} onClick={() => navigate(`/manager/registrations/${r.id}`)} onKeyDown={(e) => e.key === 'Enter' && navigate(`/manager/registrations/${r.id}`)}>
+                <td className="id">{r.id}</td><td className="strong">{r.horse.name}</td><td>{r.owner.fullName}</td>
+                <td className="mono">{r.submittedAt.slice(0, 10)}</td><td>{regBadge(r.status, r.firstIssue)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 };
 
 export const TodaySessions: React.FC<{ d: Dash }> = ({ d }) => (
   <Panel title="Phiên tập hôm nay" sub="Chỉ xem · quyết định thuộc HLV trưởng">
-    <table className="ht-table">
-      <thead><tr><th>Giờ</th><th>Ngựa</th><th>Kế hoạch</th><th>HLV</th><th>Trạng thái</th></tr></thead>
-      <tbody>
-        {d.sessions.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>Hôm nay không có phiên tập.</td></tr>}
-        {d.sessions.map((s) => (
-          <tr key={s.id ?? s.time} className={s.tone === 'danger' ? 'is-danger' : undefined}>
-            <td className="mono">{s.time}</td><td className="strong">{s.horse}</td><td>{s.plan}</td><td>{s.trainer}</td>
-            <td><Badge tone={s.tone}>{s.status}</Badge></td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="ht-table-scroll">
+      <table className="ht-table">
+        <thead><tr><th>Giờ</th><th>Ngựa</th><th>Kế hoạch</th><th>HLV</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+          {d.sessions.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>Hôm nay không có phiên tập.</td></tr>}
+          {d.sessions.map((s) => (
+            <tr key={s.id ?? s.time} className={s.tone === 'danger' ? 'is-danger' : undefined}>
+              <td className="mono">{s.time}</td><td className="strong">{s.horse}</td><td>{s.plan}</td><td>{s.trainer}</td>
+              <td><Badge tone={s.tone}>{s.status}</Badge></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   </Panel>
 );
 

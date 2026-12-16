@@ -33,7 +33,7 @@ export const DietPanel: React.FC<{ horse: VetHorse; pendingFeeds: FeedRequest[];
             {diet.special && <div style={{ fontSize: 13 }}><b>Đặc biệt:</b> {diet.special}</div>}
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>{diet.note} · BS {diet.by} · {diet.at}</div>
           </>
-        ) : <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Khẩu phần thường. Chỉ định khẩu phần y tế khi ngựa bị khóa hoặc đang điều trị (BR_03).</p>}
+        ) : <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Khẩu phần thường. Chỉ định khẩu phần y tế khi ngựa bị khóa hoặc đang điều trị.</p>}
         {feedList}
       </div>
       {dietOpen && <DietDialog horse={horse} onClose={() => setDietOpen(false)} onDone={() => { setDietOpen(false); onChanged(); }} />}

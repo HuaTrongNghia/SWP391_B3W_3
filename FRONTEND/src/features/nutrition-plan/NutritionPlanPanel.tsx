@@ -81,7 +81,7 @@ export const NutritionPlanPanel: React.FC<{ horseId: string | number; horseName:
             <div style={{ fontSize: 12, color: 'var(--muted)' }}>
               {current.notes ? `${current.notes} · ` : ''}{current.planType === 'MEDICAL' ? 'Khẩu phần y tế' : 'Khẩu phần thường'} · {current.createdByName ?? '—'} · {dmy(current.startDate)} – {dmy(current.endDate)}
             </div>
-            {groomView && current.planType === 'MEDICAL' && <Callout tone="demo" icon="lock">Khẩu phần y tế — chỉ thực hiện, không tự sửa (BR_03).</Callout>}
+            {groomView && current.planType === 'MEDICAL' && <Callout tone="demo" icon="lock">Khẩu phần y tế — chỉ thực hiện, không tự sửa.</Callout>}
           </>
         ) : (
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }} data-testid="nutrition-empty">

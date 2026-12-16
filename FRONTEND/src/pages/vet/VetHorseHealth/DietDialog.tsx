@@ -17,7 +17,7 @@ export const DietDialog: React.FC<{ horse: VetHorse; onClose: () => void; onDone
 
   return (
     <Dialog open onClose={onClose} icon="heart" tone="brand" busy={busy} busyLabel="Đang lưu…" width={600}
-      title={`Khẩu phần y tế · ${horse.name}`} sub="Chỉ định của Bác sĩ được ưu tiên hơn khẩu phần thường; Mã phu chỉ thực hiện, không tự sửa (BR_03)."
+      title={`Khẩu phần y tế · ${horse.name}`} sub="Chỉ định của Bác sĩ được ưu tiên hơn khẩu phần thường; Mã phu chỉ thực hiện, không tự sửa."
       confirmLabel="Lưu chỉ định" onConfirm={() => save(diet, 'Đã lưu khẩu phần y tế.')}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>

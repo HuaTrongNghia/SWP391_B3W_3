@@ -11,7 +11,7 @@ const STEPS = ['Chủ ngựa đề xuất', 'HLV xác nhận', 'Khám trước g
 const FINAL = STEPS.length;
 const STEP_OF: Partial<Record<ProposalStatus, { at: number; failed?: boolean }>> = {
   PROPOSED: { at: 0 }, WAITLISTED: { at: 0 },
-  WAITING_TRAINER: { at: 1 }, WAITING_OWNER: { at: 1 }, TRAINER_REJECTED: { at: 1, failed: true }, TRAINER_EXPIRED: { at: 1, failed: true }, OWNER_DECLINED: { at: 1, failed: true }, OWNER_REVIEW: { at: 1 }, OWNER_EXPIRED: { at: 1, failed: true },
+  WAITING_TRAINER: { at: 1 }, WAITING_OWNER: { at: 0 }, TRAINER_REJECTED: { at: 1, failed: true }, TRAINER_EXPIRED: { at: 1, failed: true }, OWNER_DECLINED: { at: 1, failed: true }, OWNER_REVIEW: { at: 1 }, OWNER_EXPIRED: { at: 1, failed: true },
   WAITING_VET_EXAM: { at: 2 }, VET_FAILED: { at: 2, failed: true }, VET_EXPIRED: { at: 2, failed: true },
   WAITING_PAYMENT: { at: 3 }, PAYMENT_EXPIRED: { at: 3, failed: true }, READY_TO_SUBMIT: { at: 3 },
   REGISTERED: { at: 4 }, SUBMITTED: { at: 4 }, REJECTED_BY_ORGANIZER: { at: 4, failed: true },

@@ -45,7 +45,7 @@ export const TrainerSessionDetail: React.FC = () => {
         <div className="ht-banner" role="alert" data-testid={s.status === 'STOPPED' && s.decision?.caseId && !groomStopped ? 'session-sent-vet' : undefined}>
           <Icon name="alarm" />
           <div>
-            <b>{pending ? (incident ? 'MÃ PHU BÁO SỰ CỐ' : 'NGOÀI NGƯỠNG AN TOÀN (BR_02)') : groomStopped ? 'MÃ PHU ĐÃ DỪNG PHIÊN – HLV KHÔNG PHẢN HỒI' : 'PHIÊN TẬP ĐÃ KẾT THÚC'}</b>
+            <b>{pending ? (incident ? 'MÃ PHU BÁO SỰ CỐ' : 'NGOÀI NGƯỠNG AN TOÀN') : groomStopped ? 'MÃ PHU ĐÃ DỪNG PHIÊN – HLV KHÔNG PHẢN HỒI' : 'PHIÊN TẬP ĐÃ KẾT THÚC'}</b>
             <p>
               {s.pausedReason && <span data-testid="session-paused-reason">{s.pausedReason} </span>}
               {peak && <>Nhịp tim đạt <b className="ht-mono">{peak.hr} bpm</b> / ngưỡng {s.thresholds.hr}{s.pausedAt ? ' · ' : '. '}</>}
@@ -61,16 +61,17 @@ export const TrainerSessionDetail: React.FC = () => {
 
       <div className="ht-cols">
         <div>
-          <SegmentTrack session={s} />
           {s.simulated && <TrainerAlertPanel session={s} actor={actor} onChange={reload} />}
+          {pending && !unseenAlerts(s).length && <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} />}
           {s.simulated && (
             <Panel title={live ? 'Theo dõi trực tiếp' : 'Kết quả buổi tập'} sub={live ? 'Tự cập nhật mỗi 2 giây' : undefined}>
               <div className="ht-panel__body"><SessionSummary session={s} live={live} /></div>
             </Panel>
           )}
-          <RaceTrackLap session={s} chart={<LiveHrChart session={s} bare />} />
+          <SegmentTrack session={s} />
+          <RaceTrackLap session={s} chart={(position) => <LiveHrChart session={s} position={position} bare />} />
           <MetricsPanel session={s} />
-          {pending ? (unseenAlerts(s).length ? null : <DecisionForm session={s} horse={horse} phase={phase} onDone={reload} />) : s.decision ? <DecisionRecord decision={s.decision} /> : null}
+          {!pending && s.decision ? <DecisionRecord decision={s.decision} /> : null}
         </div>
         <div><SessionSide session={s} horse={horse} plan={plan} previousMax={previousMax} /><LapMetricsPanel session={s} /></div>
       </div>

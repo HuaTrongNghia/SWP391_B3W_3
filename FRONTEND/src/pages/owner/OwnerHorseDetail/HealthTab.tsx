@@ -54,7 +54,7 @@ export const HealthTab: React.FC<{ horse: VetHorse; protocols: Protocol[]; cases
                   <ProtocolPath protocol={p} />
                   {frozen && !p.emergency && (
                     <Callout tone="danger" icon="lock" testId="owner-medical-freeze">
-                      Medical Freeze: giai đoạn đang điều trị đã quá hạn thanh toán{p.awaitingPaymentInvoiceCode ? ` (HĐ ${p.awaitingPaymentInvoiceCode})` : ''}. Khóa tập VetLock tiếp tục có hiệu lực cho đến khi tất toán và xác nhận hồi phục.
+                      Tạm ngưng điều trị: giai đoạn đang điều trị đã quá hạn thanh toán{p.awaitingPaymentInvoiceCode ? ` (HĐ ${p.awaitingPaymentInvoiceCode})` : ''}. Khóa huấn luyện tiếp tục có hiệu lực cho đến khi tất toán và xác nhận hồi phục.
                     </Callout>
                   )}
                   {!p.emergency && p.phaseBilling?.filter((billing) => billing.status === 'UNPAID').map((billing) => {

@@ -16,7 +16,7 @@ const STRAIGHT = 34;
 const RADIUS = 13;
 const LANE = 4.4;
 const PERIMETER = 2 * STRAIGHT + 2 * Math.PI * RADIUS;
-const HORSE_LENGTH = 10;
+const HORSE_LENGTH = 6;
 const MIN_DISTANCE = 30;
 const MAX_DISTANCE = 170;
 const HORSE_YAW = Math.PI / 2;
@@ -195,10 +195,10 @@ export const createTrackScene = (
 
   new GLTFLoader().load(modelUrl, (gltf) => {
     const model = gltf.scene;
-    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    const size = new THREE.Box3().setFromObject(model, true).getSize(new THREE.Vector3());
     const longest = Math.max(size.x, size.z) || 1;
     model.scale.setScalar(HORSE_LENGTH / longest);
-    const fitted = new THREE.Box3().setFromObject(model);
+    const fitted = new THREE.Box3().setFromObject(model, true);
     model.position.y -= fitted.min.y;
     model.rotation.y = HORSE_YAW;
     model.traverse((o) => { o.castShadow = true; });
@@ -210,6 +210,7 @@ export const createTrackScene = (
       action.play();
       action.paused = !galloping;
     }
+    host.dataset.animated = String(!!mixer);
   }, undefined, onError);
 
   const place = () => {
@@ -242,7 +243,10 @@ export const createTrackScene = (
     if (!visible || document.hidden) return;
     controls.update();
     const moving = galloping && !!mixer;
-    if (moving) mixer?.update(dt);
+    if (moving) {
+      mixer?.update(dt);
+      host.dataset.gait = (action?.time ?? 0).toFixed(3);
+    }
     if (!dirty && !moving) return;
     dirty = false;
     renderer.render(scene, camera);

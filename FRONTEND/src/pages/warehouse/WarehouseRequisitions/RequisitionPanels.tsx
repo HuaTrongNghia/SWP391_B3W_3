@@ -10,7 +10,7 @@ export const RequisitionTable: React.FC<{ rows: Requisition[]; items: StockItem[
   <Panel>
     <div style={{ overflowX: 'auto' }}>
       <table className="ht-table">
-        <thead><tr><th>Mã</th><th>Người yêu cầu · khu</th><th>Vật tư</th><th className="num">SL</th><th className="num">Khả dụng</th><th>Cần trước</th><th>Trạng thái</th></tr></thead>
+        <thead><tr><th>Mã</th><th>Người yêu cầu · khu</th><th>Vật tư</th><th className="num">SL</th><th className="num">Khả dụng</th><th>Trạng thái</th></tr></thead>
         <tbody>
           {rows.map((r) => {
             const it = items.find((i) => i.id === r.itemId);
@@ -20,10 +20,9 @@ export const RequisitionTable: React.FC<{ rows: Requisition[]; items: StockItem[
                 onClick={() => onSelect(r.id)} onKeyDown={(e) => { if (e.key === 'Enter') onSelect(r.id); }}>
                 <td className="id">{r.id}<span className="sub">{r.at}</span></td>
                 <td><span className="strong">{r.by || '—'}</span><span className="sub">{r.zone}</span></td>
-                <td>{r.item}</td>
+                <td>{r.item}<span className="sub">cần trước {r.neededBy.slice(0, 5)}</span></td>
                 <td className="num">{r.qty} {r.unit}</td>
                 <td className="num" style={{ color: enough ? undefined : 'var(--danger-ink)' }}>{it ? available(it) : '—'}</td>
-                <td className="mono">{r.neededBy.slice(0, 5)}</td>
                 <td><Badge tone={REQ_LABEL[r.status][1]}>{REQ_LABEL[r.status][0]}</Badge></td>
               </tr>
             );
@@ -54,7 +53,7 @@ export const RequisitionDetail: React.FC<{ req: Requisition; item?: StockItem; o
         <div className="ht-quote"><span className="ht-overline">Lý do</span>{r.reason}</div>
         {r.rejectReason && <Callout tone="danger" title="Đã từ chối">{r.rejectReason}</Callout>}
         {r.issued && <Callout tone="success" title="Đã cấp phát">{r.issued.qty} {r.unit} cho {r.issued.to} · {r.issued.at} · {r.issued.by}</Callout>}
-        {r.status === 'WAITING_RESTOCK' && <Callout tone="info" icon="truck">Chờ đơn <b className="ht-mono">{r.shipmentId}</b>{ship ? ` · ETA ${ship.eta}` : ''}. Khi nhận hàng, yêu cầu tự chuyển “Sẵn sàng cấp” và báo {r.by}.</Callout>}
+        {r.status === 'WAITING_RESTOCK' && <Callout tone="info" icon="truck">Chờ đơn <b className="ht-mono">{r.shipmentId}</b>{ship ? ` · ngày về ${ship.eta}` : ''}. Khi nhận hàng, yêu cầu tự chuyển “Sẵn sàng cấp” và báo {r.by}.</Callout>}
 
         {active && (
           <div className="ht-actions-grid">
@@ -62,7 +61,7 @@ export const RequisitionDetail: React.FC<{ req: Requisition; item?: StockItem; o
             {r.status !== 'APPROVED_FOR_ISSUE' && (carrying.length
               ? <button type="button" className="ht-btn ht-btn--secondary" onClick={() => onAction('wait')}><Icon name="clock" />Chờ hàng</button>
               : <Link className="ht-btn ht-btn--secondary" to={`/warehouse/shipments?for=${r.id}`}><Icon name="truck" />Tạo đơn nhập</Link>)}
-            <button type="button" className="ht-btn ht-btn--ghost" onClick={() => onAction('reject')}>Từ chối</button>
+            <button type="button" className="ht-btn ht-btn--ghost ht-btn--warn-text" onClick={() => onAction('reject')}>Từ chối</button>
           </div>
         )}
         <div>

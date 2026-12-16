@@ -9,6 +9,7 @@ import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts
 import { HealthTab, OverviewTab, RacesTab, TrainingTab } from './RecordTabs';
 import { AssignCareTask, AssignedCareTasks } from '../../../features/care-task-assign';
 import { USE_BACKEND } from '../../../api/beClient';
+import { RACE_FLOW_V2 } from '../../../features/tournament-registration';
 import { HorsePhoto } from '../../../features/horse-photo';
 
 const sortKey = (s: { date: string; time: string }) => s.date.split('/').reverse().join('') + s.time;
@@ -35,10 +36,10 @@ export const TrainerHorseRecord: React.FC = () => {
         crumbs={<BackButton fallback="/trainer" />}
         title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />{horse.name}</span>}
         badge={<HorseBadges horse={horse} />}
-        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
+        sub={<>{horse.breed} · {horse.sex === '♂' ? 'Đực' : 'Cái'} · {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
         actions={<>
           <AssignCareTask horseId={horse.id} horseName={horse.name} disabledReason={horse.stall && horse.stall !== '—' ? undefined : 'Ngựa chưa được cấp chuồng'} onAssigned={() => setCareKey((k) => k + 1)} />
-          {raceNo
+          {RACE_FLOW_V2 ? null : raceNo
             ? <button type="button" className="ht-btn ht-btn--secondary" disabled title={raceNo}><Icon name="send" />Đề xuất thi đấu</button>
             : <Link className="ht-btn ht-btn--secondary" to={`/trainer/races/new?horse=${horse.id}`}><Icon name="send" />Đề xuất thi đấu</Link>}
           {block
@@ -52,7 +53,7 @@ export const TrainerHorseRecord: React.FC = () => {
           <Icon name="lock" />
           <div>
             <b>Ngựa đang bị khóa huấn luyện từ <span className="ht-mono">{horse.lock.at}</span> bởi BS {horse.lock.by} — {horse.lock.reason}.</b>
-            <p>Mọi lịch tập, giáo án và đề xuất thi đấu bị chặn. {horse.lock.review}. Chỉ Bác sĩ thú y được mở khóa (BR_01).</p>
+            <p>Mọi lịch tập, giáo án và đề xuất thi đấu bị chặn. {horse.lock.review}. Chỉ Bác sĩ thú y được mở khóa.</p>
           </div>
         </div>
       )}

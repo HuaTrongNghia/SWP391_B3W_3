@@ -321,7 +321,7 @@ export const managerApi = {
     const { data } = await http.patch<Invoice>(`/invoices/${inv.id}`, { status: 'ACTIVE' });
     const [owner] = await get<UserRecord[]>('/users', { fullname: inv.owner });
     if (owner) await http.patch(`/users/${owner.id}`, { serviceSuspended: false });
-    await addAudit(actor, { action: 'REACTIVATE_SERVICE', label: 'Kích hoạt lại dịch vụ', object: `${inv.id} · ${inv.owner}`, area: 'fin', from: 'REACTIVATION_PENDING', to: 'ACTIVE', reason: `Đã tất toán ${inv.paidRef} (BR_14).` });
+    await addAudit(actor, { action: 'REACTIVATE_SERVICE', label: 'Kích hoạt lại dịch vụ', object: `${inv.id} · ${inv.owner}`, area: 'fin', from: 'REACTIVATION_PENDING', to: 'ACTIVE', reason: `Đã tất toán ${inv.paidRef}.` });
     return data;
   },
 

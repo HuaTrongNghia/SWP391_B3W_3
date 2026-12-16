@@ -20,7 +20,7 @@ export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; 
       toast(
         unlocked
           ? `Đã xác nhận hồi phục ca ${vetCase.id} và mở khóa huấn luyện cho ${vetCase.horse}.`
-          : `Đã xác nhận hồi phục lâm sàng ca ${vetCase.id} — VetLock tiếp tục giữ cho đến khi tất toán đủ hóa đơn của ca và không còn ca mở khác.`,
+          : `Đã xác nhận hồi phục lâm sàng ca ${vetCase.id} — khóa huấn luyện tiếp tục giữ cho đến khi tất toán đủ hóa đơn của ca và không còn ca mở khác.`,
       );
       onDone();
     }
@@ -29,7 +29,7 @@ export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; 
     <Dialog open onClose={onClose} icon="check" tone="brand" busy={busy} busyLabel="Đang xác nhận…" testId="recover-case-dialog"
       disabled={trimmedLen < 5 || trimmedLen > 1000}
       title={`Xác nhận hồi phục · ${vetCase.id}`}
-      sub="Ghi nhận kết luận hồi phục lâm sàng để đóng ca và kiểm tra điều kiện mở khóa VetLock (hóa đơn thuộc ca & các ca mở khác)."
+      sub="Ghi nhận kết luận hồi phục lâm sàng để đóng ca và kiểm tra điều kiện mở khóa huấn luyện (hóa đơn thuộc ca & các ca mở khác)."
       confirmLabel="Xác nhận hồi phục" onConfirm={confirm}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div className="ht-field" style={{ margin: 0 }}>
@@ -40,7 +40,7 @@ export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; 
         <textarea id="cl-out" data-testid="recover-outcome-input" className="ht-textarea" maxLength={1000} value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="VD: Ngựa đã hồi phục hoàn toàn theo đánh giá lâm sàng của bác sĩ, đủ điều kiện tập lại." />
       </div>
       <Callout tone="info" style={{ marginTop: 12 }}>
-        Nếu ca còn hóa đơn phác đồ hoặc thuốc bổ sung chưa thanh toán, hệ thống vẫn lưu xác nhận hồi phục và sẽ tự động mở khóa VetLock ngay khi chủ ngựa tất toán.
+        Nếu ca còn hóa đơn phác đồ hoặc thuốc bổ sung chưa thanh toán, hệ thống vẫn lưu xác nhận hồi phục và sẽ tự động mở khóa huấn luyện ngay khi chủ ngựa tất toán.
       </Callout>
     </Dialog>
   );

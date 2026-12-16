@@ -72,7 +72,7 @@ export const GroomStable: React.FC = () => {
             </div>
           </Panel>
           {horse && !USE_BACKEND && <Panel as="h3" title="Khẩu phần ăn" right={diet ? <Badge tone="danger" plain><Icon name="lock" size={12} />&nbsp;Bác sĩ chỉ định</Badge> : <Badge tone="neutral" plain>Khẩu phần thường</Badge>}><div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
-            {diet ? <><div className="ht-meals"><div><span className="ht-overline">Sáng</span>{diet.morning || '—'}</div><div><span className="ht-overline">Trưa</span>{diet.noon || '—'}</div><div><span className="ht-overline">Chiều</span>{diet.evening || '—'}</div></div>{diet.special && <div><b>Đặc biệt:</b> {diet.special}</div>}<Callout tone="demo" icon="lock">Khẩu phần y tế — chỉ thực hiện, không tự sửa (BR_03).</Callout></> : <p style={{ margin: 0, fontSize: 13 }}>Sáng: 3 kg cám + 2 kg cỏ khô · Trưa: 2 kg cỏ khô · Chiều: 2 kg cám + 1 kg cỏ khô</p>}
+            {diet ? <><div className="ht-meals"><div><span className="ht-overline">Sáng</span>{diet.morning || '—'}</div><div><span className="ht-overline">Trưa</span>{diet.noon || '—'}</div><div><span className="ht-overline">Chiều</span>{diet.evening || '—'}</div></div>{diet.special && <div><b>Đặc biệt:</b> {diet.special}</div>}<Callout tone="demo" icon="lock">Khẩu phần y tế — chỉ thực hiện, không tự sửa.</Callout></> : <p style={{ margin: 0, fontSize: 13 }}>Sáng: 3 kg cám + 2 kg cỏ khô · Trưa: 2 kg cỏ khô · Chiều: 2 kg cám + 1 kg cỏ khô</p>}
             {feedRequest}
           </div></Panel>}
           {horse && USE_BACKEND && <NutritionPlanPanel key={`${horse.id}-${pendingFeed.length}`} horseId={horse.id} horseName={horse.name} locked={horse.trainingLocked} role="Groom">{feedRequest}</NutritionPlanPanel>}

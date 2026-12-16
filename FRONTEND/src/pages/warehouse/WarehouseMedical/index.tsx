@@ -47,7 +47,7 @@ export const WarehouseMedical: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Yêu cầu thuốc theo phác đồ" sub="Bác sĩ gửi từ phác đồ dự thảo. Kho kiểm tồn, giữ hàng, báo thiếu kèm ETA và cấp phát khi bác sĩ đã xác nhận — kho không đổi thuốc (BR_07)." />
+      <PageHeader title="Yêu cầu thuốc theo phác đồ" sub="Bác sĩ gửi từ phác đồ dự thảo. Kho kiểm tồn, giữ hàng, báo thiếu kèm ngày về và cấp phát khi bác sĩ đã xác nhận — kho không đổi thuốc." />
       <Tabs<Tab> value={tab} onChange={setTab} items={[
         { value: 'check', label: 'Chờ kiểm tồn', count: count('check') },
         { value: 'dispense', label: 'Chờ cấp phát', count: count('dispense') },

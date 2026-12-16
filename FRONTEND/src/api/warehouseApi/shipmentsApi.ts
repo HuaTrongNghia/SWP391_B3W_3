@@ -22,11 +22,18 @@ export const shipmentsApi = {
     const [shipments, items, protocols, requisitions] = await Promise.all([
       get<ShipmentOrder[]>('/shipments'), get<StockItem[]>('/inventory'), get<Protocol[]>('/protocols'), get<Requisition[]>('/requisitions'),
     ]);
+    const free = new Map(items.map((i) => [i.id, available(i)]));
+    const missingOf = (r: Requisition) => {
+      const left = free.get(r.itemId) ?? 0;
+      free.set(r.itemId, Math.max(0, left - r.qty));
+      return Math.max(0, r.qty - left);
+    };
     const needs = [
       ...protocols.filter((p) => ['STOCK_SHORTAGE', 'WAITING_RESTOCK', 'REQUIRES_VET_REVIEW'].includes(p.state))
-        .flatMap((p) => (p.stock?.lines ?? []).filter((l) => l.short > 0 && !l.shipment).map((l) => ({ ref: p.id, label: `${p.id} · ${p.horse} · ${l.name} thiếu ${l.short} ${l.unit}`, itemId: l.itemId, qty: l.short, requiredBy: p.requiredBy }))),
+        .flatMap((p) => (p.stock?.lines ?? []).filter((l) => l.short > 0 && !l.shipment).map((l) => ({ ref: p.id, label: `${p.id} · ${p.horse} · ${l.name} thiếu ${l.short} ${l.unit}`, itemId: l.itemId, qty: l.short, requiredBy: p.requiredBy, isShort: true }))),
       ...requisitions.filter((r) => (r.status === 'CHECKING_STOCK' || r.status === 'SUBMITTED') && !r.shipmentId)
-        .map((r) => ({ ref: r.id, label: `${r.id} · ${r.by} · ${r.item} ${r.qty} ${r.unit}`, itemId: r.itemId, qty: r.qty, requiredBy: r.neededBy })),
+        .map((r) => ({ r, missing: missingOf(r) }))
+        .map(({ r, missing }) => ({ ref: r.id, label: `${r.id} · ${r.by} · ${r.item} ${missing ? `thiếu ${missing}` : r.qty} ${r.unit}`, itemId: r.itemId, qty: missing || r.qty, requiredBy: r.neededBy, isShort: missing > 0 })),
     ];
     return { shipments: [...shipments].sort((a, b) => b.id.localeCompare(a.id)), items, needs };
   },
@@ -51,17 +58,17 @@ export const shipmentsApi = {
 
     if (forRef.startsWith('RQ-')) {
       const r = await get<Requisition>(`/requisitions/${forRef}`);
-      await http.patch(`/requisitions/${r.id}`, { status: 'WAITING_RESTOCK', shipmentId: data.id, history: [{ at: now(), who: actor.name, text: `chờ đơn nhập ${data.id} (ETA ${data.eta.slice(0, 5)})`, tone: 'warning' }, ...r.history] });
+      await http.patch(`/requisitions/${r.id}`, { status: 'WAITING_RESTOCK', shipmentId: data.id, history: [{ at: now(), who: actor.name, text: `chờ đơn nhập ${data.id} (ngày về ${data.eta.slice(0, 5)})`, tone: 'warning' }, ...r.history] });
     }
     if (forRef.startsWith('PD-')) {
       const p = await get<Protocol>(`/protocols/${forRef}`);
       if (p.stock) {
         const ids = new Set(lines.map((l) => l.itemId));
         const stockLines = p.stock.lines.map((l) => (l.short > 0 && ids.has(l.itemId) ? { ...l, eta: data.eta, shipment: data.id } : l));
-        await saveProtocol(p, { stock: { ...p.stock, lines: stockLines } }, { who: actor.name, text: `đặt hàng ${data.id} · ETA ${data.eta.slice(0, 5)}`, at: now() });
+        await saveProtocol(p, { stock: { ...p.stock, lines: stockLines } }, { who: actor.name, text: `đặt hàng ${data.id} · ngày về ${data.eta.slice(0, 5)}`, at: now() });
       }
     }
-    await addAudit(actor, { action: 'CREATE_SHIPMENT', label: 'Tạo đơn nhập hàng', object: `${data.id} · ${supplier}`, area: 'med', to: `ORDERED · ETA ${data.eta}`, reason: data.item });
+    await addAudit(actor, { action: 'CREATE_SHIPMENT', label: 'Tạo đơn nhập hàng', object: `${data.id} · ${supplier}`, area: 'med', to: `ORDERED · ngày về ${data.eta}`, reason: data.item });
     return data;
   },
 
@@ -74,10 +81,10 @@ export const shipmentsApi = {
 
   async updateEta(s: ShipmentOrder, eta: string, reason: string, actor: Actor) {
     if (!OPEN_SHIPMENT.includes(s.status)) throw new Error('Lô hàng đã đóng.');
-    if (!isDate(eta)) throw new Error('ETA mới theo dạng dd/mm/yyyy.');
+    if (!isDate(eta)) throw new Error('Ngày về mới theo dạng dd/mm/yyyy.');
     const why = reason.trim();
     const delayed = dateKey(eta) > dateKey(s.eta);
-    const history = push(s, { at: now(), who: actor.name, text: `cập nhật ETA ${s.eta.slice(0, 5)} → ${eta.slice(0, 5)}: ${why}`, tone: delayed ? 'warning' : 'info' });
+    const history = push(s, { at: now(), who: actor.name, text: `cập nhật ngày về ${s.eta.slice(0, 5)} → ${eta.slice(0, 5)}: ${why}`, tone: delayed ? 'warning' : 'info' });
     const { data } = await http.patch<ShipmentOrder>(`/shipments/${s.id}`, { eta, etaOld: s.eta, status: delayed ? 'DELAYED' : s.status, history });
 
     const warned: string[] = [];
@@ -88,11 +95,11 @@ export const shipmentsApi = {
       const isLate = late(eta, p.requiredBy);
       const toReview = isLate && p.state !== 'REQUIRES_VET_REVIEW';
       await saveProtocol(p, { stock: { ...p.stock, lines }, ...(toReview ? goTo(p, 'REQUIRES_VET_REVIEW') : {}), delayed: isLate || p.delayed, wait: p.wait ? { ...p.wait, eta } : p.wait },
-        { tone: isLate ? 'danger' : 'warning', who: isLate ? 'Hệ thống' : actor.name, text: isLate ? `gắn DELAYED_MEDICINE · ETA ${eta.slice(0, 5)} sau mốc cần thuốc ${p.requiredBy.slice(0, 5)} · báo BS ${p.vet}` : `ETA mới ${eta.slice(0, 5)}`, at: now() });
+        { tone: isLate ? 'danger' : 'warning', who: isLate ? 'Hệ thống' : actor.name, text: isLate ? `báo thuốc về trễ · ngày về ${eta.slice(0, 5)} sau mốc cần thuốc ${p.requiredBy.slice(0, 5)} · báo BS ${p.vet}` : `Ngày về mới ${eta.slice(0, 5)}`, at: now() });
       if (isLate) warned.push(p.id);
     }
-    if (warned.length) await http.patch(`/shipments/${s.id}`, { history: [{ at: now(), who: 'Hệ thống', text: `gắn DELAYED_MEDICINE · báo bác sĩ (${warned.join(', ')})`, tone: 'danger' }, ...data.history] });
-    await addAudit(actor, { action: 'UPDATE_SHIPMENT_ETA', label: 'Cập nhật ETA lô hàng', object: s.id, area: 'med', from: s.eta, to: eta, reason: why });
+    if (warned.length) await http.patch(`/shipments/${s.id}`, { history: [{ at: now(), who: 'Hệ thống', text: `báo thuốc về trễ · báo bác sĩ (${warned.join(', ')})`, tone: 'danger' }, ...data.history] });
+    await addAudit(actor, { action: 'UPDATE_SHIPMENT_ETA', label: 'Cập nhật ngày về lô hàng', object: s.id, area: 'med', from: s.eta, to: eta, reason: why });
     return { shipment: data, warned };
   },
 

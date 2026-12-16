@@ -53,34 +53,36 @@ export const ManagerFinanceReport: React.FC = () => {
             </div>
           </Panel>
 
-          <Panel title="Tuổi nợ" sub="Theo mốc BR_12 (ân hạn 10 ngày) và BR_13 (đình chỉ từ ngày 25)">
-            <table className="ht-table">
-              <colgroup>
-                <col style={{ width: '36%' }} />
-                <col style={{ width: '20%' }} />
-                <col style={{ width: '14%' }} />
-                <col style={{ width: '18%' }} />
-                <col style={{ width: '12%' }} />
-              </colgroup>
-              <thead><tr><th>Nhóm</th><th>Hóa đơn</th><th className="num">Số hóa đơn</th><th className="num">Số tiền</th><th className="num">Tỷ trọng</th></tr></thead>
-              <tbody>
-                {r.aging.map((a) => (
-                  <tr key={a.bucket} className={a.suspended ? 'is-danger' : undefined}>
-                    <td><Badge tone={a.tone} plain={a.suspended}>{a.bucket}</Badge></td>
-                    <td className="id">{a.ids}</td>
-                    <td className="num">{a.count}</td>
-                    <td className="num">{money(a.amount)}</td>
-                    <td className="num">{agingTotal > 0 ? Math.round((a.amount / agingTotal) * 100) : 0}%</td>
+          <Panel title="Tuổi nợ" sub="Ân hạn 10 ngày, có thể bị đình chỉ từ ngày 25">
+            <div className="ht-table-scroll">
+              <table className="ht-table">
+                <colgroup>
+                  <col style={{ width: '36%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '14%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '12%' }} />
+                </colgroup>
+                <thead><tr><th>Nhóm</th><th>Hóa đơn</th><th className="num">Số hóa đơn</th><th className="num">Số tiền</th><th className="num">Tỷ trọng</th></tr></thead>
+                <tbody>
+                  {r.aging.map((a) => (
+                    <tr key={a.bucket} className={a.suspended ? 'is-danger' : undefined}>
+                      <td><Badge tone={a.tone} plain={a.suspended}>{a.bucket}</Badge></td>
+                      <td className="id">{a.ids}</td>
+                      <td className="num">{a.count}</td>
+                      <td className="num">{money(a.amount)}</td>
+                      <td className="num">{agingTotal > 0 ? Math.round((a.amount / agingTotal) * 100) : 0}%</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="strong">Tổng</td><td />
+                    <td className="num strong">{r.aging.reduce((s, a) => s + a.count, 0)}</td>
+                    <td className="num strong">{money(agingTotal)}</td>
+                    <td className="num strong">{agingTotal > 0 ? '100%' : '0%'}</td>
                   </tr>
-                ))}
-                <tr>
-                  <td className="strong">Tổng</td><td />
-                  <td className="num strong">{r.aging.reduce((s, a) => s + a.count, 0)}</td>
-                  <td className="num strong">{money(agingTotal)}</td>
-                  <td className="num strong">{agingTotal > 0 ? '100%' : '0%'}</td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </Panel>
         </div>
 
@@ -100,21 +102,23 @@ export const ManagerFinanceReport: React.FC = () => {
           </Panel>
 
           <Panel as="h3" title="Nợ theo chủ ngựa">
-            <table className="ht-table">
-              <thead><tr><th>Chủ ngựa</th><th className="num">Còn nợ</th></tr></thead>
-              <tbody>
-                {r.byOwner.map((o) => (
-                  <tr key={o.owner}>
-                    <td><span className="strong">{o.owner}</span>{o.suspended && <> <Badge tone="danger" plain style={{ height: 18, fontSize: 11 }}>Đình chỉ</Badge></>}<span className="sub">{o.ids}</span></td>
-                    <td className="num strong">{money(o.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ht-table-scroll">
+              <table className="ht-table">
+                <thead><tr><th>Chủ ngựa</th><th className="num">Còn nợ</th></tr></thead>
+                <tbody>
+                  {r.byOwner.map((o) => (
+                    <tr key={o.owner}>
+                      <td><span className="strong">{o.owner}</span>{o.suspended && <> <Badge tone="danger" plain style={{ height: 18, fontSize: 11 }}>Đình chỉ</Badge></>}<span className="sub">{o.ids}</span></td>
+                      <td className="num strong">{money(o.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Panel>
 
           {!USE_BACKEND && <Callout tone="demo" title="Chưa có công thức phí phạt">
-            BR_12 và BR_14 chưa có số liệu; báo cáo hiện không cộng phí phạt và phí kích hoạt lại.
+            Phí phạt và phí kích hoạt lại chưa có công thức; báo cáo hiện không cộng phí phạt và phí kích hoạt lại.
           </Callout>}
         </div>
       </div>

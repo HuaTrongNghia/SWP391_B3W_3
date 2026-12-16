@@ -85,7 +85,7 @@ export const ProtocolForm: React.FC<{ data: FormData; horseParam: string; casePa
 
       {r && (
         <Callout tone="demo" icon="refresh" title={`Phiên bản ${r.version + 1} thay cho ${r.id}`} style={{ marginBottom: 24 }}>
-          Sửa thuốc / số lượng rồi gửi kho kiểm tồn lại. Khi gửi, {r.id} chuyển SUPERSEDED, phần tồn đã giữ được trả lại và kho không cấp theo bản cũ (BR_07).
+          Sửa thuốc / số lượng rồi gửi kho kiểm tồn lại. Khi gửi, {r.id} được đánh dấu đã thay thế, phần tồn đã giữ được trả lại và kho không cấp theo bản cũ.
         </Callout>
       )}
 
@@ -99,7 +99,7 @@ export const ProtocolForm: React.FC<{ data: FormData; horseParam: string; casePa
               onToggle={() => setOpen(open === idx ? -1 : idx)} onRemove={phases.length > 1 ? () => removePhase(idx) : undefined} onChange={(patch) => setPhase(idx, patch)} />
           ))}
           <button type="button" className="ht-dashed-btn" onClick={addPhase}>+ Thêm giai đoạn</button>
-          <Callout tone="info" icon="box">“Tồn khả dụng” chỉ để tham khảo (tồn thực tế trừ phần đang giữ). Số lượng có thể cấp, lô/hạn dùng và ETA do Quản lý kho phản hồi sau khi bạn gửi kiểm tồn.</Callout>
+          <Callout tone="info" icon="box">“Tồn khả dụng” chỉ để tham khảo (tồn thực tế trừ phần đang giữ). Số lượng có thể cấp, lô/hạn dùng và ngày về do Quản lý kho phản hồi sau khi bạn gửi kiểm tồn.</Callout>
         </div>
         <div>
           <SummaryPanel horse={horse} vetCase={vetCase} phases={phases} error={err} busy={busy} onSend={() => submit()} />

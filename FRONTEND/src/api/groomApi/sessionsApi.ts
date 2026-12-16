@@ -76,7 +76,7 @@ export const sessionsApi = {
     if (!win.sameDay) throw new Error(`Phiên được lịch ngày ${s.date} — chỉ bắt đầu đúng ngày (được bắt đầu từ ${win.openTime}).`);
     if (!win.open) throw new Error(`Phiên lịch ${s.time} ngày ${s.date} — được bắt đầu từ ${win.openTime}.`);
     const horse = await get<Horse>(`/horses/${s.horseId}`);
-    if (horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện bởi BS ${horse.lock?.by} — không được bắt đầu (BR_01).`);
+    if (horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện bởi BS ${horse.lock?.by} — không được bắt đầu.`);
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const phase = plan.phases.find((p) => p.no === s.phaseNo) ?? plan.phases[0];
     const tracking = phase?.distanceM ? { totalDistanceM: phase.distanceM, targetSpeedKmh: phase.targetSpeedKmh ?? null, segments: mockSegments(phase.distanceM, []), monitoringStatus: 'NO_READINGS' } : {};
@@ -113,11 +113,11 @@ export const sessionsApi = {
       const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, { readings, ...tracking });
       return { session: data, paused: false };
     }
-    const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng dưới ${hrMin}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + ' (BR_02).';
+    const reason = [hrIssue === 'Dưới ngưỡng' ? `nhịp tim ${input.hr} bpm thấp hơn ngưỡng dưới ${hrMin}` : hrIssue && `nhịp tim ${input.hr} bpm vượt ngưỡng ${s.thresholds.hr}`, overSpeed && `tốc độ ${input.speed} km/h vượt ngưỡng ${s.thresholds.speed}`].filter(Boolean).join('; ') + '.';
     const plan = await get<TrainingPlan>(`/trainingPlans/${s.planId}`);
     const { data } = await http.patch<TrainingSession>(`/trainingSessions/${s.id}`, {
       readings, ...tracking, status: 'PAUSED_PENDING_TRAINER', pausedAt: t, pausedReason: reason.charAt(0).toUpperCase() + reason.slice(1), recovery: [],
-      alerts: [{ to: plan.createdBy, role: 'HLV trưởng', channel: 'alert chặn', at: t, seen: false }, { to: s.groom, role: 'Mã phu', channel: 'banner', at: t, seen: true }],
+      alerts: [{ to: plan.createdBy, role: 'HLV trưởng', channel: 'cảnh báo trên màn hình', at: t, seen: false }, { to: s.groom, role: 'Mã phu', channel: 'thông báo', at: t, seen: true }],
     });
     await addAudit(actor, { action: 'SESSION_AUTO_PAUSED', label: 'Phiên tự tạm dừng (vượt ngưỡng)', object: `${s.id} · ${s.horseName}`, area: 'train', from: s.status, to: 'PAUSED_PENDING_TRAINER', reason });
     return { session: data, paused: true };

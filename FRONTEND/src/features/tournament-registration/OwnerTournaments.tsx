@@ -45,7 +45,7 @@ const TournamentCard: React.FC<{ item: OwnerTournament; onPropose: (item: OwnerT
             <Link to={PATH.owner.raceEntries} data-testid={`tournament-last-entry-link-${t.id}`}>Xem chi tiết</Link>
           </Callout>
         )}
-        <ul className="ht-checks" data-testid={`tournament-horses-${t.id}`}>
+        {!myProposal && <ul className="ht-checks" data-testid={`tournament-horses-${t.id}`}>
           {horses.map((h) => (
             <li key={h.horseId} className="ht-checkrow" data-state={h.eligible ? undefined : 'fail'} style={{ gridTemplateColumns: '28px 1fr auto' }}>
               <input type="radio" name={`pick-${t.id}`} aria-label={`Chọn ${h.horseName}`} data-testid={`tournament-pick-${t.id}-${h.horseId}`} disabled={!h.eligible || locked} checked={pick === h.horseId} onChange={() => setPick(h.horseId)} style={{ marginTop: 4 }} />
@@ -60,14 +60,14 @@ const TournamentCard: React.FC<{ item: OwnerTournament; onPropose: (item: OwnerT
             </li>
           ))}
           {horses.length === 0 && <li className="ht-empty">Chưa có ngựa nào được duyệt hồ sơ và cấp chuồng.</li>}
-        </ul>
-        {!!item.hiddenUnapproved && <div className="ht-hint" data-testid={`tournament-hidden-${t.id}`}>{item.hiddenUnapproved} ngựa chưa được duyệt hồ sơ nên chưa thể đề xuất thi đấu.</div>}
+        </ul>}
+        {!myProposal && !!item.hiddenUnapproved && <div className="ht-hint" data-testid={`tournament-hidden-${t.id}`}>{item.hiddenUnapproved} ngựa chưa được duyệt hồ sơ nên chưa thể đề xuất thi đấu.</div>}
         {!myProposal && open && item.canPropose === false && item.cannotProposeReason && <Callout tone="demo" testId={`tournament-cannot-${t.id}`}>{item.cannotProposeReason}</Callout>}
-        <div>
+        {!myProposal && <div>
           <button type="button" className="ht-btn ht-btn--primary" data-testid={`tournament-propose-${t.id}`} disabled={locked || !pick} onClick={() => onPropose(item, pick)}>
             <Icon name="send" size={16} />{item.slotsLeft > 0 ? 'Đề xuất tham gia' : 'Vào hàng chờ'}
           </button>
-        </div>
+        </div>}
       </div>
     </Panel>
   );

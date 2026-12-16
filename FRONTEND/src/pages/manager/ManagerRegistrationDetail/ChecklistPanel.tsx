@@ -9,7 +9,7 @@ export const ChecklistPanel: React.FC<{ checks: Check[]; locked: boolean; onSet:
   const passed = checks.filter((c) => c.passed).length;
   const allPassed = passed === checks.length;
   return (
-    <Panel title="Checklist xét duyệt"
+    <Panel title="Danh mục xét duyệt"
       sub={<span id="approve-why">{allPassed ? 'Tất cả mục đã đạt — có thể phê duyệt.' : `Chỉ phê duyệt khi cả ${checks.length} mục đều đạt. Còn ${checks.length - passed} mục chưa đạt.`}</span>}
       right={<Badge tone={allPassed ? 'success' : 'warning'} plain>{passed}/{checks.length} đạt</Badge>}>
       <div className="ht-panel__body">

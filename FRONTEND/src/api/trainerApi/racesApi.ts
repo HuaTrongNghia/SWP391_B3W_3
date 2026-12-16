@@ -1,5 +1,6 @@
 import { DEMO_NOW, http } from '../http';
 import { type Actor, addAudit } from '../managerApi';
+import { getRaceProposals, getRaceTournaments } from '../raceRecords';
 import type { Tournament, RaceProposal } from './types';
 import { raceBlock } from './labels';
 import { get, nextId, myHorses, getMyHorse, ofHorses } from './shared';
@@ -14,7 +15,7 @@ const refreshed = async (id: string) => {
 
 export const racesApi = {
   async getRaces(actor: Actor) {
-    const [tournaments, proposals, horses] = await Promise.all([get<Tournament[]>('/tournaments'), get<RaceProposal[]>('/raceProposals'), myHorses(actor)]);
+    const [tournaments, proposals, horses] = await Promise.all([getRaceTournaments(), getRaceProposals(), myHorses(actor)]);
     return { tournaments, proposals: ofHorses(proposals, horses), horses };
   },
 

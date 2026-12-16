@@ -35,7 +35,7 @@ export const watchFields = (p: Protocol, horseLocked: boolean): Partial<Protocol
   const materials = p.stock
     ? p.stock.lines.map((l) => ({
         item: `${l.name} · ${l.need} ${l.unit}`,
-        status: l.short > 0 ? `Thiếu ${l.short}${l.eta ? ` · ETA ${l.eta.slice(0, 5)}` : ''}` : p.state === 'SUPERSEDED' ? 'Không cấp — bản đã bị thay' : `Đủ · đã giữ ${l.held}`,
+        status: l.short > 0 ? `Thiếu ${l.short}${l.eta ? ` · ngày về ${l.eta.slice(0, 5)}` : ''}` : p.state === 'SUPERSEDED' ? 'Không cấp — bản đã bị thay' : `Đủ · đã giữ ${l.held}`,
         tone: (l.short > 0 ? 'danger' : p.state === 'SUPERSEDED' ? 'neutral' : 'success') as 'danger' | 'neutral' | 'success',
       }))
     : p.phases.flatMap((ph) => ph.items.map((i) => ({ item: `${i.name} · ${i.qty} ${i.unit}`, status: p.state === 'DRAFT' ? 'Chưa gửi kho' : 'Đang kiểm', tone: 'neutral' as const })));

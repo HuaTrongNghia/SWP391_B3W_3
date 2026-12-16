@@ -23,10 +23,10 @@ export const InvoiceTable: React.FC<Props> = ({ invoices, q, onSearch, onSuspend
     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
       {i.status === 'OVERDUE' && i.overdueDays >= SUSPEND_AT && <button type="button" className="ht-btn ht-btn--danger ht-btn--sm" onClick={() => onSuspend(i)}>Đình chỉ</button>}
       {i.status === 'OVERDUE' && i.overdueDays < SUSPEND_AT && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" onClick={() => remind(i)}>Gửi nhắc</button>}
-      {i.status === 'SUSPENDED' && <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" disabled title="Chưa tất toán nợ, phí phạt và phí kích hoạt (BR_14)">Kích hoạt lại</button>}
+      {i.status === 'SUSPENDED' && <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" disabled title="Chưa tất toán nợ, phí phạt và phí kích hoạt">Kích hoạt lại</button>}
       {i.status === 'REACTIVATION_PENDING' && <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" onClick={() => onReactivate(i)}>Kích hoạt lại</button>}
       {i.status === 'REFUND_PENDING' && <Link className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`invoice-refund-${i.id}`} to="/manager/refunds">Xử lý hoàn tiền</Link>}
-      {onCancel && (i.status === 'UNPAID' || i.status === 'OVERDUE') && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="cancel-invoice-btn" onClick={() => onCancel(i)}>Hủy</button>}
+      {onCancel && (i.status === 'UNPAID' || i.status === 'OVERDUE') && <button type="button" className="ht-btn ht-btn--ghost ht-btn--warn-text ht-btn--sm" data-testid="cancel-invoice-btn" onClick={() => onCancel(i)}>Hủy</button>}
     </div>
   );
 
@@ -43,39 +43,41 @@ export const InvoiceTable: React.FC<Props> = ({ invoices, q, onSearch, onSuspend
       </>}
       foot={<>
         <span>{USE_BACKEND ? 'Tính đến hôm nay' : 'Tính theo đồng hồ demo'} <span className="ht-mono">{USE_BACKEND ? DEMO_NOW.date : '03/10/2026'}</span> · quá hạn đếm từ ngày sau hạn thanh toán</span>
-        {!USE_BACKEND && <span>Phí phạt BR_12: <b style={{ color: 'var(--warning-ink)' }}>chờ cấu hình công thức</b></span>}
+        {!USE_BACKEND && <span>Phí phạt quá hạn: <b style={{ color: 'var(--warning-ink)' }}>chờ cấu hình công thức</b></span>}
       </>}
     >
-      <table className="ht-table">
-        <colgroup>
-          <col style={{ width: '12%' }} />
-          <col style={{ width: '16%' }} />
-          <col style={{ width: '8%' }} />
-          <col style={{ width: '11%' }} />
-          <col style={{ width: '13%' }} />
-          <col style={{ width: '14%' }} />
-          <col style={{ width: '14%' }} />
-          <col style={{ width: '12%' }} />
-        </colgroup>
-        <thead><tr><th>Mã HĐ</th><th>Ngựa · chủ ngựa</th><th>Kỳ</th><th>Hạn TT</th><th className="num">Số tiền</th><th>Quá hạn</th><th>Trạng thái</th><th className="num">Thao tác</th></tr></thead>
-        <tbody>
-          {invoices.map((i) => {
-            const [tone, label] = BADGE[i.status];
-            return (
-              <tr key={i.id} data-testid={`manager-invoice-row-${i.id}`} className={i.status === 'SUSPENDED' ? 'is-danger' : undefined}>
-                <td className="id">{i.id}</td>
-                <td><span className="strong">{i.horse}</span><span className="sub">{i.owner}</span></td>
-                <td className="mono">{i.period}</td>
-                <td className="mono">{i.dueDate}</td>
-                <td className="num strong">{money(i.amount)}</td>
-                <td><OverdueMeter inv={i} /></td>
-                <td><Badge tone={tone}>{label}</Badge>{i.paidRef && i.status === 'PAID' && <span className="sub mono">{i.paidRef}</span>}</td>
-                <td className="num">{actions(i)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table ht-table--actions">
+          <colgroup>
+            <col style={{ width: '12%' }} />
+            <col style={{ width: '16%' }} />
+            <col style={{ width: '8%' }} />
+            <col style={{ width: '11%' }} />
+            <col style={{ width: '13%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '14%' }} />
+            <col style={{ width: '12%' }} />
+          </colgroup>
+          <thead><tr><th>Mã HĐ</th><th>Ngựa · chủ ngựa</th><th>Kỳ</th><th>Hạn TT</th><th className="num">Số tiền</th><th>Quá hạn</th><th>Trạng thái</th><th className="num">Thao tác</th></tr></thead>
+          <tbody>
+            {invoices.map((i) => {
+              const [tone, label] = BADGE[i.status];
+              return (
+                <tr key={i.id} data-testid={`manager-invoice-row-${i.id}`} className={i.status === 'SUSPENDED' ? 'is-danger' : undefined}>
+                  <td className="id">{i.id}</td>
+                  <td><span className="strong">{i.horse}</span><span className="sub">{i.owner}</span></td>
+                  <td className="mono">{i.period}</td>
+                  <td className="mono">{i.dueDate}</td>
+                  <td className="num strong">{money(i.amount)}</td>
+                  <td><OverdueMeter inv={i} /></td>
+                  <td><Badge tone={tone}>{label}</Badge>{i.paidRef && i.status === 'PAID' && <span className="sub mono">{i.paidRef}</span>}</td>
+                  <td className="num">{actions(i)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {invoices.length === 0 && <div className="ht-empty">Không có hóa đơn phù hợp.</div>}
     </Panel>
   );

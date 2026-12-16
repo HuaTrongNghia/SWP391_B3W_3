@@ -90,26 +90,28 @@ const PlanSessions: React.FC<{ plan: AdminPlan; onForceClose: (s: AdminSession) 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
   if (!data.length) return <div className="ht-empty" data-testid={`admin-sessions-empty-${plan.id}`}>Giáo án chưa có buổi tập.</div>;
   return (
-    <table className="ht-table" data-testid={`admin-sessions-${plan.id}`}>
-      <thead><tr><th>Buổi</th><th>Ngày giờ</th><th>Mã phu</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
-      <tbody>
-        {data.map((s) => (
-          <tr key={s.id} data-testid={`admin-session-${s.id}`}>
-            <td className="id">{s.id}</td>
-            <td className="ht-mono">{s.date} {s.time}</td>
-            <td>{s.groom}</td>
-            <td><Badge tone={s.tone} plain>{s.statusLabel}</Badge></td>
-            <td style={{ textAlign: 'right' }}>
-              {s.canForceClose && (
-                <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-close-${s.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => onForceClose(s)}>
-                  <Icon name="x" size={14} />Đóng cưỡng chế
-                </button>
-              )}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="ht-table-scroll">
+      <table className="ht-table" data-testid={`admin-sessions-${plan.id}`}>
+        <thead><tr><th>Buổi</th><th>Ngày giờ</th><th>Mã phu</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+        <tbody>
+          {data.map((s) => (
+            <tr key={s.id} data-testid={`admin-session-${s.id}`}>
+              <td className="id">{s.id}</td>
+              <td className="ht-mono">{s.date} {s.time}</td>
+              <td>{s.groom}</td>
+              <td><Badge tone={s.tone} plain>{s.statusLabel}</Badge></td>
+              <td style={{ textAlign: 'right' }}>
+                {s.canForceClose && (
+                  <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-close-${s.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => onForceClose(s)}>
+                    <Icon name="x" size={14} />Đóng cưỡng chế
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };
 

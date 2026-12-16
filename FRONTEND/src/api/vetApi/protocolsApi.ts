@@ -184,7 +184,7 @@ export const protocolsApi = {
     const data = await saveProtocol(p,
       { ...goTo(p, 'WAITING_RESTOCK'), wait: { eta, requiredBy, at: now(), note: why }, delayed: late,
         note: late ? `Chờ hàng về ${eta.slice(0, 5)} — trễ so với mốc cần thuốc ${requiredBy.slice(0, 5)}; BS đã đánh giá chờ vẫn an toàn.` : `Chờ hàng về ${eta.slice(0, 5)}, trước mốc cần thuốc ${requiredBy.slice(0, 5)}.` },
-      { tone: 'warning', who: `BS ${actor.name}`, text: `chọn chờ hàng (ETA ${eta.slice(0, 5)})`, at: now() });
+      { tone: 'warning', who: `BS ${actor.name}`, text: `chọn chờ hàng (ngày về ${eta.slice(0, 5)})`, at: now() });
     await addAudit(actor, { action: 'WAIT_RESTOCK', label: 'Chờ nhập hàng', object: `${p.id} · ${p.horse}`, area: 'med', from: p.state, to: 'WAITING_RESTOCK', reason: why });
     return data;
   },

@@ -37,7 +37,7 @@ export const RequisitionDialog: React.FC<{ req: Requisition; kind: ReqAction; op
         <div className="ht-field" style={{ margin: 0 }}>
           <label className="ht-label" htmlFor="rq-ship">Đơn nhập có mặt hàng này</label>
           <select id="rq-ship" className="ht-select" style={{ height: 40, width: '100%' }} value={ship} onChange={(e) => setShip(e.target.value)}>
-            {carrying.map((s) => <option key={s.id} value={s.id}>{s.id} · {s.supplier} · ETA {s.eta}</option>)}
+            {carrying.map((s) => <option key={s.id} value={s.id}>{s.id} · {s.supplier} · ngày về {s.eta}</option>)}
           </select>
         </div>
       )}

@@ -25,7 +25,7 @@ export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protoc
       <div className="ht-panel__body" style={{ display: 'grid', gap: 14 }}>
         <div>
           <Link to={`/vet/horses/${horse.id}`} style={{ font: '600 20px/28px var(--font-sans)', color: 'var(--foreground)' }}>{horse.name}</Link>
-          <div style={{ fontSize: 13, color: 'var(--muted)' }}>{horse.breed} · {horse.sex} {horse.age} tuổi · Chủ: {horse.owner}</div>
+          <div style={{ fontSize: 13, color: 'var(--muted)' }}>{horse.breed} · {horse.sex === '♂' ? 'Đực' : 'Cái'} · {horse.age} tuổi · Chủ: {horse.owner}</div>
           <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
             <Badge tone={HEALTH_LABEL[horse.health][1]}>{HEALTH_LABEL[horse.health][0]}</Badge>
             {horse.trainingLocked ? <Badge tone="danger" plain><Icon name="lock" size={12} />&nbsp;KHÓA TẬP</Badge> : <Badge tone="neutral" plain>Chưa khóa tập</Badge>}
@@ -69,7 +69,7 @@ export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protoc
         <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="case-summary-open-btn" onClick={() => setSummaryOpen(true)}>
           <Icon name="receipt" size={14} />Xem tổng kết ca & chi phí điều trị
         </button>
-        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}><Icon name="info" size={12} /> Mở khóa VetLock yêu cầu bác sĩ xác nhận hồi phục ca hiện tại và chủ ngựa tất toán chi phí điều trị (BR_01).</p>
+        <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}><Icon name="info" size={12} /> Mở khóa huấn luyện yêu cầu bác sĩ xác nhận hồi phục ca hiện tại và chủ ngựa tất toán chi phí điều trị.</p>
       </div>
       <MedicalCaseSummaryDialog caseRef={summaryOpen ? c.id : null} onClose={() => setSummaryOpen(false)} />
     </Panel>

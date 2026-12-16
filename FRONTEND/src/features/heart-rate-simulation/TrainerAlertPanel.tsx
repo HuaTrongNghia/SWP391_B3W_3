@@ -30,20 +30,22 @@ export const TrainerAlertPanel: React.FC<{ session: TrainingSession; actor: Acto
               : <>Còn <b className="ht-mono">{countdownText(deadline - now)}</b> để phản hồi trước khi Mã phu chuyển ca cho bác sĩ.</>}
           </Callout>
         )}
-        <table className="ht-table">
-          <thead><tr><th>Lần vượt</th><th>Nhịp tim</th><th>Tốc độ</th><th>Lúc</th><th>Trạng thái</th></tr></thead>
-          <tbody>
-            {alerts.map((a) => (
-              <tr key={a.id} data-testid={`alert-${a.id}`}>
-                <td className="ht-mono">Lần thứ {a.count}</td>
-                <td className="ht-mono" style={{ color: 'var(--danger)', fontWeight: 700 }}>{a.hr} bpm</td>
-                <td className="ht-mono">{a.speed} km/h</td>
-                <td className="ht-mono">{a.at || '—'}</td>
-                <td><Badge tone={STATUS[a.status][1]} plain>{STATUS[a.status][0]}</Badge></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ht-table-scroll">
+          <table className="ht-table">
+            <thead><tr><th>Lần vượt</th><th>Nhịp tim</th><th>Tốc độ</th><th>Lúc</th><th>Trạng thái</th></tr></thead>
+            <tbody>
+              {alerts.map((a) => (
+                <tr key={a.id} data-testid={`alert-${a.id}`}>
+                  <td className="ht-mono">Lần thứ {a.count}</td>
+                  <td className="ht-mono" style={{ color: 'var(--danger)', fontWeight: 700 }}>{a.hr} bpm</td>
+                  <td className="ht-mono">{a.speed} km/h</td>
+                  <td className="ht-mono">{a.at || '—'}</td>
+                  <td><Badge tone={STATUS[a.status][1]} plain>{STATUS[a.status][0]}</Badge></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {unseen > 0 && (
           <button type="button" className="ht-btn ht-btn--primary" data-testid="alert-acknowledge" disabled={act.busy} style={{ justifySelf: 'start' }}
             onClick={() => act.run(() => simulationApi.acknowledge(s, actor), 'Đã xác nhận nhận cảnh báo.')}>

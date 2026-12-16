@@ -15,7 +15,7 @@ const specFor = (p: Protocol, a: ProtocolAction): Spec => {
   const late = short.some((l) => l.eta && dateKey(l.eta) > dateKey(requiredBy));
   switch (a) {
     case 'send': return { title: `Gửi ${p.id} cho kho kiểm tồn`, label: 'Gửi kiểm tồn', ok: `${p.id} đã gửi kho kiểm tồn.`,
-      sub: p.replaces ? `Khi gửi, ${p.replaces} chuyển SUPERSEDED và không được cấp phát.` : 'Kho đối chiếu tồn, lô/hạn dùng và phản hồi đủ hoặc thiếu kèm ETA.' };
+      sub: p.replaces ? `Khi gửi, ${p.replaces} được đánh dấu đã thay thế và không được cấp phát.` : 'Kho đối chiếu tồn, lô/hạn dùng và phản hồi đủ hoặc thiếu kèm ngày về.' };
     case 'cancel': return p.state === 'DRAFT'
       ? { title: `Hủy bản nháp ${p.id}`, label: 'Hủy bản nháp', danger: true, ok: `Đã hủy bản nháp ${p.id}.` }
       : { title: `Hủy phác đồ ${p.id}`, label: 'Hủy phác đồ', danger: true, ok: `Đã hủy ${p.id} — kho đã được báo và trả lại hàng đã giữ.`,

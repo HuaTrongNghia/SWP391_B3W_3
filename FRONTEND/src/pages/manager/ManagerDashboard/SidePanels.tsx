@@ -22,7 +22,7 @@ export const MedicalWatch: React.FC<{ d: Dash }> = ({ d }) => (
           <div className="r1"><span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{p.id} · {p.horse}</span><Badge tone={p.tone}>{p.tone === 'danger' ? 'Thuốc về trễ' : p.label}</Badge></div>
           <div className="r2">{p.tone === 'danger' ? 'Bông gạc thiếu 12 cuộn' : `${p.diagnosis} · 1 giai đoạn`}</div>
           <div className="r3">
-            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{p.tone === 'danger' ? <>Cần <span className="ht-mono">08/10</span> · ETA <span className="ht-mono">10/10</span></> : p.note}</span>
+            <span style={{ fontSize: 12, color: 'var(--muted)' }}>{p.tone === 'danger' ? <>Cần <span className="ht-mono">08/10</span> · ngày về <span className="ht-mono">10/10</span></> : p.note}</span>
             {p.tone === 'danger' && <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--danger-ink)' }}>Chờ BS đánh giá lại</span>}
           </div>
         </li>
@@ -52,9 +52,9 @@ export const OverdueInvoices: React.FC<{ d: Dash }> = ({ d }) => (
 );
 
 export const LateTasks: React.FC<{ d: Dash }> = ({ d }) => (
-  <Panel as="h3" title="Công việc trễ SLA" right={<Badge tone="neutral" plain style={{ fontFamily: 'var(--font-mono)' }}>BR_05</Badge>} foot={<span>+{d.moreLateTasks} việc khác</span>}>
+  <Panel as="h3" title="Công việc trễ hạn" foot={<span>+{d.moreLateTasks} việc khác</span>}>
     <ul className="ht-list">
-      {d.lateTasks.length === 0 && <li className="ht-list-row" style={{ color: 'var(--muted)' }}>Không có việc trễ SLA.</li>}
+      {d.lateTasks.length === 0 && <li className="ht-list-row" style={{ color: 'var(--muted)' }}>Không có việc trễ hạn.</li>}
       {d.lateTasks.map((t) => (
         <li key={t.title} className="ht-list-row">
           <div className="r1"><span className="r2">{t.title}</span><span className="late">{t.late}</span></div>

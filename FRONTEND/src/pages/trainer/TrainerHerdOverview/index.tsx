@@ -57,7 +57,7 @@ export const TrainerHerdOverview: React.FC = () => {
         <div key={s.id} className="ht-banner" role="alert">
           <Icon name="alarm" />
           <div>
-            <b>Phiên <span className="ht-mono">{s.id}</span> ({s.horseName}) tạm dừng lúc <span className="ht-mono">{s.pausedAt}</span> — chờ bạn quyết định (BR_02).</b>
+            <b>Phiên <span className="ht-mono">{s.id}</span> ({s.horseName}) tạm dừng lúc <span className="ht-mono">{s.pausedAt}</span> — chờ bạn quyết định.</b>
             <p>{s.pausedReason} Mã phu {s.groom} đang chờ chỉ dẫn.</p>
           </div>
           <Link className="ht-more" to={`/trainer/sessions/${s.id}`}>Xử lý ngay <Icon name="arrow" /></Link>
@@ -97,7 +97,7 @@ export const TrainerHerdOverview: React.FC = () => {
                     <div>
                       <b>{h.name}</b>
                       <small>{h.breed}</small>
-                      <span className="ht-mono">{h.sex} {h.age} tuổi · {h.stall}</span>
+                      <span className="ht-mono">{h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · {h.stall}</span>
                     </div>
                   </div>
                   <HorseBadges horse={h} />
@@ -123,7 +123,7 @@ export const TrainerHerdOverview: React.FC = () => {
         </div>
 
         <div>
-          <Panel as="h3" title="Đang khóa huấn luyện" right={<Badge tone="neutral" plain style={{ fontFamily: 'var(--font-mono)' }}>BR_01</Badge>}
+          <Panel as="h3" title="Đang khóa huấn luyện"
             foot={<span>Chỉ Bác sĩ thú y được mở khóa.</span>}>
             <ul className="ht-list">
               {locked.map((h) => (
@@ -138,7 +138,7 @@ export const TrainerHerdOverview: React.FC = () => {
           </Panel>
 
           {USE_BACKEND && (
-            <Panel as="h3" title="Đề nghị điều chỉnh khẩu phần" right={<Badge tone="neutral" plain style={{ fontFamily: 'var(--font-mono)' }}>BR_03</Badge>}>
+            <Panel as="h3" title="Đề nghị điều chỉnh khẩu phần">
               <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
                 {data.feedRequests.filter((f) => f.status === 'PENDING' && f.canDecide === true).map((f) => (
                   <Link key={f.id} to={`/trainer/horses/${f.horseId}`} className="ht-quote" data-testid={`diet-request-${f.id}`} style={{ color: 'inherit', textDecoration: 'none', display: 'block' }}>

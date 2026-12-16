@@ -1,7 +1,8 @@
 import React, { useId, useState } from 'react';
-import { ALERT_REASON_LABEL, HR_TOLERANCE, minHrOf } from '../../api/trainerApi/labels';
+import { ALERT_REASON_LABEL, HR_TOLERANCE, minHrOf, readingIssue } from '../../api/trainerApi/labels';
 import type { Reading, TrainingSession } from '../../api/trainerApi/types';
 import { Badge, Panel } from '../../components/ui/Ht';
+import { cursorIndex, valueAt, type LapPosition } from './chartCursor';
 
 const W = 900, H = 300, L = 52, R = 56, T = 22, B = 30, Y_MIN = 30, WINDOW = 40;
 const SPEED_COLOR = 'var(--purple)';
@@ -40,13 +41,14 @@ const Swatch: React.FC<{ bg: string; line: string; round?: boolean; children: Re
   </span>
 );
 
-export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }> = ({ session: s, bare }) => {
+export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean; position?: LapPosition | null }> = ({ session: s, bare, position }) => {
   const gradient = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const max = s.thresholds.hr;
   const minHr = minHrOf(s.thresholds);
   const lower = Math.max(20, minHr - HR_TOLERANCE);
-  const rs = (s.simulated ? s.readings : [...s.readings, ...(s.recovery ?? []).map((r) => ({ ...r, recovery: true }))].sort(chronological)).slice(-WINDOW);
+  const rs = (s.simulated ? s.readings : [...s.readings, ...(s.recovery ?? []).map((r) => ({ ...r, recovery: true }))].sort(chronological)).slice(position?.replaying ? 0 : -WINDOW);
+  const isOver = (r: Reading) => !r.recovery && (!!r.exceeded || !!readingIssue(r, s.thresholds));
   const peak = rs.reduce((acc, r) => Math.max(acc, r.hr), max + 25);
   const yMax = Math.min(300, Math.max(max + 35, peak + 15));
   const step = niceStep(yMax - Y_MIN);
@@ -62,13 +64,18 @@ export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }>
   const ys = (v: number) => T + ((sMax - Math.min(Math.max(v, 0), sMax)) * (H - T - B)) / sMax;
   const speedLine = smoothPath(rs.map((r, i) => ({ x: x(i), y: ys(r.speed) })));
   const labelEvery = Math.max(1, Math.ceil(rs.length / 10));
-  const active = hover !== null ? rs[hover] : null;
+  const cursor = position && rs.length ? cursorIndex(rs, position) : null;
+  const lastShown = cursor === null ? rs.length - 1 : Math.floor(cursor + 0.001);
+  const active = hover !== null && hover <= lastShown ? rs[hover] : null;
+  const cursorHr = cursor === null ? 0 : Math.round(valueAt(rs.map((r) => r.hr), cursor));
+  const cursorSpeed = cursor === null ? 0 : Math.round(valueAt(rs.map((r) => r.speed), cursor));
+  const cursorFlip = cursor !== null && x(cursor) > W - R - 150;
 
   const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * W;
     if (!rs.length || px < L - 10 || px > W - R + 10) { setHover(null); return; }
-    setHover(Math.min(rs.length - 1, Math.max(0, Math.round(((px - L) / (W - L - R)) * Math.max(rs.length - 1, 1)))));
+    setHover(Math.min(lastShown, Math.max(0, Math.round(((px - L) / (W - L - R)) * Math.max(rs.length - 1, 1)))));
   };
   const tipLeft = active && hover !== null ? (x(hover) / W) * 100 : 0;
   const tipTop = active ? Math.min(62, Math.max(30, (y(active.hr) / H) * 100)) : 0;
@@ -101,6 +108,7 @@ export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }>
                   <stop offset="5%" stopColor="var(--info)" stopOpacity={0.22} />
                   <stop offset="95%" stopColor="var(--info)" stopOpacity={0.02} />
                 </linearGradient>
+                <clipPath id={`${gradient}-run`}><rect x={0} y={0} width={cursor === null ? W : x(cursor)} height={H} /></clipPath>
               </defs>
               <rect x={L} y={y(yMax)} width={W - L - R} height={y(max) - y(yMax)} fill="var(--danger-soft)" opacity={0.75} />
               <rect x={L} y={y(max)} width={W - L - R} height={y(lower) - y(max)} fill="var(--success-soft)" opacity={0.6} />
@@ -124,19 +132,30 @@ export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }>
               {sTicks.map((v) => <text key={`s${v}`} x={W - R + 8} y={ys(v) + 4} textAnchor="start" style={{ fill: SPEED_COLOR, font: '400 11px var(--font-mono)' }}>{v}</text>)}
               <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--border-strong, var(--border))" />
               <line x1={L} x2={W - R} y1={y(max)} y2={y(max)} stroke="var(--danger)" strokeWidth={1.5} strokeDasharray="4 4" />
-              <text x={W - R - 4} y={y(max) + 14} textAnchor="end" style={{ fill: 'var(--danger-ink)', font: '500 11px var(--font-sans)' }}>Ngưỡng trên ({max})</text>
+              <text x={L + 6} y={y(max) - 6} textAnchor="start" style={{ fill: 'var(--danger-ink)', font: '500 11px var(--font-sans)' }}>Ngưỡng trên ({max})</text>
               <line x1={L} x2={W - R} y1={y(lower)} y2={y(lower)} stroke="var(--warning)" strokeWidth={1.5} strokeDasharray="4 4" />
               <text x={W - R - 4} y={y(lower) - 6} textAnchor="end" style={{ fill: 'var(--warning-ink)', font: '500 11px var(--font-sans)' }}>Ngưỡng dưới − {HR_TOLERANCE} ({lower})</text>
-              <path d={`${line} L${x(rs.length - 1)},${y(Y_MIN)} L${x(0)},${y(Y_MIN)} Z`} fill={`url(#${gradient})`} />
-              <path d={line} fill="none" stroke="var(--info)" strokeWidth={2.2} strokeLinejoin="round" />
-              <path d={speedLine} fill="none" stroke={SPEED_COLOR} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" data-testid="live-speed-line" />
-              {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeOpacity={0.5} />}
-              {rs.map((r, i) => {
+              <g clipPath={`url(#${gradient}-run)`}>
+                <path d={`${line} L${x(rs.length - 1)},${y(Y_MIN)} L${x(0)},${y(Y_MIN)} Z`} fill={`url(#${gradient})`} />
+                <path d={line} fill="none" stroke="var(--info)" strokeWidth={2.2} strokeLinejoin="round" />
+                <path d={speedLine} fill="none" stroke={SPEED_COLOR} strokeWidth={2} strokeDasharray="6 4" strokeLinejoin="round" data-testid="live-speed-line" />
+              </g>
+              {active && hover !== null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeOpacity={0.5} />}
+              {rs.slice(0, lastShown + 1).map((r, i) => {
                 const big = hover === i;
                 if (r.recovery) return <circle key={`d${i}`} cx={x(i)} cy={y(r.hr)} r={big ? 6 : 4} fill="var(--success)" stroke="#fff" strokeWidth={1.5} />;
-                if (r.exceeded) return <circle key={`d${i}`} cx={x(i)} cy={y(r.hr)} r={big ? 7 : 5} fill="var(--danger)" stroke="#fff" strokeWidth={2} />;
+                if (isOver(r)) return <circle key={`d${i}`} cx={x(i)} cy={y(r.hr)} r={big ? 7 : 5} fill="var(--danger)" stroke="#fff" strokeWidth={2} />;
                 return <circle key={`d${i}`} cx={x(i)} cy={y(r.hr)} r={big ? 5.5 : 3} fill="var(--info)" stroke="#fff" strokeWidth={1} />;
               })}
+              {cursor !== null && (
+                <g data-testid="live-hr-cursor" data-index={cursor.toFixed(2)} pointerEvents="none">
+                  <line x1={x(cursor)} x2={x(cursor)} y1={T} y2={H - B} stroke="var(--primary)" strokeWidth={1.5} />
+                  <circle cx={x(cursor)} cy={y(cursorHr)} r={6} fill={cursorHr > max ? 'var(--danger)' : 'var(--info)'} stroke="#fff" strokeWidth={2} />
+                  <circle cx={x(cursor)} cy={ys(cursorSpeed)} r={4.5} fill={SPEED_COLOR} stroke="#fff" strokeWidth={1.5} />
+                  <rect x={cursorFlip ? x(cursor) - 136 : x(cursor) + 8} y={H - B - 30} width={128} height={22} rx={11} fill="var(--foreground)" />
+                  <text x={cursorFlip ? x(cursor) - 72 : x(cursor) + 72} y={H - B - 15} textAnchor="middle" style={{ fill: '#ffffff', font: '600 11px var(--font-sans)' }}>{cursorHr} bpm · {cursorSpeed} km/h</text>
+                </g>
+              )}
             </svg>
             {active && (
               <div data-testid="live-hr-tooltip" style={{
@@ -146,9 +165,9 @@ export const LiveHrChart: React.FC<{ session: TrainingSession; bare?: boolean }>
               }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
                   <b className="ht-mono">{active.t}</b>
-                  {active.exceeded && !active.recovery ? <Badge tone="danger" plain>Vượt ngưỡng</Badge> : active.recovery ? <Badge tone="success" plain>Hồi phục</Badge> : <Badge tone="info" plain>{active.simulated ? 'Mô phỏng' : 'Số đo'}</Badge>}
+                  {isOver(active) ? <Badge tone="danger" plain>Vượt ngưỡng</Badge> : active.recovery ? <Badge tone="success" plain>Hồi phục</Badge> : <Badge tone="info" plain>{active.simulated ? 'Mô phỏng' : 'Số đo'}</Badge>}
                 </span>
-                <span>Nhịp tim: <b className="ht-mono" style={active.exceeded && !active.recovery ? { color: 'var(--danger)' } : undefined}>{active.hr} bpm</b></span>
+                <span>Nhịp tim: <b className="ht-mono" style={isOver(active) ? { color: 'var(--danger)' } : undefined}>{active.hr} bpm</b></span>
                 <span>Tốc độ: <b className="ht-mono">{active.speed} km/h</b></span>
                 <span>Đoạn đường: {segmentText(active)}</span>
                 {!!active.alertReasons?.length && <span style={{ color: 'var(--danger-ink)', fontWeight: 500 }}>{active.alertReasons.map((c) => ALERT_REASON_LABEL[c] ?? c).join(', ')}</span>}

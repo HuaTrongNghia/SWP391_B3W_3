@@ -79,7 +79,7 @@ export const OtpStep: React.FC<{
       <p className="ht-auth__sub">
         Mã xác thực gồm 6 chữ số đã được gửi tới <b style={{ color: 'var(--primary)' }}>{email}</b>.
       </p>
-      {demoHint && <Callout tone="demo" title="DEMO ONLY" style={{ marginBottom: 16 }}>Chế độ dữ liệu mẫu: nhập mã <b>123456</b>.</Callout>}
+      {demoHint && <Callout tone="demo" title="Dữ liệu mẫu" style={{ marginBottom: 16 }}>Chế độ dữ liệu mẫu: nhập mã <b>123456</b>.</Callout>}
       {info && <Callout tone="success" style={{ marginBottom: 16 }}>{info}</Callout>}
       {error && <Callout tone="danger" style={{ marginBottom: 16 }} testId="register-otp-error">{error}</Callout>}
       <form onSubmit={verify} noValidate data-testid="register-otp-form">

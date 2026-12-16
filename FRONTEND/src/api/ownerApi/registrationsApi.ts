@@ -92,7 +92,7 @@ export const registrationsApi = {
         return kept ? [kept] : [];
       }),
       history: [
-        { who: 'Hệ thống', text: 'kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW', at: now() },
+        { who: 'Hệ thống', text: 'kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt', at: now() },
         { who: actor.name, text: resubmit ? 'nộp lại hồ sơ (RESUBMITTED)' : 'gửi hồ sơ', at: now() },
         ...(resubmit?.history ?? []),
       ],

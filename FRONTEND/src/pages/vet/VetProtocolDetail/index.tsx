@@ -31,7 +31,7 @@ export const VetProtocolDetail: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         crumbs={<BackButton fallback="/vet/protocols" />}
-        title={<>Phác đồ <span className="ht-mono">{p.id}</span> <span style={{ color: 'var(--muted)', fontWeight: 500 }}>/ {horse.name}</span></>}
+        title={<>Phác đồ <span className="ht-mono">{p.id}</span> <span className="ht-page-title__sub">/ {horse.name}</span></>}
         badge={<ProtocolBadge state={p.state} delayed={p.delayed} />}
         sub={<>{p.diagnosis} · ca <Link to={`/vet/cases?case=${p.caseId}`} className="ht-mono">#{p.caseId}</Link> · phiên bản {p.version}{p.replaces && <> (thay <Link to={`/vet/protocols/${p.replaces}`} className="ht-mono">{p.replaces}</Link>)</>} · BS {p.vet} · lập {p.createdAt}</>}
         actions={<Link className="ht-btn ht-btn--secondary" to={`/vet/horses/${horse.id}`}><Icon name="heart" />Hồ sơ sức khỏe</Link>}

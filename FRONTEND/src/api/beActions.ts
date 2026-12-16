@@ -164,7 +164,7 @@ export const warehouseBe = {
   },
   async dispense(p: Protocol, input?: { phaseNos?: number[] }) {
     const phaseNos = input?.phaseNos?.filter((n) => Number.isInteger(n));
-    if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị đóng băng do quá hạn thanh toán (Medical Freeze), chưa cấp thêm thuốc.');
+    if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị tạm ngưng do quá hạn thanh toán, chưa cấp thêm thuốc.');
     const dispensableStates = ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT'];
     if (!dispensableStates.includes(p.state)) throw new Error('Phác đồ chưa ở bước được phép cấp phát.');
     if (p.state === 'ON_HOLD_PAYMENT' && !p.emergency && !phaseNos?.length) throw new Error('Phác đồ đang chờ thanh toán, chọn rõ giai đoạn đã thanh toán để cấp thuốc.');

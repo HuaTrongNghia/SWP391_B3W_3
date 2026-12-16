@@ -79,7 +79,7 @@ export const ResetStep: React.FC<{ contact: string; onChangeContact: () => void;
         </div>
 
         {SHOW_DEMO && (
-          <Callout tone="demo" title="DEMO ONLY" style={{ margin: '-4px 0 16px' }}>
+          <Callout tone="demo" title="Dữ liệu mẫu" style={{ margin: '-4px 0 16px' }}>
             Không gửi mã thật. Nhập <b className="ht-mono">123456</b> để tiếp tục.
           </Callout>
         )}

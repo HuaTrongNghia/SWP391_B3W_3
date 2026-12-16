@@ -69,24 +69,26 @@ export const DispenseForm: React.FC<{ protocol: Protocol; items: StockItem[]; on
           })}
         </div>
       </div>
-      <table className="ht-table">
-        <thead><tr><th>Vật tư (GĐ)</th><th className="num">Theo giai đoạn</th><th className="num">Thực xuất</th><th>Lô</th></tr></thead>
-        <tbody>
-          {visibleLines.map(({ l, idx }) => (
-            <tr key={`${l.phaseNo}-${l.itemId}`}>
-              <td className="strong">{l.name} <span className="sub">GĐ {l.phaseNo}</span></td>
-              <td className="num">{l.need} {l.unit}</td>
-              <td className="num"><input className="ht-input" type="number" min={1} style={{ width: 80, height: 34, textAlign: 'right' }} value={l.qty} onChange={(e) => set(idx, { qty: e.target.value })} aria-label={`Số lượng xuất ${l.name}`} /> {l.unit}</td>
-              <td>{l.lots.length ? (
-                <select className="ht-select" style={{ height: 34 }} value={l.lot} onChange={(e) => set(idx, { lot: e.target.value })} aria-label={`Lô ${l.name}`}>
-                  {byExpiry(l.lots).map((x) => <option key={x.lot} value={x.lot}>{x.lot} · HSD {x.expiry} · còn {x.qty}</option>)}
-                </select>
-              ) : <span style={{ color: 'var(--muted)' }}>Không quản lý lô</span>}</td>
-            </tr>
-          ))}
-          {visibleLines.length === 0 && <tr><td colSpan={4} className="ht-empty">Chọn giai đoạn cần cấp phát.</td></tr>}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table">
+          <thead><tr><th>Vật tư (GĐ)</th><th className="num">Theo giai đoạn</th><th className="num">Thực xuất</th><th>Lô</th></tr></thead>
+          <tbody>
+            {visibleLines.map(({ l, idx }) => (
+              <tr key={`${l.phaseNo}-${l.itemId}`}>
+                <td className="strong">{l.name} <span className="sub">GĐ {l.phaseNo}</span></td>
+                <td className="num">{l.need} {l.unit}</td>
+                <td className="num"><input className="ht-input" type="number" min={1} style={{ width: 80, height: 34, textAlign: 'right' }} value={l.qty} onChange={(e) => set(idx, { qty: e.target.value })} aria-label={`Số lượng xuất ${l.name}`} /> {l.unit}</td>
+                <td>{l.lots.length ? (
+                  <select className="ht-select" style={{ height: 34 }} value={l.lot} onChange={(e) => set(idx, { lot: e.target.value })} aria-label={`Lô ${l.name}`}>
+                    {byExpiry(l.lots).map((x) => <option key={x.lot} value={x.lot}>{x.lot} · HSD {x.expiry} · còn {x.qty}</option>)}
+                  </select>
+                ) : <span style={{ color: 'var(--muted)' }}>Không quản lý lô</span>}</td>
+              </tr>
+            ))}
+            {visibleLines.length === 0 && <tr><td colSpan={4} className="ht-empty">Chọn giai đoạn cần cấp phát.</td></tr>}
+          </tbody>
+        </table>
+      </div>
       <div className="ht-panel__body" style={{ display: 'grid', gap: 12, paddingTop: 16 }}>
         {error && <Callout tone="danger">{error}</Callout>}
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

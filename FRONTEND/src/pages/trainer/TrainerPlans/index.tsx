@@ -31,7 +31,7 @@ export const TrainerPlans: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         title="Giáo án huấn luyện"
-        sub="Mỗi giáo án có ngày bắt đầu, ngày kết thúc, cường độ, loại đường tập, tốc độ, quãng đường và ngưỡng nhịp tim."
+        sub="Mỗi giáo án có ngày bắt đầu, cường độ, loại đường tập, tốc độ, quãng đường và ngưỡng nhịp tim."
         actions={<Link className="ht-btn ht-btn--primary" to="/trainer/plans/new"><Icon name="calendar" />Tạo giáo án</Link>}
       />
 
@@ -48,10 +48,10 @@ export const TrainerPlans: React.FC = () => {
         { value: 'history', label: 'Lịch sử', count: count('history') },
       ]} />
 
-      <div className="ht-cols">
-        <div>
-          <Panel>
-            <table className="ht-table">
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 24 }}>
+        <Panel>
+          <div className="ht-table-scroll">
+            <table className="ht-table ht-table--actions">
               <thead><tr><th>Mã</th><th>Ngựa</th><th>Tên giáo án</th><th>Thời gian</th><th>Thông số tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
               <tbody>
                 {list.map((p) => {
@@ -93,27 +93,25 @@ export const TrainerPlans: React.FC = () => {
                 })}
               </tbody>
             </table>
-            {list.length === 0 && <div className="ht-empty">Không có giáo án trong nhóm này.</div>}
-          </Panel>
-        </div>
-        <div>
-          <Panel as="h3" title="Ngựa chưa có giáo án">
-            <ul className="ht-list">
-              {noPlan.map((h) => (
-                <li key={h.id} className={`ht-list-row${h.trainingLocked ? ' ht-list-row--danger' : ''}`}>
-                  <div className="r1">
-                    <span className="r2">{h.name}</span>
-                    {h.trainingLocked
-                      ? <Badge tone="danger" plain>Khóa tập</Badge>
-                      : <Link className="ht-more" to={`/trainer/plans/new?horse=${h.id}`}>Lập giáo án <Icon name="arrow" /></Link>}
-                  </div>
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>{h.breed} · {h.sex} {h.age} tuổi · chủ {h.owner}</span>
-                </li>
-              ))}
-              {noPlan.length === 0 && <li className="ht-empty" style={{ padding: 16 }}>Ngựa nào cũng đã có giáo án.</li>}
-            </ul>
-          </Panel>
-        </div>
+          </div>
+          {list.length === 0 && <div className="ht-empty">Không có giáo án trong nhóm này.</div>}
+        </Panel>
+        <Panel as="h3" title="Ngựa chưa có giáo án">
+          <ul className="ht-list">
+            {noPlan.map((h) => (
+              <li key={h.id} className={`ht-list-row${h.trainingLocked ? ' ht-list-row--danger' : ''}`}>
+                <div className="r1">
+                  <span className="r2">{h.name}</span>
+                  {h.trainingLocked
+                    ? <Badge tone="danger" plain>Khóa tập</Badge>
+                    : <Link className="ht-more" to={`/trainer/plans/new?horse=${h.id}`}>Lập giáo án <Icon name="arrow" /></Link>}
+                </div>
+                <span style={{ fontSize: 12, color: 'var(--muted)' }}>{h.breed} · {h.sex === '♂' ? 'Đực' : 'Cái'} · {h.age} tuổi · chủ {h.owner}</span>
+              </li>
+            ))}
+            {noPlan.length === 0 && <li className="ht-empty" style={{ padding: 16 }}>Ngựa nào cũng đã có giáo án.</li>}
+          </ul>
+        </Panel>
       </div>
 
       {dialog?.kind === 'cancel' && <CancelPlanDialog plan={dialog.plan} onClose={() => setDialog(null)} onDone={() => { setDialog(null); reload(); }} />}
