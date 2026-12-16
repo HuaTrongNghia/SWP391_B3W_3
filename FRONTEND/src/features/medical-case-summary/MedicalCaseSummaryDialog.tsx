@@ -25,7 +25,7 @@ export const MedicalCaseSummaryDialog: React.FC<{ caseRef: string | null; onClos
       testId="medical-case-summary-dialog"
       title={`Tổng kết ca y tế · ${data?.caseCode ?? caseRef}`}
       sub={data?.horseName ? `Ngựa ${data.horseName} · đối soát hồi phục lâm sàng, phác đồ và chi phí điều trị ròng` : 'Đối soát hồi phục lâm sàng, phác đồ và chi phí điều trị'}
-      confirmLabel="Đóng"
+      confirmLabel="Đóng" viewOnly
       onConfirm={onClose}
     >
       {loading && <div className="ht-empty">Đang tải tổng kết ca y tế…</div>}
@@ -37,7 +37,7 @@ export const MedicalCaseSummaryDialog: React.FC<{ caseRef: string | null; onClos
               {clearance && <span data-testid="summary-clearance-status"><Badge tone={clearance[1]}>{clearance[0]}</Badge></span>}
               <span data-testid="summary-lock-status">
                 {data.trainingLocked
-                  ? <Badge tone="danger"><Icon name="lock" size={12} />Đang khóa tập (VetLock)</Badge>
+                  ? <Badge tone="danger"><Icon name="lock" size={12} />Đang khóa tập</Badge>
                   : <Badge tone="success">Được phép tập luyện</Badge>}
               </span>
             </div>
@@ -112,29 +112,31 @@ export const MedicalCaseSummaryDialog: React.FC<{ caseRef: string | null; onClos
               <small style={{ color: 'var(--muted)', fontSize: 12 }}>Hóa đơn hoàn tiền không tính vào chi phí điều trị ròng</small>
             </div>
             {data.invoices.length > 0 ? (
-              <table className="ht-table" data-testid="summary-invoices-table">
-                <thead><tr><th>Mã HĐ</th><th>Trạng thái</th><th className="num">Số tiền</th><th /></tr></thead>
-                <tbody>
-                  {data.invoices.map((inv) => {
-                    const [label, tone] = SUMMARY_INVOICE_LABEL[inv.status] ?? [inv.status, 'neutral' as const];
-                    const canPay = actor.role === 'HorseOwner' && (inv.status === 'UNPAID' || inv.status === 'OVERDUE');
-                    return (
-                      <tr key={inv.invoiceCode}>
-                        <td className="ht-mono">{inv.invoiceCode}</td>
-                        <td><Badge tone={tone}>{label}</Badge></td>
-                        <td className="num ht-mono">{money(inv.amount)}</td>
-                        <td className="num">
-                          {canPay && (
-                            <Link className="ht-btn ht-btn--primary ht-btn--sm" to={toPath(PATH.owner.invoice, { id: String(inv.invoiceCode) })} onClick={onClose}>
-                              Thanh toán
-                            </Link>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="ht-table-scroll">
+                <table className="ht-table" data-testid="summary-invoices-table">
+                  <thead><tr><th>Mã HĐ</th><th>Trạng thái</th><th className="num">Số tiền</th><th /></tr></thead>
+                  <tbody>
+                    {data.invoices.map((inv) => {
+                      const [label, tone] = SUMMARY_INVOICE_LABEL[inv.status] ?? [inv.status, 'neutral' as const];
+                      const canPay = actor.role === 'HorseOwner' && (inv.status === 'UNPAID' || inv.status === 'OVERDUE');
+                      return (
+                        <tr key={inv.invoiceCode}>
+                          <td className="ht-mono">{inv.invoiceCode}</td>
+                          <td><Badge tone={tone}>{label}</Badge></td>
+                          <td className="num ht-mono">{money(inv.amount)}</td>
+                          <td className="num">
+                            {canPay && (
+                              <Link className="ht-btn ht-btn--primary ht-btn--sm" to={toPath(PATH.owner.invoice, { id: String(inv.invoiceCode) })} onClick={onClose}>
+                                Thanh toán
+                              </Link>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>Chưa phát sinh hóa đơn cho ca y tế này.</div>
             )}

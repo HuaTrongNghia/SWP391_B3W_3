@@ -10,7 +10,7 @@ import { Badge, Callout, PageHeader, Panel, Timeline } from '../../../components
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { OwnerAttachments } from '../../../features/registration-attachments';
 
-const STATUS: Record<Registration['status'], [string, 'warning' | 'success' | 'danger']> = { Pending: ['Chờ duyệt (PENDING_REVIEW)', 'warning'], Approved: ['Đã duyệt', 'success'], Rejected: ['Bị từ chối', 'danger'] };
+const STATUS: Record<Registration['status'], [string, 'warning' | 'success' | 'danger']> = { Pending: ['Chờ duyệt', 'warning'], Approved: ['Đã duyệt', 'success'], Rejected: ['Bị từ chối', 'danger'] };
 const canResubmit = (r: Registration) => r.status === 'Rejected' && r.decidedNote === 'Cho phép nộp lại';
 
 export const OwnerRegistrations: React.FC = () => {
@@ -20,7 +20,7 @@ export const OwnerRegistrations: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Đăng ký ngựa mới" sub="Gửi hồ sơ ngựa và giấy tờ — Quản lý CLB kiểm tra checklist rồi duyệt hoặc từ chối"
+      <PageHeader title="Đăng ký ngựa mới" sub="Gửi hồ sơ ngựa và giấy tờ — Quản lý CLB kiểm tra giấy tờ rồi duyệt hoặc từ chối"
         actions={<Link className="ht-btn ht-btn--primary" to={PATH.owner.registrationCreate}><Icon name="file" size={16} />Tạo hồ sơ mới</Link>} />
       <div style={{ display: 'grid', gap: 16 }}>
         {data.map((r) => {
@@ -30,7 +30,7 @@ export const OwnerRegistrations: React.FC = () => {
               right={<Badge tone={STATUS[r.status][1]}>{STATUS[r.status][0]}</Badge>}>
               <div className="ht-panel__body ht-grid-2" style={{ gap: 20 }}>
                 <div style={{ display: 'grid', gap: 10 }}>
-                  <b style={{ fontSize: 13 }}>Checklist của Quản lý CLB ({r.checklist.filter((c) => c.passed).length}/{r.checklist.length})</b>
+                  <b style={{ fontSize: 13 }}>Danh mục kiểm tra của Quản lý CLB ({r.checklist.filter((c) => c.passed).length}/{r.checklist.length})</b>
                   {r.checklist.map((c) => (
                     <div key={c.key} style={{ display: 'flex', gap: 8, fontSize: 13 }}>
                       <Icon name={c.passed ? 'check' : r.status === 'Pending' ? 'clock' : 'x'} size={15} />

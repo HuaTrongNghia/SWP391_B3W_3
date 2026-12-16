@@ -7,10 +7,10 @@ test('owner sees eligibility reasons, proposes one horse and holds a slot', asyn
   await expect(page.getByTestId('tournament-fit-GD-0003')).toContainText('Phù hợp');
   await expect(page.getByTestId('horse-reasons-GD-0003-h-arrow')).toContainText('Tuổi 3 nhỏ hơn tối thiểu 4');
   await expect(page.getByTestId('tournament-pick-GD-0003-h-arrow')).toBeDisabled();
-  await expect(page.getByTestId('tournament-propose-GD-0001')).toBeDisabled();
+  await expect(page.getByTestId('tournament-propose-GD-0001')).toHaveCount(0);
   await page.getByTestId('tournament-propose-GD-0003').click();
   await page.getByTestId('propose-dialog').getByTestId('dialog-confirm').click();
-  await expect(page.getByTestId('tournament-propose-GD-0003')).toBeDisabled();
+  await expect(page.getByTestId('tournament-propose-GD-0003')).toHaveCount(0);
   await page.getByTestId('tournament-my-entry-GD-0003').click();
   await expect(page.getByTestId('owner-entry-DK-0016')).toContainText('Chờ HLV xác nhận');
   await expect(page.getByTestId('owner-entry-deadline')).toContainText('05/10/2026 10:31');

@@ -110,10 +110,10 @@ export const GroomSessionRun: React.FC = () => {
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
           <SegmentTrack session={shown} />
-          <RaceTrackLap session={shown} chart={<LiveHrChart session={shown} bare />} control={lapControl} />
+          <RaceTrackLap session={shown} chart={(position) => <LiveHrChart session={shown} position={position} bare />} control={lapControl} />
 
           {running && !simulated && (!segmented || segment) && (
-            <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng (BR_02). Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng (BR_02)'}>
+            <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng. Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng'}>
               <div className="ht-panel__body">
                 {segmented && segment
                   ? <SegmentReadingForm key={segment.segmentNo} segment={segment} total={s.segments?.length ?? 0} busy={act.busy} onSubmit={(v) => act.run(() => groomApi.addReading(s, v, actor), `Đã ghi đoạn ${segmentLabel(segment)}.`)} />
@@ -134,7 +134,7 @@ export const GroomSessionRun: React.FC = () => {
             <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
               <b style={{ fontSize: 18 }}>{horse.name}</b>
               <HorseBadges horse={horse} compact />
-              {horse.trainingLocked && <Callout tone="danger" icon="lock">Đang bị khóa huấn luyện bởi BS {horse.lock?.by} (BR_01).</Callout>}
+              {horse.trainingLocked && <Callout tone="danger" icon="lock">Đang bị khóa huấn luyện bởi BS {horse.lock?.by}.</Callout>}
             </div>
           </Panel>
           <StaffGuidePanel title="Hướng dẫn buổi tập" type={planType} track={track} guide={s.staffGuide ?? plan.staffGuide ?? guideOf(planType)} testId="session-guide" />

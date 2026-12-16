@@ -63,7 +63,7 @@ export const DecisionForm: React.FC<{ session: TrainingSession; horse: Horse; ph
         </div>
 
         <Rules items={[
-          { ok: !lock, label: <>Ngựa không bị khóa y tế <span className="ht-mono" style={{ fontSize: 12 }}>(BR_01)</span></> },
+          { ok: !lock, label: <>Ngựa không bị khóa y tế</> },
         ]} />
 
         {choice === 'adjust' && canContinue && (

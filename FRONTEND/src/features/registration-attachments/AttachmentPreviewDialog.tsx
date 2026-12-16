@@ -55,7 +55,7 @@ export const AttachmentPreviewDialog: React.FC<{ item: PreviewAttachment | null;
       testId="attachment-preview-dialog"
       title={item.name}
       sub={[item.file, item.meta].filter(Boolean).join(' · ') || undefined}
-      confirmLabel="Đóng"
+      confirmLabel="Đóng" viewOnly
       onConfirm={onClose}
       onClose={onClose}
     >

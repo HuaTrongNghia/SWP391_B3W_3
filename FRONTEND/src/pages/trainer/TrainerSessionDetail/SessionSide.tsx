@@ -25,7 +25,7 @@ export const SessionSide: React.FC<{ session: TrainingSession; horse: Horse; pla
       <div className="ht-panel__body" style={{ paddingTop: 20 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
           <HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />
-          <div><Link className="strong" style={{ fontWeight: 600 }} to={`/trainer/horses/${horse.id}`}>{horse.name}</Link><div style={{ fontSize: 13, color: 'var(--muted)' }}>{horse.breed} · {horse.sex} {horse.age} tuổi</div></div>
+          <div><Link className="strong" style={{ fontWeight: 600 }} to={`/trainer/horses/${horse.id}`}>{horse.name}</Link><div style={{ fontSize: 13, color: 'var(--muted)' }}>{horse.breed} · {horse.sex === '♂' ? 'Đực' : 'Cái'} · {horse.age} tuổi</div></div>
         </div>
         <HorseBadges horse={horse} />
         <hr className="ht-divider" />
@@ -50,7 +50,7 @@ export const SessionSide: React.FC<{ session: TrainingSession; horse: Horse; pla
       </Panel>
     )}
 
-    {!USE_BACKEND && <Callout tone="demo" title="Ngưỡng an toàn · DEMO ONLY">
+    {!USE_BACKEND && <Callout tone="demo" title="Ngưỡng an toàn · dữ liệu mẫu">
       Giá trị {s.thresholds.hr} bpm / {s.thresholds.speed} km/h chỉ để trình diễn. Ngưỡng sản xuất cần được Bác sĩ thú y xác nhận.
     </Callout>}
   </>

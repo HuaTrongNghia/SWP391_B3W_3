@@ -107,23 +107,25 @@ export const ManagerTournamentDetail: React.FC = () => {
             Lưu kết quả sẽ kết thúc giải{openCount > 0 ? `; ${openCount} đề xuất chưa hoàn tất sẽ bị hủy (hóa đơn lệ phí chưa trả cũng bị hủy)` : ''}. Giải không nhận thêm đề xuất sau khi lưu.
           </Callout>
         )}
-        <table className="ht-table">
-          <thead><tr><th>Ngựa</th><th>Hạng</th><th>Thời gian (m:ss.cc)</th><th>Thưởng</th></tr></thead>
-          <tbody>
-            {registered.map((e) => {
-              const r = results[e.id] ?? { rank: '', finishTime: '' };
-              const set = (patch: Partial<typeof r>) => setResults((x) => ({ ...x, [e.id]: { ...r, ...patch } }));
-              return (
-                <tr key={e.id}>
-                  <td className="strong">{e.horseName}<span className="sub">{e.owner}</span></td>
-                  <td><input aria-label={`Hạng ${e.horseName}`} data-testid={`result-rank-${e.id}`} type="number" min={1} className="ht-input" style={{ width: 80 }} value={r.rank} onChange={(ev) => set({ rank: ev.target.value })} /></td>
-                  <td><input aria-label={`Thời gian ${e.horseName}`} data-testid={`result-time-${e.id}`} className="ht-input" style={{ width: 120 }} placeholder="1:12.55" value={r.finishTime} onChange={(ev) => set({ finishTime: ev.target.value })} /></td>
-                  <td className="ht-mono">{r.rank ? money(prizeFor(Number(r.rank), t.prizes)) : '—'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="ht-table-scroll">
+          <table className="ht-table">
+            <thead><tr><th>Ngựa</th><th>Hạng</th><th>Thời gian (m:ss.cc)</th><th>Thưởng</th></tr></thead>
+            <tbody>
+              {registered.map((e) => {
+                const r = results[e.id] ?? { rank: '', finishTime: '' };
+                const set = (patch: Partial<typeof r>) => setResults((x) => ({ ...x, [e.id]: { ...r, ...patch } }));
+                return (
+                  <tr key={e.id}>
+                    <td className="strong">{e.horseName}<span className="sub">{e.owner}</span></td>
+                    <td><input aria-label={`Hạng ${e.horseName}`} data-testid={`result-rank-${e.id}`} type="number" min={1} className="ht-input" style={{ width: 80 }} value={r.rank} onChange={(ev) => set({ rank: ev.target.value })} /></td>
+                    <td><input aria-label={`Thời gian ${e.horseName}`} data-testid={`result-time-${e.id}`} className="ht-input" style={{ width: 120 }} placeholder="1:12.55" value={r.finishTime} onChange={(ev) => set({ finishTime: ev.target.value })} /></td>
+                    <td className="ht-mono">{r.rank ? money(prizeFor(Number(r.rank), t.prizes)) : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </Dialog>
     </div>
   );

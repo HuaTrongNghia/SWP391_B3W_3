@@ -51,7 +51,7 @@ export const WarehouseInventory: React.FC = () => {
         <div className="ht-banner ht-banner--warning" role="status">
           <Icon name="warn" />
           <div>
-            <b>{low.length} mặt hàng dưới ngưỡng an toàn (BR_08): {low.slice(0, 4).map((i) => i.name).join(', ')}{low.length > 4 ? '…' : ''}</b>
+            <b>{low.length} mặt hàng dưới ngưỡng an toàn: {low.slice(0, 4).map((i) => i.name).join(', ')}{low.length > 4 ? '…' : ''}</b>
             <p>{low.slice(0, 3).map((i) => `${i.name} khả dụng ${available(i)}/${i.safety} ${i.unit}`).join('; ')}. Lượng sắp về chưa cộng vào tồn và chưa dùng được.</p>
           </div>
           <Link className="ht-more" to="/warehouse/shipments">Tạo đơn nhập <Icon name="arrow" /></Link>

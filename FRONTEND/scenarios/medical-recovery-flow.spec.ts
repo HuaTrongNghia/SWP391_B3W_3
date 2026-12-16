@@ -106,12 +106,12 @@ test('emergency medical treatment locks horse, dispenses directly from stock-ava
   await expect(page.getByTestId('recover-case-dialog')).toBeVisible();
   await page.locator('#cl-out').fill('Ngựa đi lại bình thường, lâm sàng hồi phục hoàn toàn');
   await page.getByTestId('dialog-confirm').click();
-  await expect(page.getByTestId('toast')).toContainText('VetLock tiếp tục giữ');
+  await expect(page.getByTestId('toast')).toContainText(/khóa huấn luyện tiếp tục giữ/i);
 
   await page.getByTestId('protocol-case-summary-btn').click();
   const summary = page.getByTestId('medical-case-summary-dialog');
   await expect(summary).toContainText('Đã hồi phục · chờ tất toán chi phí ca');
-  await expect(summary).toContainText('Đang khóa tập (VetLock)');
+  await expect(summary).toContainText('Đang khóa tập');
   await page.getByTestId('dialog-confirm').click();
 
   await page.getByTestId('user-menu-btn').click();

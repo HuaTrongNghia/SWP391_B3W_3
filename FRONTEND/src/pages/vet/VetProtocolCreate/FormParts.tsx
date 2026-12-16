@@ -13,7 +13,7 @@ interface HorseCaseProps {
 
 export const HorseCaseFields: React.FC<HorseCaseProps> = ({ horses, cases, locked, horseId, caseId, diagnosis, requiredBy, emergency, onHorse, onCase, onDiagnosis, onRequiredBy, onEmergency }) => (
   <Panel title="Ngựa & chẩn đoán">
-    <div className="ht-panel__body ht-proto-phase__grid" style={{ gridTemplateColumns: 'minmax(170px, 1.2fr) minmax(200px, 1.4fr) minmax(0, 2fr) minmax(140px, 1fr)' }}>
+    <div className="ht-panel__body ht-proto-phase__grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
       <div className="ht-field">
         <label className="ht-label" htmlFor="pc-horse">Ngựa<span className="ht-req">*</span></label>
         <select id="pc-horse" className="ht-select" style={selectStyle} value={horseId} disabled={locked} onChange={(e) => onHorse(e.target.value)}>
@@ -37,8 +37,8 @@ export const HorseCaseFields: React.FC<HorseCaseProps> = ({ horses, cases, locke
         <label className="ht-label" htmlFor="pc-req">Ngày cần thuốc</label>
         <input id="pc-req" className="ht-input ht-mono" value={requiredBy} onChange={(e) => onRequiredBy(e.target.value)} placeholder="dd/mm/yyyy" />
       </div>
-      <label className="ht-field" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0, gridColumn: '1 / -1' }}>
-        <input id="pc-emergency" data-testid="protocol-emergency" type="checkbox" checked={emergency} onChange={(e) => onEmergency(e.target.checked)} />
+      <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, gridColumn: '1 / -1', cursor: 'pointer' }}>
+        <input id="pc-emergency" data-testid="protocol-emergency" type="checkbox" style={{ width: 18, height: 18, marginTop: 1, flex: 'none' }} checked={emergency} onChange={(e) => onEmergency(e.target.checked)} />
         <span><b className="ht-label" style={{ display: 'block', margin: 0 }}>Trạng thái cấp cứu</b><small className="ht-hint">Kho được cấp thuốc/vật tư ngay, không chờ chủ ngựa thanh toán.</small></span>
       </label>
     </div>
@@ -71,7 +71,7 @@ export const SummaryPanel: React.FC<SummaryProps> = ({ horse, vetCase, phases, e
       </div>
     </Panel>
     <Callout tone="info" title="Không cần Quản lý CLB duyệt" icon="info">
-      Kho chỉ kiểm tồn, giữ hàng và cấp phát. Sau khi kho phản hồi, bạn tự xác nhận phác đồ (BR_07).
+      Kho chỉ kiểm tồn, giữ hàng và cấp phát. Sau khi kho phản hồi, bạn tự xác nhận phác đồ.
     </Callout>
   </>
 );

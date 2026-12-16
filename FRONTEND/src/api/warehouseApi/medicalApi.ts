@@ -151,7 +151,7 @@ export const medicalApi = {
     }
 
     const text = !planApproved
-      ? `trả REQUIRES_VET_REVIEW — thiếu hoặc đơn nhập về trễ: ${uncovered.map((l) => `${l.name} thiếu ${l.short} ${l.unit}${l.eta ? ` (ETA ${l.eta.slice(0, 5)})` : ' (chưa có PO)'}`).join('; ')}`
+      ? `trả lại bác sĩ — thiếu hoặc đơn nhập về trễ: ${uncovered.map((l) => `${l.name} thiếu ${l.short} ${l.unit}${l.eta ? ` (ngày về ${l.eta.slice(0, 5)})` : ' (chưa có đơn nhập)'}`).join('; ')}`
       : short.length
         ? `duyệt kế hoạch toàn phác đồ (giữ thực tế phần sẵn có, liên kết PO bù thiếu đúng hạn)`
         : 'duyệt kế hoạch toàn phác đồ, đã giữ đủ thuốc thực tế';
@@ -184,7 +184,7 @@ export const medicalApi = {
     const allowedStates: Protocol['state'][] = ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT'];
     if (!allowedStates.includes(p.state)) throw new Error('Phác đồ chưa ở bước được phép cấp thuốc.');
     if (!isOpenProtocol(p)) throw new Error('Phác đồ đã đóng hoặc bị thay thế — không cấp phát.');
-    if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị đóng băng do quá hạn thanh toán (Medical Freeze).');
+    if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị tạm ngưng do quá hạn thanh toán.');
 
     const phaseNos = (input.phaseNos ?? []).slice().sort((a, b) => a - b);
     if (!phaseNos.length) throw new Error('Chọn giai đoạn cần cấp thuốc.');

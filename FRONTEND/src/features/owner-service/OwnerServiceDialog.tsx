@@ -29,7 +29,7 @@ export const OwnerServiceDialog: React.FC<{ ownerId: number; ownerName: string; 
   return (
     <Dialog open onClose={onClose} icon="card" tone={suspended ? 'brand' : 'danger'} width={560} busy={busy} busyLabel="Đang lưu…" testId="owner-service-dialog"
       title={`Dịch vụ chủ ngựa · ${ownerName}`} sub="Tạm ngưng khi nợ quá hạn: chủ ngựa không gửi thêm yêu cầu dịch vụ cho tới khi mở lại."
-      confirmLabel={!data ? 'Đóng' : suspended ? 'Mở lại dịch vụ' : 'Tạm ngưng dịch vụ'} onConfirm={confirm}>
+      viewOnly={!data} confirmLabel={!data ? 'Đóng' : suspended ? 'Mở lại dịch vụ' : 'Tạm ngưng dịch vụ'} onConfirm={confirm}>
       {(error || actionError) && <Callout tone="danger" style={{ marginBottom: 14 }}>{actionError || error}</Callout>}
       {loading && !data && <div className="ht-empty">Đang tải…</div>}
       {data && (

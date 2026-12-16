@@ -222,7 +222,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "29/09 10:00"
         },
         {
@@ -297,7 +297,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "30/09 14:30"
         },
         {
@@ -373,7 +373,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "01/10 09:15"
         },
         {
@@ -449,7 +449,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "28/09 08:40"
         },
         {
@@ -526,7 +526,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "25/09 11:20"
         },
         {
@@ -602,7 +602,7 @@
       "history": [
         {
           "who": "Hệ thống",
-          "text": "kiểm tra trường bắt buộc: đủ · chuyển PENDING_REVIEW",
+          "text": "kiểm tra trường bắt buộc: đủ · chờ Quản lý CLB duyệt",
           "at": "15/09 09:00"
         },
         {
@@ -877,7 +877,7 @@
         },
         {
           "item": "Bông gạc · 20 cuộn",
-          "status": "Thiếu 12 · ETA 10/10",
+          "status": "Thiếu 12 · ngày về 10/10",
           "tone": "danger"
         },
         {
@@ -891,13 +891,13 @@
         {
           "tone": "danger",
           "who": "Hệ thống",
-          "text": "gắn DELAYED_MEDICINE, báo bác sĩ",
+          "text": "báo thuốc về trễ, báo bác sĩ",
           "at": "03/10 08:00"
         },
         {
           "tone": "warning",
           "who": "BS Lê Thị Hương",
-          "text": "chọn chờ hàng (ETA 07/10)",
+          "text": "chọn chờ hàng (ngày về 07/10)",
           "at": "02/10 17:40"
         },
         {
@@ -1204,7 +1204,7 @@
         },
         {
           "item": "Vitamin E + Selen · 20 lọ",
-          "status": "Thiếu 6 · ETA 15/10",
+          "status": "Thiếu 6 · ngày về 15/10",
           "tone": "danger"
         },
         {
@@ -1218,7 +1218,7 @@
         {
           "tone": "warning",
           "who": "Trần Văn Kho",
-          "text": "báo thiếu Vitamin E + Selen 6 lọ · ETA 15/10",
+          "text": "báo thiếu Vitamin E + Selen 6 lọ · ngày về 15/10",
           "at": "02/10 15:30"
         },
         {
@@ -1737,13 +1737,13 @@
         {
           "at": "03/10 08:00",
           "who": "Hệ thống",
-          "text": "gắn DELAYED_MEDICINE · báo BS Lê Thị Hương",
+          "text": "báo thuốc về trễ · báo BS Lê Thị Hương",
           "tone": "danger"
         },
         {
           "at": "02/10 16:30",
           "who": "Trần Văn Kho",
-          "text": "cập nhật ETA 07/10 → 10/10 (nhà cung cấp báo trễ)",
+          "text": "cập nhật ngày về 07/10 → 10/10 (nhà cung cấp báo trễ)",
           "tone": "warning"
         },
         {
@@ -2214,7 +2214,7 @@
       "ip": "—",
       "from": "IN_PROGRESS",
       "to": "PAUSED_PENDING_TRAINER",
-      "reason": "Nhịp tim 195 bpm vượt ngưỡng 180 (BR_02). Đã báo HLV trưởng."
+      "reason": "Nhịp tim 195 bpm vượt ngưỡng 180. Đã báo HLV trưởng."
     },
     {
       "id": 10248,
@@ -2240,7 +2240,7 @@
       "ip": "—",
       "from": "WAITING_RESTOCK",
       "to": "REQUIRES_VET_REVIEW",
-      "reason": "ETA SHIP-0024 (10/10) vượt ngày cần thuốc 08/10. Đã báo BS Lê Thị Hương và Quản lý kho."
+      "reason": "Ngày về SHIP-0024 (10/10) vượt ngày cần thuốc 08/10. Đã báo BS Lê Thị Hương và Quản lý kho."
     },
     {
       "id": 10246,
@@ -2254,7 +2254,7 @@
       "ip": "192.168.1.22",
       "from": "STOCK_SHORTAGE",
       "to": "WAITING_RESTOCK",
-      "reason": "Chờ Bông gạc, ETA 07/10, cần dùng 08/10."
+      "reason": "Chờ Bông gạc, ngày về 07/10, cần dùng 08/10."
     },
     {
       "id": 10245,
@@ -2296,7 +2296,7 @@
       "ip": "192.168.1.15",
       "from": "OVERDUE",
       "to": "SUSPENDED",
-      "reason": "Hóa đơn INV-0042 quá hạn 25 ngày, chưa có thanh toán được xác minh (BR_13)."
+      "reason": "Hóa đơn INV-0042 quá hạn 25 ngày, chưa có thanh toán được xác minh."
     },
     {
       "id": 10242,
@@ -2308,7 +2308,7 @@
       "object": "INV-0038 · Vũ Thị Mai",
       "area": "fin",
       "ip": "—",
-      "reason": "Còn 3 ngày đến mốc đình chỉ (BR_13)."
+      "reason": "Còn 3 ngày đến mốc đình chỉ."
     },
     {
       "id": 10241,
@@ -2336,7 +2336,7 @@
       "ip": "192.168.1.22",
       "from": "Được tập",
       "to": "KHÓA TẬP",
-      "reason": "Chấn thương chân trước trái (BR_01)."
+      "reason": "Chấn thương chân trước trái."
     },
     {
       "id": 10239,
@@ -2656,7 +2656,7 @@
       "medicalHistory": [
         {
           "date": "28/09/2026",
-          "title": "Khóa huấn luyện (BR_01)",
+          "title": "Khóa huấn luyện",
           "tone": "danger"
         },
         {
@@ -2884,7 +2884,7 @@
       "medicalHistory": [
         {
           "date": "26/09/2026",
-          "title": "Cách ly + khóa huấn luyện (BR_01)",
+          "title": "Cách ly + khóa huấn luyện",
           "tone": "danger"
         },
         {
@@ -3118,7 +3118,7 @@
       "startDate": "14/09/2026",
       "goal": "Nền thể lực",
       "createdBy": "Lê Minh Tâm",
-      "pausedReason": "Khóa huấn luyện từ 28/09 (BR_01)"
+      "pausedReason": "Khóa huấn luyện từ 28/09"
     },
     {
       "id": "KH-0013",
@@ -3660,7 +3660,7 @@
       "decision": null,
       "evaluation": null,
       "pausedAt": "09:12",
-      "pausedReason": "Nhịp tim 184 bpm vượt ngưỡng 180; tốc độ 61 km/h vượt ngưỡng 60 (BR_02).",
+      "pausedReason": "Nhịp tim 184 bpm vượt ngưỡng 180; tốc độ 61 km/h vượt ngưỡng 60.",
       "recovery": [
         {
           "t": "09:15",
@@ -3677,14 +3677,14 @@
         {
           "to": "Trần Đức Hùng",
           "role": "HLV trưởng",
-          "channel": "alert chặn",
+          "channel": "cảnh báo trên màn hình",
           "at": "09:12",
           "seen": true
         },
         {
           "to": "Ngô Văn Sơn",
           "role": "Mã phu",
-          "channel": "banner",
+          "channel": "thông báo",
           "at": "09:12",
           "seen": true
         }
@@ -3752,7 +3752,7 @@
       },
       "evaluation": null,
       "pausedAt": "10:23",
-      "pausedReason": "Nhịp tim 195 bpm vượt ngưỡng 180 (BR_02).",
+      "pausedReason": "Nhịp tim 195 bpm vượt ngưỡng 180.",
       "recovery": [
         {
           "t": "10:26",
@@ -3764,14 +3764,14 @@
         {
           "to": "Trần Đức Hùng",
           "role": "HLV trưởng",
-          "channel": "alert chặn",
+          "channel": "cảnh báo trên màn hình",
           "at": "10:23",
           "seen": true
         },
         {
           "to": "Phạm Văn Toàn",
           "role": "Mã phu",
-          "channel": "banner",
+          "channel": "thông báo",
           "at": "10:23",
           "seen": true
         }
@@ -6707,7 +6707,7 @@
         {
           "at": "02/10 17:10",
           "who": "Trần Văn Kho",
-          "text": "thiếu 2 cái · chờ đơn nhập SHIP-0027 (ETA 12/10)",
+          "text": "thiếu 2 cái · chờ đơn nhập SHIP-0027 (ngày về 12/10)",
           "tone": "warning"
         },
         {

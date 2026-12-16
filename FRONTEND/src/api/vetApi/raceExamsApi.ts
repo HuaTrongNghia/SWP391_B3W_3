@@ -33,7 +33,7 @@ export const raceExamsApi = {
   async recordRaceExam(p: RaceProposal, input: { pass: boolean; note: string; conditions: string }, actor: Actor) {
     if (p.status !== 'WAITING_VET_EXAM') throw new Error('Đề xuất này không chờ khám trước thi đấu.');
     const horse = await get<Horse>(`/horses/${p.horseId}`);
-    if (input.pass && horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện — không thể kết luận ĐẠT (BR_01).`);
+    if (input.pass && horse.trainingLocked) throw new Error(`${horse.name} đang bị khóa huấn luyện — không thể kết luận ĐẠT.`);
     if (input.pass && (horse.health === 'INJURED' || horse.health === 'QUARANTINE')) throw new Error(`${horse.name} đang ${horse.health === 'INJURED' ? 'chấn thương' : 'cách ly'} — không thể kết luận ĐẠT.`);
     const note = input.note.trim();
     const vetResult = { pass: input.pass, by: actor.name, at: now(), note, conditions: input.conditions.trim() || undefined };

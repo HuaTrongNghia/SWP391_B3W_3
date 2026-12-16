@@ -147,18 +147,18 @@ export const ReasonDialog: React.FC<{ shipment: ShipmentOrder; kind: 'eta' | 'ca
   const save = async () => {
     let warned: string[] = [];
     const ok = kind === 'eta'
-      ? await run(async () => { warned = (await warehouseApi.updateEta(s, eta, reason, actor)).warned; }, `${s.id}: đã cập nhật ETA.`)
+      ? await run(async () => { warned = (await warehouseApi.updateEta(s, eta, reason, actor)).warned; }, `${s.id}: đã cập nhật ngày về.`)
       : await run(() => warehouseApi.cancelShipment(s, reason, actor), `Đã hủy ${s.id}.`);
     if (ok) onDone(warned);
   };
   return (
     <Dialog open onClose={onClose} icon={kind === 'eta' ? 'clock' : 'x'} tone={kind === 'eta' ? 'brand' : 'danger'} danger={kind === 'cancel'} busy={busy}
-      title={kind === 'eta' ? `Cập nhật ETA · ${s.id}` : `Hủy đơn ${s.id}?`}
-      sub={kind === 'eta' ? `ETA hiện tại ${s.eta}${s.requiredBy ? ` · cần trước ${s.requiredBy}` : ''}. Kho chỉ cập nhật ngày giao — không tự đổi thuốc.` : 'Nhu cầu liên kết sẽ không còn ETA từ đơn này.'}
-      confirmLabel={kind === 'eta' ? 'Lưu ETA' : 'Hủy đơn'} onConfirm={save}>
+      title={kind === 'eta' ? `Cập nhật ngày về · ${s.id}` : `Hủy đơn ${s.id}?`}
+      sub={kind === 'eta' ? `Ngày về hiện tại ${s.eta}${s.requiredBy ? ` · cần trước ${s.requiredBy}` : ''}. Kho chỉ cập nhật ngày giao — không tự đổi thuốc.` : 'Nhu cầu liên kết sẽ không còn ngày về từ đơn này.'}
+      confirmLabel={kind === 'eta' ? 'Lưu ngày về' : 'Hủy đơn'} onConfirm={save}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>
-        {kind === 'eta' && <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-neweta">ETA mới</label><input id="sh-neweta" className="ht-input ht-mono" value={eta} onChange={(e) => setEta(e.target.value)} placeholder="dd/mm/yyyy" /></div>}
+        {kind === 'eta' && <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="sh-neweta">Ngày về mới</label><input id="sh-neweta" className="ht-input ht-mono" value={eta} onChange={(e) => setEta(e.target.value)} placeholder="dd/mm/yyyy" /></div>}
         <ReasonField id="sh-reason" label={kind === 'eta' ? 'Lý do / nguồn thông tin' : 'Lý do hủy'} value={reason} onChange={setReason} placeholder={kind === 'eta' ? 'VD: Nhà cung cấp báo xe giao trễ 3 ngày' : 'VD: Nhà cung cấp hết hàng, đặt nơi khác'} minHeight={56} />
       </div>
     </Dialog>

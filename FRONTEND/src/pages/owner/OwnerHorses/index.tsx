@@ -10,7 +10,13 @@ import { Badge, Callout, money, PageHeader } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { ProtocolBadge } from '../../../components/vet/VetParts';
 import { HorseStaffRows } from '../../../features/horse-staff';
+import { RACE_FLOW_V2 } from '../../../features/tournament-registration';
+import type { ProposalStatus } from '../../../api/trainerApi';
 import { HorseDeletionRequests } from '../../../features/horse-deletion';
+
+const OWNER_TODO: Partial<Record<ProposalStatus, string>> = {
+  WAITING_OWNER: 'chờ bạn đồng ý tham gia', OWNER_REVIEW: 'HLV từ chối, chờ bạn quyết định', WAITING_PAYMENT: 'đã đạt khám, chờ nộp lệ phí',
+};
 
 export const OwnerHorses: React.FC = () => {
   const actor = useActor();
@@ -26,14 +32,14 @@ export const OwnerHorses: React.FC = () => {
       {suspended && (
         <div className="ht-banner" role="alert">
           <Icon name="lock" />
-          <div><b>Dịch vụ đang bị đình chỉ — hóa đơn <span className="ht-mono">{suspended.invoice.id}</span> quá hạn {suspended.due.overdueDays} ngày (BR_13).</b>
-            <p>Thanh toán đủ nợ, phí phạt và phí kích hoạt lại; Quản lý CLB xác nhận rồi mới mở lại dịch vụ (BR_14).</p></div>
+          <div><b>Dịch vụ đang bị đình chỉ — hóa đơn <span className="ht-mono">{suspended.invoice.id}</span> quá hạn {suspended.due.overdueDays} ngày.</b>
+            <p>Thanh toán đủ nợ, phí phạt và phí kích hoạt lại; Quản lý CLB xác nhận rồi mới mở lại dịch vụ.</p></div>
           <Link className="ht-more" to={toPath(PATH.owner.invoice, { id: suspended.invoice.id })}>Xem hóa đơn <Icon name="arrow" /></Link>
         </div>
       )}
-      {data.waitingProposals.length > 0 && (
-        <Callout tone="info" icon="trend" title={`${data.waitingProposals.length} đề xuất thi đấu chờ bạn xác nhận`} style={{ marginBottom: 16 }}>
-          {data.waitingProposals.map((p) => p.horseName).join(', ')} đã có kết quả khám ĐẠT. <Link to={PATH.owner.races}>Xem và trả lời →</Link>
+      {data.racesToAct.length > 0 && (
+        <Callout tone="info" icon="trend" testId="owner-races-to-act" title={`${data.racesToAct.length} đề xuất thi đấu chờ bạn xử lý`} style={{ marginBottom: 16 }}>
+          {data.racesToAct.map((p) => `${p.horseName}: ${OWNER_TODO[p.status] ?? 'chờ bạn trả lời'}`).join(' · ')}. <Link to={RACE_FLOW_V2 ? PATH.owner.raceEntries : PATH.owner.races}>Xem và xử lý →</Link>
         </Callout>
       )}
       {!suspended && late.length > 0 && (
@@ -52,7 +58,7 @@ export const OwnerHorses: React.FC = () => {
             <HorseBadges horse={h} compact />
             <dl className="ht-kv">
               <HorseStaffRows horse={h} />
-              <dt>Huấn luyện</dt><dd>{h.trainingLocked ? <Badge tone="danger" plain>Tạm khóa bởi bác sĩ</Badge> : plan ? plan.name : 'Chưa có giáo án'}</dd>
+              <dt>Huấn luyện</dt><dd>{h.trainingLocked ? <Badge tone="danger" plain>Tạm khóa bởi bác sĩ</Badge> : plan ? <>{plan.name}{plan.status === 'PAUSED' && <> <Badge tone="warning" plain>Tạm dừng</Badge></>}</> : 'Chưa có giáo án'}</dd>
               <dt>Điều trị</dt><dd>{protocol ? <ProtocolBadge state={protocol.state} /> : 'Không có'}</dd>
               <dt>Thành tích</dt><dd>{stats.starts ? <>{stats.starts} lần đua · {stats.wins} thắng · {stats.top3} top 3</> : 'Chưa thi đấu'}</dd>
             </dl>

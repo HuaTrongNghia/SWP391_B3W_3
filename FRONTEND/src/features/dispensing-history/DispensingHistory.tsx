@@ -29,20 +29,22 @@ export const DispensingHistory: React.FC<{ protocolBeId?: number }> = ({ protoco
     <Panel title="Lịch sử cấp phát" sub="Kho xuất thuốc theo phác đồ — thời điểm, người cấp, số lô">
       {error && <div className="ht-empty">{error}</div>}
       {data && data.length > 0 && (
-        <table className="ht-table" data-testid="dispensing-history">
-          <thead><tr><th>Thời điểm</th><th>Thuốc / vật tư</th><th className="num">Số lượng</th><th>Lô · hạn dùng</th><th>Người cấp</th></tr></thead>
-          <tbody>
-            {data.map((r) => (
-              <tr key={`${r.code}-${r.item}-${r.lot}`}>
-                <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.at}</td>
-                <td className="strong">{r.item}</td>
-                <td className="num">{r.qty}</td>
-                <td className="mono" style={{ fontSize: 12 }}>{r.lot}</td>
-                <td>{r.by}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ht-table-scroll">
+          <table className="ht-table" data-testid="dispensing-history">
+            <thead><tr><th>Thời điểm</th><th>Thuốc / vật tư</th><th className="num">Số lượng</th><th>Lô · hạn dùng</th><th>Người cấp</th></tr></thead>
+            <tbody>
+              {data.map((r) => (
+                <tr key={`${r.code}-${r.item}-${r.lot}`}>
+                  <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.at}</td>
+                  <td className="strong">{r.item}</td>
+                  <td className="num">{r.qty}</td>
+                  <td className="mono" style={{ fontSize: 12 }}>{r.lot}</td>
+                  <td>{r.by}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );

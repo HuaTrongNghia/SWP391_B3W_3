@@ -38,6 +38,7 @@ export const StableMap: React.FC = () => {
         <StatCard icon="stable" tone="brand" value={stalls.length} label="Tổng số chuồng" />
         <StatCard icon="check" tone="info" value={count('CLEAN')} label="Sạch" />
         <StatCard icon="warn" tone="warning" value={count('NEEDS_CLEANING')} label="Cần dọn" />
+        {stalls.length > count('CLEAN') + count('NEEDS_CLEANING') && <StatCard icon="stable" tone="gold" value={stalls.length - count('CLEAN') - count('NEEDS_CLEANING')} label="Bảo trì" />}
         <StatCard icon="lock" tone="danger" value={data.horses.filter((h) => h.trainingLocked).length} label="Ngựa đang khóa tập" />
       </div>
 
@@ -82,7 +83,7 @@ export const StableMap: React.FC = () => {
               <div className="ht-panel__body" style={{ display: 'grid', gap: 12 }}>
                 {curHorse ? (
                   <>
-                    <div><b style={{ fontSize: 18 }}>{curHorse.name}</b><div style={{ fontSize: 13, color: 'var(--muted)' }}>{curHorse.breed} · {curHorse.sex} {curHorse.age} tuổi · chủ {curHorse.owner}</div></div>
+                    <div><b style={{ fontSize: 18 }}>{curHorse.name}</b><div style={{ fontSize: 13, color: 'var(--muted)' }}>{curHorse.breed} · {curHorse.sex === '♂' ? 'Đực' : 'Cái'} · {curHorse.age} tuổi · chủ {curHorse.owner}</div></div>
                     <HorseBadges horse={curHorse} />
                     {curHorse.lock && <Callout tone="danger" icon="lock">Khóa tập: {curHorse.lock.reason} (BS {curHorse.lock.by}).</Callout>}
                     <Link className="ht-more" to={`/trainer/horses/${curHorse.id}`}>Mở hồ sơ ngựa <Icon name="arrow" /></Link>

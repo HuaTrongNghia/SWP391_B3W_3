@@ -9,8 +9,8 @@ export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRo
   const actor = useActor();
   const toast = useToast();
   const { busy, error, setError, run } = useAction();
-  const [stallId, setStallId] = useState(current?.id ?? stalls[0]?.id ?? '');
-  const selected = stalls.find((s) => s.id === stallId) ?? stalls[0];
+  const [stallId, setStallId] = useState((current && !current.horseId ? current : stalls.find((s) => !s.horseId))?.id ?? '');
+  const selected = stalls.find((s) => s.id === stallId);
   const hasHorse = !!selected?.horseId;
 
   const confirm = async () => {
@@ -26,7 +26,7 @@ export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRo
   return (
     <Dialog open onClose={onClose} icon="stable" tone="danger" danger width={520} busy={busy} busyLabel="Đang xóa…" testId="stall-delete-dialog"
       title="Xóa chuồng" sub="Chỉ xóa được chuồng trống ngựa. Nếu chuồng đang có ngựa, hãy chuyển ngựa sang chuồng khác trước."
-      confirmLabel="Xóa chuồng" onConfirm={confirm} disabled={!selected}>
+      confirmLabel="Xóa chuồng" onConfirm={confirm} disabled={!selected || hasHorse}>
       {error && <Callout tone="danger" testId="stall-delete-error" style={{ marginBottom: 14 }}>{error}</Callout>}
       {!error && hasHorse && (
         <Callout tone="danger" testId="stall-delete-occupied" style={{ marginBottom: 14 }}>
@@ -38,8 +38,9 @@ export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRo
           <label className="ht-label" htmlFor="stall-delete-select">Chọn chuồng cần xóa<span className="ht-req">*</span></label>
           <select id="stall-delete-select" data-testid="stall-delete-select" className="ht-select" style={{ height: 44, width: '100%' }} value={selected?.id ?? ''}
             onChange={(e) => { setError(''); setStallId(e.target.value); }}>
+            {!selected && <option value="">Không có chuồng trống</option>}
             {stalls.map((s) => (
-              <option key={s.id} value={s.id}>
+              <option key={s.id} value={s.id} disabled={!!s.horseId}>
                 {s.id} · {s.zone} · {s.horseId ? `Đang có ngựa: ${s.horse}` : 'Trống'}
               </option>
             ))}

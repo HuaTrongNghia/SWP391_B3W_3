@@ -35,7 +35,7 @@ export const NutritionPlanDialog: React.FC<{ horseId: number; horseName: string;
   return (
     <Dialog open testId="nutrition-plan-dialog" onClose={onClose} icon="heart" tone="brand" busy={busy} busyLabel="Đang lưu…" width={680}
       title={`${plan ? 'Sửa' : 'Lên'} thực đơn · ${horseName}`}
-      sub={medical ? 'Khẩu phần y tế — Bác sĩ chỉ định khi ngựa bị khóa; Mã phu chỉ thực hiện (BR_03).' : 'Khẩu phần thường do HLV lên; Mã phu thực hiện theo từng bữa (BR_03).'}
+      sub={medical ? 'Khẩu phần y tế — Bác sĩ chỉ định khi ngựa bị khóa; Mã phu chỉ thực hiện.' : 'Khẩu phần thường do HLV lên; Mã phu thực hiện theo từng bữa.'}
       confirmLabel={plan ? 'Lưu thay đổi' : 'Lưu thực đơn'} onConfirm={save}>
       {(error || loadError) && <Callout tone="danger" style={{ marginBottom: 14 }}>{error || loadError}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>

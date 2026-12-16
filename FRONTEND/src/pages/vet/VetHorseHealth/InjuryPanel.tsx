@@ -49,20 +49,22 @@ export const InjuryPanel: React.FC<{ horse: VetHorse; onChanged: () => void }> =
         <InjuryMapSwitch injuries={horse.injuries} horseName={horse.name} selectedId={selected} onSelect={setSelected} pending={pending}
           onPick={(x, y) => { setPending({ x, y }); if (!mark.part) setMark({ ...mark, part: nearestPart(x, y) }); }} />
       </div>
-      <table className="ht-table">
-        <thead><tr><th>Bộ phận</th><th>Mức độ</th><th>Ngày ghi</th><th>Bác sĩ</th><th>Ghi chú</th><th /></tr></thead>
-        <tbody>
-          {horse.injuries.map((i) => (
-            <tr key={i.id ?? i.part} className={selected === i.id ? 'is-selected' : undefined}>
-              <td className="strong"><button type="button" className="ht-more" onClick={() => setSelected(i.id ?? null)}>{i.part}</button></td>
-              <td><Badge tone={i.severity === 'Nặng' ? 'danger' : i.severity === 'Trung bình' ? 'warning' : 'neutral'}>{i.severity}</Badge></td>
-              <td className="mono">{i.date}</td><td>{i.vet}</td><td>{i.note}{i.caseId && <span className="sub mono">#{i.caseId}</span>}</td>
-              <td className="num"><button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" disabled={busy}
-                onClick={() => i.id && run(() => vetApi.removeInjury(horse, i.id as string, actor), `Đã gỡ ${i.part}.`)}>Gỡ</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="ht-table-scroll">
+        <table className="ht-table">
+          <thead><tr><th>Bộ phận</th><th>Mức độ</th><th>Ngày ghi</th><th>Bác sĩ</th><th>Ghi chú</th><th /></tr></thead>
+          <tbody>
+            {horse.injuries.map((i) => (
+              <tr key={i.id ?? i.part} className={selected === i.id ? 'is-selected' : undefined}>
+                <td className="strong"><button type="button" className="ht-more" onClick={() => setSelected(i.id ?? null)}>{i.part}</button></td>
+                <td><Badge tone={i.severity === 'Nặng' ? 'danger' : i.severity === 'Trung bình' ? 'warning' : 'neutral'}>{i.severity}</Badge></td>
+                <td className="mono">{i.date}</td><td>{i.vet}</td><td>{i.note}{i.caseId && <span className="sub mono">#{i.caseId}</span>}</td>
+                <td className="num"><button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" disabled={busy}
+                  onClick={() => i.id && run(() => vetApi.removeInjury(horse, i.id as string, actor), `Đã gỡ ${i.part}.`)}>Gỡ</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {horse.injuries.length === 0 && <div className="ht-empty">Chưa có chấn thương được đánh dấu.</div>}
     </Panel>
   );

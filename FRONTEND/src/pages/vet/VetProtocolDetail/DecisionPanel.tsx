@@ -41,14 +41,14 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
 
         {p.state === 'DRAFT' && <>
           {btn('ht-btn--primary', 'send', 'Gửi kiểm tra tồn kho', () => onAction('send'))}
-          <button type="button" className="ht-btn ht-btn--ghost ht-btn--block" onClick={() => onAction('cancel')}>Hủy bản nháp</button>
+          <button type="button" className="ht-btn ht-btn--ghost ht-btn--warn-text ht-btn--block" onClick={() => onAction('cancel')}>Hủy bản nháp</button>
         </>}
 
         {p.state === 'WAITING_STOCK_CHECK' && <Callout tone="info" icon="clock">Đang chờ Quản lý kho đối chiếu tồn. Bạn sẽ nhận thông báo khi có phản hồi.</Callout>}
 
         {(p.state === 'STOCK_SHORTAGE' || p.state === 'REQUIRES_VET_REVIEW') && <>
           <Callout tone="danger" icon="warn" title={p.state === 'STOCK_SHORTAGE' ? 'Kho báo thiếu vật tư' : 'Cần đánh giá lại'}>
-            {short.map((l) => <div key={l.itemId}>{l.name}: thiếu {l.short} {l.unit}{l.eta ? ` · về ${l.eta}` : ' · chưa có ETA'}</div>)}
+            {short.map((l) => <div key={l.itemId}>{l.name}: thiếu {l.short} {l.unit}{l.eta ? ` · về ${l.eta}` : ' · chưa có ngày về'}</div>)}
           </Callout>
           {btn('ht-btn--primary', 'refresh', 'Đổi thuốc — tạo phiên bản mới', onNewVersion)}
           <button type="button" className="ht-btn ht-btn--secondary ht-btn--block" data-testid="protocol-wait-btn" onClick={() => onAction('wait')}>
@@ -69,7 +69,7 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
         </>}
 
         {p.state === 'READY_FOR_DISPENSING' && <Callout tone="success" icon="box">Sẵn sàng chờ cấp thuốc. {p.emergency ? 'Phác đồ cấp cứu — kho cấp phát ngay không chờ thanh toán.' : 'Chủ ngựa thanh toán giai đoạn hiện tại xong thì kho cấp thuốc thực tế để bắt đầu điều trị.'}</Callout>}
-        {p.state === 'ON_HOLD_PAYMENT' && <Callout tone={p.emergency ? 'success' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? 'danger' : 'demo'} icon={p.emergency ? 'alarm' : 'warn'}>{p.emergency ? 'Phác đồ cấp cứu — cho phép cấp thuốc và điều trị ngay dù chưa thanh toán (công nợ vẫn ghi nhận để đối soát mở khóa).' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? `Medical Freeze: đã quá hạn thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''}. VetLock vẫn có hiệu lực.` : `Đang chờ chủ ngựa thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentPhaseName ? ` (${p.awaitingPaymentPhaseName})` : ''}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''} trước khi cấp thuốc và điều trị.`}</Callout>}
+        {p.state === 'ON_HOLD_PAYMENT' && <Callout tone={p.emergency ? 'success' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? 'danger' : 'demo'} icon={p.emergency ? 'alarm' : 'warn'}>{p.emergency ? 'Phác đồ cấp cứu — cho phép cấp thuốc và điều trị ngay dù chưa thanh toán (công nợ vẫn ghi nhận để đối soát mở khóa).' : (p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) ? `Tạm ngưng điều trị: đã quá hạn thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''}. Khóa huấn luyện vẫn có hiệu lực.` : `Đang chờ chủ ngựa thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentPhaseName ? ` (${p.awaitingPaymentPhaseName})` : ''}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''} trước khi cấp thuốc và điều trị.`}</Callout>}
 
         {p.state === 'IN_TREATMENT' && <>
           {btn('ht-btn--secondary', 'pulse', 'Ghi tiến triển', () => onAction('progress'))}

@@ -42,8 +42,8 @@ export const OwnerInvoices: React.FC = () => {
           <div>
             <b>{i.id} · {i.horse} — {due.group === 'SUSPENDED' ? 'dịch vụ đang bị đình chỉ' : `quá hạn ${due.overdueDays} ngày`}</b>
             <p>{due.group === 'SUSPENDED'
-              ? `Cần tất toán nợ + phạt + phí kích hoạt lại ${money(POLICY.reactivationFee)} (BR_14); Quản lý CLB xác nhận rồi mới mở lại.`
-              : due.penalty > 0 ? `Đã quá ${POLICY.graceDays} ngày ân hạn — phát sinh phí phạt ${money(due.penalty)} (BR_12). Đạt ${POLICY.suspendDays} ngày có thể bị đình chỉ dịch vụ (BR_13), còn ${Math.max(0, POLICY.suspendDays - due.overdueDays)} ngày.`
+              ? `Cần tất toán nợ + phạt + phí kích hoạt lại ${money(POLICY.reactivationFee)}; Quản lý CLB xác nhận rồi mới mở lại.`
+              : due.penalty > 0 ? `Đã quá ${POLICY.graceDays} ngày ân hạn — phát sinh phí phạt ${money(due.penalty)}. Đạt ${POLICY.suspendDays} ngày có thể bị đình chỉ dịch vụ, còn ${Math.max(0, POLICY.suspendDays - due.overdueDays)} ngày.`
                 : `Trong ${POLICY.graceDays} ngày ân hạn — chưa tính phí phạt.`}</p>
           </div>
           <Link className="ht-more" to={toPath(PATH.owner.invoice, { id: i.id })}>Thanh toán <Icon name="arrow" /></Link>

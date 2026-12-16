@@ -34,7 +34,7 @@ export const VetHorseHealth: React.FC = () => {
         crumbs={<BackButton fallback="/vet" />}
         title={<span style={{ display: 'inline-flex', gap: 12, alignItems: 'center' }}><HorsePhoto horse={horse} className="ht-avatar ht-avatar--xl" />{horse.name}</span>}
         badge={<HorseBadges horse={horse} />}
-        sub={<>{horse.breed} · {horse.sex} {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
+        sub={<>{horse.breed} · {horse.sex === '♂' ? 'Đực' : 'Cái'} · {horse.age} tuổi · Màu lông: <b data-testid="horse-color">{horse.color || 'Chưa cập nhật'}</b> · Chuồng <b>{horse.stall}</b> · Chủ: <b>{horse.owner}</b></>}
         actions={<>
           {horse.trainingLocked
             ? <button type="button" className="ht-btn ht-btn--secondary" onClick={() => setUnlockOpen(true)}><Icon name="unlock" />Mở khóa huấn luyện</button>
@@ -53,7 +53,7 @@ export const VetHorseHealth: React.FC = () => {
           <Icon name="lock" />
           <div>
             <b>Ngựa đang bị khóa tập từ <span className="ht-mono">{horse.lock.at}</span> bởi BS {horse.lock.by} — lý do: {horse.lock.reason}.</b>
-            <p>Mọi lịch huấn luyện bị chặn và chỉ Bác sĩ thú y được chỉnh khẩu phần (BR_01, BR_03). Điều kiện mở: {horse.lock.review}</p>
+            <p>Mọi lịch huấn luyện bị chặn và chỉ Bác sĩ thú y được chỉnh khẩu phần. Điều kiện mở: {horse.lock.review}</p>
           </div>
         </div>
       )}

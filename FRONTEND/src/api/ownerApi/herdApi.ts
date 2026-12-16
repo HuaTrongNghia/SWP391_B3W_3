@@ -1,10 +1,13 @@
 import type { Actor } from '../managerApi';
+import { getRaceProposals, getRaceTournaments } from '../raceRecords';
 import { be, beData, USE_BACKEND } from '../beClient';
-import type { Horse, RaceProposal, Tournament, TrainingPlan, TrainingSession, Vaccination } from '../trainerApi';
+import type { Horse, RaceProposal, TrainingPlan, TrainingSession, Vaccination } from '../trainerApi';
 import { isOpenProtocol, type Protocol, type VetCase } from '../vetApi';
 import { invoiceDue, isPaid } from './labels';
 import { get, myHorse, myHorses } from './shared';
 import type { OwnerInvoice, RaceResult } from './types';
+
+const OWNER_TURN: RaceProposal['status'][] = ['WAITING_OWNER', 'OWNER_REVIEW', 'WAITING_PAYMENT'];
 
 const results = (h: Horse) => h.raceResults ?? [];
 
@@ -18,7 +21,7 @@ export const raceStats = (rs: RaceResult[]) => ({
 export const herdApi = {
   async getMyHorses(actor: Actor) {
     const [listed, plans, protocols, proposals, invoices, owned] = await Promise.all([
-      myHorses(actor), get<TrainingPlan[]>('/trainingPlans'), get<Protocol[]>('/protocols'), get<RaceProposal[]>('/raceProposals'), get<OwnerInvoice[]>('/invoices'),
+      myHorses(actor), get<TrainingPlan[]>('/trainingPlans'), get<Protocol[]>('/protocols'), getRaceProposals(), get<OwnerInvoice[]>('/invoices'),
       USE_BACKEND ? beData<{ horseId: number }[]>(be.get('/owner/training/my-horses')).catch(() => null) : Promise.resolve(null),
     ]);
     const allowed = owned?.length ? new Set(owned.map((h) => String(h.horseId))) : null;
@@ -28,11 +31,11 @@ export const herdApi = {
     return {
       horses: horses.map((h) => ({
         horse: h,
-        plan: plans.find((p) => p.horseId === h.id && (p.status === 'ACTIVE' || p.status === 'PLANNED')) ?? null,
+        plan: plans.find((p) => p.horseId === h.id && (p.status === 'ACTIVE' || p.status === 'PLANNED')) ?? plans.find((p) => p.horseId === h.id && p.status === 'PAUSED') ?? null,
         protocol: protocols.find((p) => p.horseId === h.id && p.state !== 'SUPERSEDED' && isOpenProtocol(p)) ?? null,
         stats: raceStats(results(h)),
       })),
-      waitingProposals: proposals.filter((p) => p.owner === actor.name && p.status === 'WAITING_OWNER'),
+      racesToAct: proposals.filter((p) => p.owner === actor.name && OWNER_TURN.includes(p.status)),
       openInvoices: mine.filter((i) => !isPaid(i)).map((i) => ({ invoice: i, due: invoiceDue(i) })),
     };
   },
@@ -42,8 +45,8 @@ export const herdApi = {
     const [plans, sessions, protocols, cases, vaccinations, proposals, tournaments, invoices] = await Promise.all([
       get<TrainingPlan[]>('/trainingPlans', { horseId: id }), get<TrainingSession[]>('/trainingSessions', { horseId: id }),
       get<Protocol[]>('/protocols', { horseId: id }), get<VetCase[]>('/vetCases', { horseId: id }),
-      get<Vaccination[]>('/vaccinations', { horseId: id }), get<RaceProposal[]>('/raceProposals', { horseId: id }),
-      get<Tournament[]>('/tournaments'), get<OwnerInvoice[]>('/invoices', { horseId: id }),
+      get<Vaccination[]>('/vaccinations', { horseId: id }), getRaceProposals({ horseId: id }),
+      getRaceTournaments(), get<OwnerInvoice[]>('/invoices', { horseId: id }),
     ]);
     const rs = results(horse).slice().sort((a, b) => b.date.split('/').reverse().join('').localeCompare(a.date.split('/').reverse().join('')));
     const billed = invoices.filter((i) => i.owner === actor.name).flatMap((i) => i.lines.filter((l) => l.kind === 'MED').map((l) => ({ ...l, invoiceId: i.id, paid: isPaid(i) })));

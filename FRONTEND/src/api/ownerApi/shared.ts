@@ -10,7 +10,7 @@ export const nextId = (ids: string[], prefix: string, width = 4) => {
 export const now = () => DEMO_NOW.short;
 export const min = (v: string, n: number, what: string) => { if (v.trim().length < n) throw new Error(`${what} ít nhất ${n} ký tự.`); return v.trim(); };
 
-export const DENIED = 'Bạn chỉ xem được dữ liệu của ngựa thuộc sở hữu của mình (BR_09).';
+export const DENIED = 'Bạn chỉ xem được dữ liệu của ngựa thuộc sở hữu của mình.';
 
 export const myHorses = async (actor: Actor) => (await get<VetHorse[]>('/horses')).filter((h) => h.owner === actor.name);
 

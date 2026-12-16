@@ -118,7 +118,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
         title={plan ? `Điều chỉnh giáo án ${plan.id}` : 'Tạo giáo án huấn luyện'}
         sub={plan
           ? 'Sửa được khi giáo án chưa bắt đầu và chưa có buổi nào được Mã phu xác nhận. Không đổi được ngựa.'
-          : 'Chọn ngày giờ bắt đầu, tốc độ mục tiêu và quãng đường. Giáo án không cần ngày kết thúc. Ngựa đang bị khóa y tế không thể lập giáo án (BR_01).'}
+          : 'Chọn ngày giờ bắt đầu, tốc độ mục tiêu và quãng đường. Giáo án không cần ngày kết thúc. Ngựa đang bị khóa y tế không thể lập giáo án.'}
       />
       {serverError && <Callout tone="danger" testId="plan-server-error" style={{ marginBottom: 16 }}>{serverError}</Callout>}
       {plan && plan.phases.length > 1 && <Callout tone="demo" icon="warn" style={{ marginBottom: 16 }}>Giáo án cũ này có {plan.phases.length} bộ thông số. Lưu điều chỉnh sẽ chỉ giữ bộ đầu tiên.</Callout>}
@@ -171,7 +171,7 @@ const PlanForm: React.FC<{ data: PlansData; plan?: TrainingPlan }> = ({ data, pl
             </div>
           </Panel>
 
-          <Panel title="Thông số tập" sub="Cường độ, loại đường tập, tốc độ mục tiêu, quãng đường và ngưỡng nhịp tim (BR_02). Nhiều ngựa dùng chung một đường được, nhưng mỗi đường chỉ một ngựa trong cùng khung giờ buổi tập (kiểm tra khi xếp buổi).">
+          <Panel title="Thông số tập" sub="Cường độ, loại đường tập, tốc độ mục tiêu, quãng đường và ngưỡng nhịp tim. Nhiều ngựa dùng chung một đường được, nhưng mỗi đường chỉ một ngựa trong cùng khung giờ buổi tập (kiểm tra khi xếp buổi).">
             <div className="ht-panel__body" data-testid="plan-load" style={{ display: 'grid', gap: 12 }}>
               <PhaseRow phase={phase} invalid={tried && !!phaseError(phase)} onChange={(patch) => setPhase((p) => ({ ...p, ...patch }))} />
               {fieldError(errors.phase)}

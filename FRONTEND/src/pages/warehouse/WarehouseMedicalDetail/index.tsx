@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { warehouseApi } from '../../../api/warehouseApi';
+import { warehouseApi, SHIPMENT_LABEL } from '../../../api/warehouseApi';
 import type { Protocol } from '../../../api/vetApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
@@ -56,7 +56,7 @@ export const WarehouseMedicalDetail: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         crumbs={<BackButton fallback="/warehouse/medical" />}
-        title={<>Phác đồ <span className="ht-mono">{p.id}</span> <span style={{ color: 'var(--muted)', fontWeight: 500 }}>/ {horse.name}</span></>}
+        title={<>Phác đồ <span className="ht-mono">{p.id}</span> <span className="ht-page-title__sub">/ {horse.name}</span></>}
         badge={<ProtocolBadge state={p.state} delayed={p.delayed} />}
         sub={<>{p.diagnosis} · BS {p.vet} · chuồng <b>{horse.stall}</b> · cần thuốc từ <b className="ht-mono">{p.requiredBy}</b></>}
       />
@@ -64,7 +64,7 @@ export const WarehouseMedicalDetail: React.FC = () => {
       {p.emergency && <Callout tone="success" icon="alarm" style={{ marginBottom: 16 }}>Phác đồ cấp cứu: bỏ qua chờ thanh toán, vẫn kiểm tra đúng thứ tự giai đoạn và hàng thực tế trong kho.</Callout>}
       {(p.paymentGate === 'MEDICAL_FREEZE' || p.medicalFrozen) && !p.emergency && (
         <Callout tone="danger" icon="lock" testId="warehouse-medical-freeze" style={{ marginBottom: 16 }}>
-          Medical Freeze: giai đoạn hiện tại đã quá hạn thanh toán{p.awaitingPaymentInvoiceCode ? ` (HĐ ${p.awaitingPaymentInvoiceCode})` : ''} — tạm chặn cấp thêm thuốc cho đến khi chủ ngựa tất toán.
+          Tạm ngưng điều trị: giai đoạn hiện tại đã quá hạn thanh toán{p.awaitingPaymentInvoiceCode ? ` (HĐ ${p.awaitingPaymentInvoiceCode})` : ''} — tạm chặn cấp thêm thuốc cho đến khi chủ ngựa tất toán.
         </Callout>
       )}
 
@@ -85,19 +85,21 @@ export const WarehouseMedicalDetail: React.FC = () => {
           {previous && (
             <Panel title={`Thay đổi so với ${previous.id} (v${previous.version})`} sub="Bác sĩ đổi phác đồ — kho kiểm tồn lại theo bản mới" >
               {changes.length ? (
-                <table className="ht-table" data-testid="protocol-changes">
-                  <thead><tr><th>Thuốc / vật tư</th><th className="num">Bản cũ</th><th className="num">Bản mới</th><th>Thay đổi</th></tr></thead>
-                  <tbody>
-                    {changes.map((c) => (
-                      <tr key={c.name}>
-                        <td className="strong">{c.name}</td>
-                        <td className="num">{c.before ? `${c.before} ${c.unit}` : '—'}</td>
-                        <td className="num">{c.after ? `${c.after} ${c.unit}` : '—'}</td>
-                        <td><Badge tone={CHANGE_LABEL[c.kind][1] === 'warning' ? 'warning' : CHANGE_LABEL[c.kind][1] === 'danger' ? 'danger' : 'success'}>{CHANGE_LABEL[c.kind][0]}{c.kind === 'QTY' ? ` ${c.after > c.before ? '+' : ''}${c.after - c.before}` : ''}</Badge></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="ht-table-scroll">
+                  <table className="ht-table" data-testid="protocol-changes">
+                    <thead><tr><th>Thuốc / vật tư</th><th className="num">Bản cũ</th><th className="num">Bản mới</th><th>Thay đổi</th></tr></thead>
+                    <tbody>
+                      {changes.map((c) => (
+                        <tr key={c.name}>
+                          <td className="strong">{c.name}</td>
+                          <td className="num">{c.before ? `${c.before} ${c.unit}` : '—'}</td>
+                          <td className="num">{c.after ? `${c.after} ${c.unit}` : '—'}</td>
+                          <td><Badge tone={CHANGE_LABEL[c.kind][1] === 'warning' ? 'warning' : CHANGE_LABEL[c.kind][1] === 'danger' ? 'danger' : 'success'}>{CHANGE_LABEL[c.kind][0]}{c.kind === 'QTY' ? ` ${c.after > c.before ? '+' : ''}${c.after - c.before}` : ''}</Badge></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : <div className="ht-empty">Không đổi thuốc / số lượng (chỉ đổi giai đoạn hoặc ngày).</div>}
             </Panel>
           )}
@@ -115,24 +117,26 @@ export const WarehouseMedicalDetail: React.FC = () => {
               sub={`${p.stock.at} · ${p.stock.by}`}
               right={planApproved ? <Badge tone="success">Kế hoạch: Đã duyệt</Badge> : <Badge tone="danger">Kế hoạch: Cần BS xem xét</Badge>}
             >
-              <table className="ht-table">
-                <thead><tr><th>Vật tư</th><th className="num">Tổng cần</th><th className="num">Đã giữ thực tế</th><th>Lô</th><th>Tình trạng hàng thực tế</th></tr></thead>
-                <tbody>
-                  {stockLines(p).map((l, idx) => (
-                    <tr key={`${l.itemId}-${l.phaseNo ?? idx}`}>
-                      <td className="strong">{l.name}</td><td className="num">{l.need} {l.unit}</td><td className="num">{l.held}</td>
-                      <td className="mono" style={{ fontSize: 12 }}>{l.lot ? `${l.lot} · ${l.expiry}` : '—'}</td>
-                      <td>
-                        {l.issued || l.status === 'ISSUED'
-                          ? <Badge tone="success">Đã cấp thực tế</Badge>
-                          : l.short > 0
-                            ? <Badge tone={planApproved ? 'warning' : 'danger'}>Giữ {l.held}/{l.need} · chờ nhập {l.short} · {l.eta ? `ETA ${l.eta.slice(0, 5)}${l.shipment ? ` (${l.shipment})` : ''}` : 'chưa có PO'}</Badge>
-                            : <Badge tone="success">Đã giữ đủ thực tế</Badge>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="ht-table-scroll">
+                <table className="ht-table">
+                  <thead><tr><th>Vật tư</th><th className="num">Tổng cần</th><th className="num">Đã giữ thực tế</th><th>Tình trạng hàng thực tế</th></tr></thead>
+                  <tbody>
+                    {stockLines(p).map((l, idx) => (
+                      <tr key={`${l.itemId}-${l.phaseNo ?? idx}`}>
+                        <td><span className="strong">{l.name}</span>{l.lot && <span className="sub">Lô <span className="ht-mono">{l.lot}</span> · hạn dùng {l.expiry}</span>}</td><td className="num">{l.need} {l.unit}</td><td className="num">{l.held}</td>
+                        <td>
+                          {l.issued || l.status === 'ISSUED'
+                            ? <Badge tone="success">Đã cấp thực tế</Badge>
+                            : l.short > 0
+                              ? <Badge tone={planApproved ? 'warning' : 'danger'}>Chờ nhập {l.short}</Badge>
+                              : <Badge tone="success">Đã giữ đủ thực tế</Badge>}
+                          {l.short > 0 && <span className="sub">{l.eta ? `ngày về ${l.eta.slice(0, 5)}${l.shipment ? ` · ${l.shipment}` : ''}` : 'chưa có đơn nhập'}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Panel>
           )}
         </div>
@@ -146,13 +150,13 @@ export const WarehouseMedicalDetail: React.FC = () => {
                   {ph.items.map((it) => <div key={it.itemId}>{it.name} × {it.qty} {it.unit}</div>)}
                 </div>
               ))}
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>Kho không sửa thuốc hay liều — mọi thay đổi do bác sĩ tạo phiên bản mới (BR_07).</p>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>Kho không sửa thuốc hay liều — mọi thay đổi do bác sĩ tạo phiên bản mới.</p>
             </div>
           </Panel>
           {related.length > 0 && (
             <Panel as="h3" title="Lô hàng liên quan" right={<Link className="ht-more" to="/warehouse/shipments">Đơn nhập <Icon name="arrow" /></Link>}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-                {related.map((s) => <div key={s.id}><b className="ht-mono">{s.id}</b> · {s.item}<div style={{ color: s.status === 'DELAYED' ? 'var(--danger-ink)' : 'var(--muted)' }}>ETA {s.eta} · {s.status}</div></div>)}
+                {related.map((s) => <div key={s.id}><b className="ht-mono">{s.id}</b> · {s.item}<div style={{ color: s.status === 'DELAYED' ? 'var(--danger-ink)' : 'var(--muted)' }}>Ngày về {s.eta} · {SHIPMENT_LABEL[s.status][0]}</div></div>)}
               </div>
             </Panel>
           )}

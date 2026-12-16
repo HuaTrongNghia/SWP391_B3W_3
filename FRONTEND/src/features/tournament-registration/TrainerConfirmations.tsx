@@ -69,7 +69,7 @@ export const TrainerConfirmations: React.FC = () => {
           {list.length === 0 && <div className="ht-empty" data-testid="trainer-entry-empty">Không có đề xuất nào chờ xác nhận.</div>}
         </div>
       </Panel>
-      <Dialog open={!!deciding} onClose={() => setDeciding(null)} busy={act.busy} icon={approve ? 'check' : 'x'} tone={approve ? 'brand' : 'danger'} testId="trainer-decision-dialog"
+      <Dialog open={!!deciding} onClose={() => setDeciding(null)} busy={act.busy} icon={approve ? 'check' : 'x'} tone={approve ? 'brand' : 'danger'} danger={!approve} testId="trainer-decision-dialog"
         title={`${approve ? 'Xác nhận sẵn sàng' : 'Từ chối đề xuất'} · ${deciding?.horseName ?? ''} · ${decidingTour?.name ?? ''}`}
         sub={decidingTour ? `${fmtDate(decidingTour.raceDate)} · ${decidingTour.distanceM} m · ${criteriaText(decidingTour)}` : undefined}
         confirmLabel={approve ? 'Xác nhận sẵn sàng' : 'Xác nhận từ chối'} onConfirm={save}>

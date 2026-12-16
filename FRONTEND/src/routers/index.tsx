@@ -103,7 +103,7 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
     [PATH.trainer.schedule, <TrainerSchedule />],
     [PATH.trainer.session, <TrainerSessionDetail />],
     [PATH.trainer.races, <TrainerRaces />],
-    [PATH.trainer.proposalCreate, <TrainerProposalCreate />],
+    [PATH.trainer.proposalCreate, RACE_FLOW_V2 ? <Navigate to={PATH.trainer.raceConfirmations} replace /> : <TrainerProposalCreate />],
     [PATH.trainer.raceConfirmations, <TrainerConfirmations />],
     [PATH.trainer.stable, <StableMap />],
   ] },
@@ -132,7 +132,7 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
   { role: 'HorseOwner', routes: [
     [PATH.owner.home, <OwnerHorses />],
     [PATH.owner.horse, <OwnerHorseDetail />],
-    [PATH.owner.races, <OwnerRaces />],
+    [PATH.owner.races, RACE_FLOW_V2 ? <Navigate to={PATH.owner.raceEntries} replace /> : <OwnerRaces />],
     [PATH.owner.tournaments, <OwnerTournaments />],
     [PATH.owner.raceEntries, <OwnerEntries />],
     [PATH.owner.invoices, <OwnerInvoices />],

@@ -39,7 +39,7 @@ export const requisitionsApi = {
     const s = await get<ShipmentOrder>(`/shipments/${shipmentId}`);
     if (!OPEN_SHIPMENT.includes(s.status)) throw new Error('Lô hàng đã đóng.');
     if (!s.lines.some((l) => l.itemId === r.itemId)) throw new Error(`Đơn ${s.id} không có ${r.item}.`);
-    const data = await step(r, { status: 'WAITING_RESTOCK', shipmentId: s.id }, { at: now(), who: actor.name, text: `chờ đơn nhập ${s.id} (ETA ${s.eta.slice(0, 5)}) · đã báo ${r.by}`, tone: 'warning' });
+    const data = await step(r, { status: 'WAITING_RESTOCK', shipmentId: s.id }, { at: now(), who: actor.name, text: `chờ đơn nhập ${s.id} (ngày về ${s.eta.slice(0, 5)}) · đã báo ${r.by}`, tone: 'warning' });
     await addAudit(actor, { action: 'REQUISITION_WAIT_RESTOCK', label: 'Yêu cầu vật tư chờ hàng', object: `${r.id} · ${r.item}`, area: 'med', from: r.status, to: 'WAITING_RESTOCK', reason: s.id });
     return data;
   },

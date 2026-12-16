@@ -1,6 +1,7 @@
 import { DEMO_NOW, http } from '../http';
 import { type Actor, addAudit } from '../managerApi';
-import type { Horse, Injury, RaceProposal, TrainingPlan, Vaccination } from '../trainerApi';
+import { getRaceProposals } from '../raceRecords';
+import type { Horse, Injury, TrainingPlan, Vaccination } from '../trainerApi';
 import type { VetCase, Protocol, MedicalDiet, FeedRequest, VetHorse } from './types';
 import { INJURY_SEVERITIES } from './labels';
 import { get, nextId, now, min, addHistory } from './shared';
@@ -16,7 +17,7 @@ export const healthApi = {
   async getHorseHealth(id: string) {
     const [horse, cases, protocols, vaccinations, proposals, feedRequests] = await Promise.all([
       get<VetHorse>(`/horses/${id}`), get<VetCase[]>('/vetCases', { horseId: id }), get<Protocol[]>('/protocols', { horseId: id }),
-      get<Vaccination[]>('/vaccinations', { horseId: id }), get<RaceProposal[]>('/raceProposals', { horseId: id }), get<FeedRequest[]>('/feedRequests', { horseId: id }),
+      get<Vaccination[]>('/vaccinations', { horseId: id }), getRaceProposals({ horseId: id }), get<FeedRequest[]>('/feedRequests', { horseId: id }),
     ]);
     return { horse, cases, protocols, vaccinations, proposals, feedRequests };
   },
@@ -77,7 +78,7 @@ export const healthApi = {
     const plans = await get<TrainingPlan[]>('/trainingPlans', { horseId: horse.id, status: 'ACTIVE' });
     await Promise.all(plans.map((p) => http.patch(`/trainingPlans/${p.id}`, { status: 'PAUSED', pausedReason: `Tạm dừng do BS ${actor.name} khóa huấn luyện — ${reason}` })));
     const { data } = await http.patch<VetHorse>(`/horses/${horse.id}`, { trainingLocked: true, lock });
-    await addHistory({ ...horse, ...data }, 'Khóa huấn luyện (BR_01)', 'danger');
+    await addHistory({ ...horse, ...data }, 'Khóa huấn luyện', 'danger');
     await addAudit(actor, { action: 'LOCK_TRAINING', label: 'Khóa huấn luyện', object: horse.name, area: 'med', from: 'Được tập', to: 'Khóa tập', reason });
     return { horse: data, pausedPlans: plans.length };
   },

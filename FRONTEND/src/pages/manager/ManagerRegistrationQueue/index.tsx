@@ -61,45 +61,47 @@ export const ManagerRegistrationQueue: React.FC = () => {
         </>}
         foot={<><span>Hiển thị {list.length} / {items.length} hồ sơ</span><span>Đang sắp xếp: {oldestFirst ? 'Ngày gửi: Cũ nhất' : 'Ngày gửi: Mới nhất'}</span></>}
       >
-        <table className="ht-table">
-          <thead><tr><th>Mã hồ sơ</th><th>Ngựa</th><th>Chủ ngựa</th><th>Ngày gửi</th><th>Kiểm tra</th><th>Trạng thái</th><th /></tr></thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.id} data-href tabIndex={0} onClick={() => open(r.id)} onKeyDown={(e) => e.key === 'Enter' && open(r.id)}>
-                <td className="id">{r.id}</td>
-                <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <HorsePhoto horse={{ id: String(r.beId ?? r.id), ...r.horse }} size={40} testId={`registration-row-photo-${r.id}`} />
-                    <div>
-                      <span className="strong">{r.horse.name}</span>
-                      <span className="sub">{r.horse.breed} · {r.horse.sex} {r.horse.age} tuổi · <span className="ht-mono">{r.horse.code}</span></span>
+        <div className="ht-table-scroll">
+          <table className="ht-table">
+            <thead><tr><th>Mã hồ sơ</th><th>Ngựa</th><th>Chủ ngựa</th><th>Ngày gửi</th><th>Kiểm tra</th><th>Trạng thái</th><th /></tr></thead>
+            <tbody>
+              {list.map((r) => (
+                <tr key={r.id} data-href tabIndex={0} onClick={() => open(r.id)} onKeyDown={(e) => e.key === 'Enter' && open(r.id)}>
+                  <td className="id">{r.id}</td>
+                  <td>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <HorsePhoto horse={{ id: String(r.beId ?? r.id), ...r.horse }} size={40} testId={`registration-row-photo-${r.id}`} />
+                      <div>
+                        <span className="strong">{r.horse.name}</span>
+                        <span className="sub">{r.horse.breed} · {r.horse.sex === '♂' ? 'Đực' : 'Cái'} · {r.horse.age} tuổi · <span className="ht-mono">{r.horse.code}</span></span>
+                      </div>
                     </div>
-                  </div>
-                </td>
-                <td>{r.owner.fullName}<span className="sub">{r.owner.email}</span></td>
-                <td>
-                  <span className="mono">{r.submittedAt.slice(0, 10)}</span>
-                  {r.status === 'Pending'
-                    ? <span className="sub" style={r.waitingDays >= 4 ? { color: 'var(--danger-ink)', fontWeight: 600 } : undefined}>chờ {r.waitingDays} ngày</span>
-                    : <span className="sub">{r.decidedNote}</span>}
-                </td>
-                <td>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: r.passed === 4 ? 'var(--success-ink)' : 'var(--warning-ink)' }}>
-                    <Icon name={r.passed === r.checklist.length ? 'check' : 'warn'} />{r.passed}/{r.checklist.length} mục
-                  </span>
-                  {r.firstIssue && <span className="sub">{r.firstIssue}</span>}
-                </td>
-                <td>{BADGE[r.status]}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <button type="button" className={`ht-btn ${r.status === 'Pending' ? 'ht-btn--primary' : 'ht-btn--secondary'} ht-btn--sm`}
-                    onClick={(e) => { e.stopPropagation(); open(r.id); }}>
-                    {r.status === 'Pending' ? 'Xét duyệt' : 'Xem'}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </td>
+                  <td>{r.owner.fullName}<span className="sub">{r.owner.email}</span></td>
+                  <td>
+                    <span className="mono">{r.submittedAt.slice(0, 10)}</span>
+                    {r.status === 'Pending'
+                      ? <span className="sub" style={r.waitingDays >= 4 ? { color: 'var(--danger-ink)', fontWeight: 600 } : undefined}>chờ {r.waitingDays} ngày</span>
+                      : <span className="sub">{r.decidedNote}</span>}
+                  </td>
+                  <td>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: r.passed === r.checklist.length ? 'var(--success-ink)' : 'var(--warning-ink)' }}>
+                      <Icon name={r.passed === r.checklist.length ? 'check' : 'warn'} />{r.passed}/{r.checklist.length} mục
+                    </span>
+                    {r.firstIssue && <span className="sub">{r.firstIssue}</span>}
+                  </td>
+                  <td>{BADGE[r.status]}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button type="button" className={`ht-btn ${r.status === 'Pending' ? 'ht-btn--primary' : 'ht-btn--secondary'} ht-btn--sm`}
+                      onClick={(e) => { e.stopPropagation(); open(r.id); }}>
+                      {r.status === 'Pending' ? 'Xét duyệt' : 'Xem'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {list.length === 0 && <div className="ht-empty">Không có hồ sơ phù hợp.</div>}
       </Panel>
     </div>

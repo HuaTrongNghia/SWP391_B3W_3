@@ -33,7 +33,7 @@ const HealthStatusForm: React.FC<HealthStatusProps & { horse: Horse }> = ({ hors
   };
   return (
     <Dialog open={!!horse} onClose={onClose} icon="heart" tone="brand" busy={busy} busyLabel="Đang lưu…" width={560}
-      title={`Cập nhật sức khỏe · ${horse.name}`} sub="Thay đổi này được ghi vào lịch sử y tế và Audit Log."
+      title={`Cập nhật sức khỏe · ${horse.name}`} sub="Thay đổi này được ghi vào lịch sử y tế và nhật ký hệ thống."
       confirmLabel="Lưu trạng thái" onConfirm={save}>
       {err && <Callout tone="danger" style={{ marginBottom: 14 }}>{err}</Callout>}
       <div style={{ display: 'grid', gap: 14 }}>
@@ -70,7 +70,7 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
       await vetApi.examineCase(vetCase, f, actor);
       toast(
         f.requiresTreatment
-          ? `Đã ghi nhận khám ca ${vetCase.id} và bật khóa huấn luyện (VetLock) để lập phác đồ.`
+          ? `Đã ghi nhận khám ca ${vetCase.id} và bật khóa huấn luyện để lập phác đồ.`
           : `Đã kết luận tiếp tục theo dõi và đóng ca ${vetCase.id}.`,
       );
       onDone(f.requiresTreatment);
@@ -98,7 +98,7 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
               style={f.requiresTreatment ? { borderColor: 'var(--primary)', background: 'var(--primary-soft)', fontWeight: 600 } : undefined}
               onClick={() => setF({ ...f, requiresTreatment: true })}
             >
-              <span><b>Cần điều trị</b><br /><small style={{ color: 'var(--muted)', fontWeight: 400 }}>Tự bật VetLock & lập phác đồ theo giai đoạn</small></span>
+              <span><b>Cần điều trị</b><br /><small style={{ color: 'var(--muted)', fontWeight: 400 }}>Tự khóa huấn luyện & lập phác đồ theo giai đoạn</small></span>
             </button>
             <button
               type="button"
@@ -133,7 +133,7 @@ const ExamForm: React.FC<ExamProps & { vetCase: VetCase }> = ({ vetCase, horse, 
         <ReasonField id="ex-plan" label={f.requiresTreatment ? 'Hướng điều trị ban đầu' : 'Kết luận gửi chủ ngựa & người báo'} value={f.plan} onChange={(v) => setF({ ...f, plan: v })} placeholder={f.requiresTreatment ? 'VD: Chườm lạnh 2 lần/ngày, lập phác đồ chống viêm…' : 'VD: Nhịp tim đã ổn định, không có tổn thương thực thể — tiếp tục theo dõi thường quy.'} minHeight={64} />
         {f.requiresTreatment ? (
           <Callout tone="danger" icon="lock">
-            Khi xác nhận <b>Cần điều trị</b>, hệ thống tự động bật <b>VetLock</b> ngừng tập luyện và vô hiệu xác nhận hồi phục cũ cho đến khi hoàn tất phác đồ, xác nhận hồi phục và tất toán chi phí ca.
+            Khi xác nhận <b>Cần điều trị</b>, hệ thống tự động bật <b>khóa huấn luyện</b> và vô hiệu xác nhận hồi phục cũ cho đến khi hoàn tất phác đồ, xác nhận hồi phục và tất toán chi phí ca.
           </Callout>
         ) : (
           <Callout tone="info">
@@ -169,7 +169,7 @@ const LockForm: React.FC<HorseDialogProps> = ({ horse, onClose, onDone }) => {
   };
   return (
     <Dialog open={!!horse} onClose={onClose} icon="lock" tone="danger" danger busy={busy} busyLabel="Đang khóa…" width={560}
-      title={`Khóa huấn luyện ${horse?.name ?? ''}`} sub="Chặn mọi lịch tập, giáo án, phiên tiếp tục và đề xuất thi đấu cho đến khi Bác sĩ mở khóa (BR_01)."
+      title={`Khóa huấn luyện ${horse?.name ?? ''}`} sub="Chặn mọi lịch tập, giáo án, phiên tiếp tục và đề xuất thi đấu cho đến khi Bác sĩ mở khóa."
       confirmLabel="Khóa huấn luyện" onConfirm={save}>
       {err && <Callout tone="danger" style={{ marginBottom: 14 }}>{err}</Callout>}
       <Callout tone="danger" testId="lock-race-refund-warning" style={{ marginBottom: 14 }}>Ngựa đang có đăng ký giải đấu sẽ bị hủy đăng ký và hoàn lệ phí.</Callout>

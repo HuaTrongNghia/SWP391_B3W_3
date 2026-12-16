@@ -55,7 +55,7 @@ export const GroomIncidents: React.FC = () => {
               {data.cases.length === 0 && <div className="ht-empty">Chưa có báo cáo.</div>}
             </div>
           </Panel>
-          <Callout tone="info" title="Sau khi gửi">Trong phiên tập, HLV trưởng quyết định cho tập tiếp hoặc dừng và gửi bác sĩ. Ngoài phiên tập, Bác sĩ thú y tiếp nhận, khám và có thể khóa huấn luyện (BR_01). Mã phu chỉ xem trạng thái ca — không xem hồ sơ khám chi tiết.</Callout>
+          <Callout tone="info" title="Sau khi gửi">Trong phiên tập, HLV trưởng quyết định cho tập tiếp hoặc dừng và gửi bác sĩ. Ngoài phiên tập, Bác sĩ thú y tiếp nhận, khám và có thể khóa huấn luyện. Mã phu chỉ xem trạng thái ca — không xem hồ sơ khám chi tiết.</Callout>
         </div>
       </div>
     </div>

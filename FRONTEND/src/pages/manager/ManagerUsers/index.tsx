@@ -38,7 +38,7 @@ export const ManagerUsers: React.FC = () => {
 
   return (
     <div className="ht ht-page">
-      <PageHeader title="Người dùng & phân quyền" sub="Tạo tài khoản nhân viên, khóa và mở khóa tài khoản. Mọi thay đổi được ghi Audit Log (BR_10)."
+      <PageHeader title="Người dùng & phân quyền" sub="Tạo tài khoản nhân viên, khóa và mở khóa tài khoản. Mọi thay đổi được ghi nhật ký hệ thống."
         actions={<button type="button" className="ht-btn ht-btn--primary" onClick={() => setCreating(true)}><Icon name="usercog" size={16} />Tạo tài khoản nhân viên</button>} />
       <Tabs value={tab} onChange={setTab} items={[{ value: 'users', label: 'Người dùng', count: users.length }, { value: 'rbac', label: 'Vai trò & quyền' }]} />
 

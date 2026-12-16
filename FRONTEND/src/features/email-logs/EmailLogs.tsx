@@ -33,23 +33,25 @@ export const EmailLogs: React.FC = () => {
       </>}>
         {error && <Callout tone="danger" style={{ margin: 16 }}><span style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>{error}<button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" onClick={reload} data-testid="email-log-retry">Thử lại</button></span></Callout>}
         {!data && loading ? <Loading /> : (
-          <table className="ht-table" data-testid="email-log-table">
-            <thead><tr><th>Thời gian</th><th>Người nhận</th><th>Loại</th><th>Tiêu đề</th><th>Kết quả</th></tr></thead>
-            <tbody>
-              {(data?.items ?? []).map((l) => (
-                <tr key={l.id}>
-                  <td className="mono" style={{ whiteSpace: 'nowrap' }}>{l.sentAt}</td>
-                  <td><span className="strong">{l.to}</span><span className="sub">{l.userName}</span></td>
-                  <td>{PURPOSE_LABEL[l.purpose] ?? l.purpose}</td>
-                  <td style={{ maxWidth: 360 }}>{l.subject}</td>
-                  <td>
-                    <Badge tone={STATUS_LABEL[l.status][1]}>{STATUS_LABEL[l.status][0]}</Badge>
-                    {l.error && <span className="sub" style={{ color: 'var(--danger-ink)', maxWidth: 260 }}>{l.error}</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ht-table-scroll">
+            <table className="ht-table" data-testid="email-log-table">
+              <thead><tr><th>Thời gian</th><th>Người nhận</th><th>Loại</th><th>Tiêu đề</th><th>Kết quả</th></tr></thead>
+              <tbody>
+                {(data?.items ?? []).map((l) => (
+                  <tr key={l.id}>
+                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>{l.sentAt}</td>
+                    <td><span className="strong">{l.to}</span><span className="sub">{l.userName}</span></td>
+                    <td>{PURPOSE_LABEL[l.purpose] ?? l.purpose}</td>
+                    <td style={{ maxWidth: 360 }}>{l.subject}</td>
+                    <td>
+                      <Badge tone={STATUS_LABEL[l.status][1]}>{STATUS_LABEL[l.status][0]}</Badge>
+                      {l.error && <span className="sub" style={{ color: 'var(--danger-ink)', maxWidth: 260 }}>{l.error}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {data && data.items.length === 0 && <div className="ht-empty" data-testid="email-log-empty">Không có email nào phù hợp.</div>}
         {data && data.pages > 1 && (

@@ -26,7 +26,7 @@ const save = async (id: string, patch: Partial<TrainingSession>) => (await http.
 const pauseReason = (s: TrainingSession, sample: SimSample) => {
   const issue = hrAlert(sample.hr, s.thresholds.hr, minHrOf(s.thresholds));
   const what = issue === 'Dưới ngưỡng' ? `Nhịp tim ${sample.hr} bpm thấp hơn ngưỡng dưới ${minHrOf(s.thresholds)}` : issue ? `Nhịp tim ${sample.hr} bpm vượt ngưỡng ${s.thresholds.hr}` : `Tốc độ ${sample.speed} km/h vượt ngưỡng ${s.thresholds.speed}`;
-  return `${what} ${ALERT_EVERY} lần liên tiếp (mô phỏng, BR_02).`;
+  return `${what} ${ALERT_EVERY} lần liên tiếp (mô phỏng).`;
 };
 
 export const simulationApi = {

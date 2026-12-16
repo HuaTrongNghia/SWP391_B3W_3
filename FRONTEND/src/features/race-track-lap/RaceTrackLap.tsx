@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { Badge, Panel } from '../../components/ui/Ht';
-import { HORSE_MODEL_URL } from '../injury-map-3d/logic';
 import { buildCheckpoints, CHECKPOINT_COUNT, coveredOnLap, isRunning, LAP_SECONDS, lapComplete, lapLength, metresText, type Checkpoint } from './lapData';
+import type { LapPosition } from '../heart-rate-simulation/chartCursor';
 import type { FlagState, TrackScene } from './scene';
 import './raceTrackLap.css';
 
@@ -11,6 +11,7 @@ type Point = { x: number; y: number; visible: boolean };
 const reachedFlag = (c: Checkpoint, shownM: number) => !!c.reading && shownM + 0.5 >= c.toM;
 const flagState = (c: Checkpoint, shownM: number): FlagState => (!reachedFlag(c, shownM) ? 'pending' : c.issue ? 'warning' : 'passed');
 const LIVE_STEP_MS = 1700;
+const GALLOPING_HORSE_URL = '/models/galloping-horse.glb';
 
 const FlagTip: React.FC<{ c: Checkpoint; reached: boolean }> = ({ c, reached }) => (
   <div className="ht-lap__tip" role="tooltip" data-testid="lap-flag-tooltip">
@@ -29,7 +30,7 @@ const FlagTip: React.FC<{ c: Checkpoint; reached: boolean }> = ({ c, reached }) 
 
 export interface LapControl { label: string; onStart?: () => void }
 
-export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.ReactNode; control?: LapControl }> = ({ session, chart, control }) => {
+export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: (position: LapPosition | null) => React.ReactNode; control?: LapControl }> = ({ session, chart, control }) => {
   const checkpoints = useMemo(() => buildCheckpoints(session), [session]);
   const total = lapLength(session);
   const covered = coveredOnLap(session, checkpoints);
@@ -76,7 +77,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.Re
     import('./scene').then(({ createTrackScene }) => {
       if (!alive) return;
       try {
-        created = createTrackScene(el, HORSE_MODEL_URL, CHECKPOINT_COUNT, (pts) => {
+        created = createTrackScene(el, GALLOPING_HORSE_URL, CHECKPOINT_COUNT, (pts) => {
           points.current = pts;
           pts.forEach((p, i) => {
             const b = flagEls.current[i];
@@ -132,7 +133,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.Re
       )}>
       <div className="ht-panel__body ht-lap">
         <div className="ht-lap__stage" data-testid="lap-stage">
-          <div ref={host} className="ht-lap__canvas" />
+          <div ref={host} className="ht-lap__canvas" data-testid="lap-canvas" />
           {failed && <div className="ht-empty" data-testid="lap-error">Trình duyệt không hiển thị được sân 3D. Xem số đo ở bảng bên dưới.</div>}
           {checkpoints.map((c, i) => {
             const state = flagState(c, shownM);
@@ -159,7 +160,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; chart?: React.Re
           <span><i data-state="pending" />Chưa qua</span><span><i data-state="passed" />Đã qua, trong ngưỡng</span><span><i data-state="warning" />Đã qua, vượt ngưỡng</span>
           <span className="sub">Mũi tên trắng trên đường chạy chỉ hướng ngựa chạy · rê chuột vào số trên cờ để xem chỉ số · kéo để xoay sân, bấm + / − để phóng to, thu nhỏ</span>
         </div>
-        {chart}
+        {chart?.(replaying || stepping ? { metres: shownM, total, replaying } : null)}
       </div>
     </Panel>
   );

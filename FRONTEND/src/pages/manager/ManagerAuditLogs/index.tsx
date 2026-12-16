@@ -2,7 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AuditArea, AuditLog, managerApi } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Loading, PageHeader, Panel } from '../../../components/ui/Ht';
+import { ROLE_LABEL } from '../../../components/layout/nav';
+import type { Role } from '../../../api/mockData';
 import { useDebounce } from '../../../hooks/useDebounce';
+
+const roleLabel = (role: string) => (role === 'System' ? 'Hệ thống' : ROLE_LABEL[role as Role] ?? role);
 
 const AREA_TONE: Record<AuditArea, React.ComponentProps<typeof Badge>['tone']> = { reg: 'success', med: 'warning', train: 'danger', fin: 'info', acct: 'neutral' };
 const AREA_LABEL: Record<AuditArea, string> = { reg: 'Hồ sơ ngựa', med: 'Y tế · kho', train: 'Phiên tập', fin: 'Tài chính', acct: 'Tài khoản' };
@@ -37,7 +41,7 @@ export const ManagerAuditLogs: React.FC = () => {
     <div className="ht ht-page">
       <PageHeader
         title="Nhật ký hệ thống"
-        sub="Mọi thao tác quản trị và thay đổi trạng thái quan trọng (BR_10). Chỉ đọc — không thể sửa hoặc xóa."
+        sub="Mọi thao tác quản trị và thay đổi trạng thái quan trọng. Chỉ đọc — không thể sửa hoặc xóa."
       />
 
       <Panel
@@ -60,38 +64,40 @@ export const ManagerAuditLogs: React.FC = () => {
           <div style={{ display: 'flex', gap: 6 }}><button className="ht-btn ht-btn--secondary ht-btn--sm" disabled>Trước</button><button className="ht-btn ht-btn--secondary ht-btn--sm">Sau</button></div>
         </>}
       >
-        <table className="ht-table">
-          <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>IP</th><th /></tr></thead>
-          <tbody>
-            {list.map((l) => {
-              const [date, time] = l.at.split(' ');
-              return (
-                <tr key={l.id} data-href tabIndex={0} className={sel?.id === l.id ? 'is-selected' : undefined}
-                  onClick={() => setSel(l)} onKeyDown={(e) => e.key === 'Enter' && setSel(l)}>
-                  <td className="mono">{date.slice(0, 5)} {time.slice(0, 5)}</td>
-                  <td><span className="strong">{l.who}</span><span className="sub">{l.role}</span></td>
-                  <td><Badge tone={AREA_TONE[l.area]} plain>{l.label}</Badge><span className="sub mono">{l.action}</span></td>
-                  <td className="mono">{l.object}</td>
-                  <td className="mono" style={{ color: 'var(--muted)' }}>{l.ip}</td>
-                  <td style={{ textAlign: 'right', color: 'var(--muted)' }}><Icon name="chev" /></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="ht-table-scroll">
+          <table className="ht-table">
+            <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>IP</th><th /></tr></thead>
+            <tbody>
+              {list.map((l) => {
+                const [date, time] = l.at.split(' ');
+                return (
+                  <tr key={l.id} data-href tabIndex={0} className={sel?.id === l.id ? 'is-selected' : undefined}
+                    onClick={() => setSel(l)} onKeyDown={(e) => e.key === 'Enter' && setSel(l)}>
+                    <td className="mono">{date.slice(0, 5)} {time.slice(0, 5)}</td>
+                    <td><span className="strong">{l.who}</span><span className="sub">{roleLabel(l.role)}</span></td>
+                    <td><Badge tone={AREA_TONE[l.area]} plain>{l.label}</Badge><span className="sub mono">{l.action}</span></td>
+                    <td className="mono">{l.object}</td>
+                    <td className="mono" style={{ color: 'var(--muted)' }}>{l.ip}</td>
+                    <td style={{ textAlign: 'right', color: 'var(--muted)' }}><Icon name="chev" /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         {list.length === 0 && <div className="ht-empty">Không có sự kiện phù hợp.</div>}
       </Panel>
 
       {sel && (
         <aside className="ht-drawer" role="dialog" aria-labelledby="audit-title">
           <div className="ht-drawer__head">
-            <div><div className="ht-overline">LOG {sel.id}</div><h2 id="audit-title">{sel.label}</h2></div>
+            <div><div className="ht-overline">Bản ghi {sel.id}</div><h2 id="audit-title">{sel.label}</h2></div>
             <button ref={closeRef} type="button" className="ht-iconbtn" aria-label="Đóng" onClick={() => setSel(null)}><Icon name="x" /></button>
           </div>
           <div className="ht-drawer__body">
             <dl className="ht-kv" style={{ gridTemplateColumns: '110px 1fr' }}>
               <dt>Thời gian</dt><dd className="ht-mono">{sel.at}</dd>
-              <dt>Thực hiện</dt><dd>{sel.who} · <span style={{ color: 'var(--muted)' }}>{sel.role}</span></dd>
+              <dt>Thực hiện</dt><dd>{sel.who} · <span style={{ color: 'var(--muted)' }}>{roleLabel(sel.role)}</span></dd>
               <dt>Đối tượng</dt><dd className="ht-mono">{sel.object}</dd>
               <dt>Hành động</dt><dd className="ht-mono">{sel.action}</dd>
               <dt>IP</dt><dd className="ht-mono">{sel.ip}</dd>

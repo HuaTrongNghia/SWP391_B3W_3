@@ -17,10 +17,12 @@ interface DialogProps {
   busy?: boolean;
   disabled?: boolean;
   danger?: boolean;
+  cancelLabel?: string;
+  viewOnly?: boolean;
   width?: number;
   testId?: string;
 }
-export const Dialog: React.FC<DialogProps> = ({ open, onClose, icon, tone, title, sub, children, confirmLabel, busyLabel = 'Đang xử lý…', onConfirm, busy, disabled, danger, width, testId = 'dialog' }) => {
+export const Dialog: React.FC<DialogProps> = ({ open, onClose, icon, tone, title, sub, children, confirmLabel, busyLabel = 'Đang xử lý…', onConfirm, busy, disabled, danger, cancelLabel = 'Quay lại', viewOnly, width, testId = 'dialog' }) => {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,7 +44,7 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, icon, tone, title
         </div>
         {children && <div className="ht-dialog__body">{children}</div>}
         <div className="ht-dialog__foot">
-          <button type="button" className="ht-btn ht-btn--secondary" data-testid="dialog-cancel" onClick={onClose} disabled={busy}>Hủy</button>
+          {!viewOnly && <button type="button" className="ht-btn ht-btn--secondary" data-testid="dialog-cancel" onClick={onClose} disabled={busy}>{cancelLabel}</button>}
           <button type="button" className={`ht-btn ${danger ? 'ht-btn--danger' : 'ht-btn--primary'}`} data-testid="dialog-confirm" onClick={onConfirm} disabled={busy || disabled} aria-busy={busy || undefined}>
             <Busy busy={!!busy} label={busyLabel}>{confirmLabel}</Busy>
           </button>

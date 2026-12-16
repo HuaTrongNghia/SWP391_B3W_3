@@ -82,7 +82,7 @@ export const VNPayMock: React.FC = () => {
         <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
           <b>Thanh toán không gỡ các trạng thái dừng</b>
           <span style={{ color: 'var(--muted)' }}>Khóa tập do Bác sĩ thú y là trạng thái riêng; thanh toán không gỡ khóa.</span>
-          <span style={{ color: 'var(--muted)' }}>Hợp đồng đình chỉ: sau khi xác minh, Quản lý CLB mới kích hoạt lại (BR_14).</span>
+          <span style={{ color: 'var(--muted)' }}>Hợp đồng đình chỉ: sau khi xác minh, Quản lý CLB mới kích hoạt lại.</span>
         </div>
         {!open && <Link className="ht-btn ht-btn--primary" to={back} style={{ justifySelf: 'start' }}><Icon name="back" size={16} />Về hóa đơn {i.id}</Link>}
       </main>

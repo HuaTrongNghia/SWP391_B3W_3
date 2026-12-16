@@ -18,8 +18,8 @@ export const ProtocolBanners: React.FC<{ protocol: Protocol }> = ({ protocol: p 
         <div className="ht-banner" role="alert" data-testid="protocol-medical-freeze">
           <Icon name="lock" />
           <div>
-            <b>Đóng băng điều trị y tế (Medical Freeze) — Đã quá hạn thanh toán giai đoạn.</b>
-            <p>Khoản thanh toán giai đoạn hiện tại{p.awaitingPaymentInvoiceCode ? <> (<span className="ht-mono">{p.awaitingPaymentInvoiceCode}</span>)</> : ''} đã quá hạn. VetLock tiếp tục có hiệu lực cho đến khi chủ ngựa tất toán và bác sĩ xác nhận hồi phục.</p>
+            <b>Tạm ngưng điều trị — đã quá hạn thanh toán giai đoạn.</b>
+            <p>Khoản thanh toán giai đoạn hiện tại{p.awaitingPaymentInvoiceCode ? <> (<span className="ht-mono">{p.awaitingPaymentInvoiceCode}</span>)</> : ''} đã quá hạn. Khóa huấn luyện tiếp tục có hiệu lực cho đến khi chủ ngựa tất toán và bác sĩ xác nhận hồi phục.</p>
           </div>
         </div>
       )}
@@ -56,10 +56,12 @@ export const PhaseList: React.FC<{ protocol: Protocol }> = ({ protocol }) => {
           <section key={ph.no} className="ht-proto-phase">
             <div className="ht-proto-phase__head">
               <span className="ht-phase__no">{String(ph.no).padStart(2, '0')}</span>
-              <h3>Giai đoạn {ph.no} · {ph.name}</h3>
-              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Bắt đầu <span className="ht-mono">{ph.startDate}</span> · {ph.days} ngày{ph.goal && ` · ${ph.goal}`}</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3>Giai đoạn {ph.no} · {ph.name}</h3>
+                <span style={{ fontSize: 13, color: 'var(--muted)' }}>Bắt đầu <span className="ht-mono">{ph.startDate}</span> · {ph.days} ngày{ph.goal && ` · ${ph.goal}`}</span>
+              </div>
               {badge && <Badge tone={badge[1]} plain>{badge[0]}</Badge>}
-              <b className="ht-mono" style={{ fontSize: 14, marginLeft: 'auto' }}>{money(protoCost([ph]))}</b>
+              <b className="ht-mono" style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{money(protoCost([ph]))}</b>
             </div>
             {ph.items.length > 0 && (
               <div className="ht-proto-phase__body">
@@ -92,26 +94,28 @@ export const StockPanel: React.FC<{ protocol: Protocol; shipments: Shipment[] }>
     >
       {p.stock ? (
         <>
-          <table className="ht-table" data-testid="protocol-stock-table">
-            <thead><tr><th>Vật tư</th><th className="num">Tổng cần</th><th className="num">Có sẵn</th><th className="num">Đã giữ thực tế</th><th>Lô · hạn dùng</th><th>Tình trạng hàng thực tế</th></tr></thead>
-            <tbody>
-              {stockLines(p).map((l, idx) => (
-                <tr key={`${l.itemId}-${l.phaseNo ?? idx}`}>
-                  <td className="strong">{l.name}</td><td className="num">{l.need} {l.unit}</td>
-                  <td className="num" style={{ color: l.short ? 'var(--warning-ink)' : undefined }}>{l.available}</td><td className="num">{l.held}</td>
-                  <td className="mono">{l.lot ? `${l.lot} · ${l.expiry}` : '—'}</td>
-                  <td>
-                    {l.issued || l.status === 'ISSUED'
-                      ? <Badge tone="success">Đã cấp thực tế</Badge>
-                      : l.short > 0
-                        ? <Badge tone={planApproved ? 'warning' : 'danger'}>Giữ {l.held}/{l.need} · chờ nhập {l.short}{l.eta ? ` · ETA ${l.eta.slice(0, 5)}` : ''}</Badge>
-                        : <Badge tone="success">Đã giữ đủ thực tế</Badge>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {shipments.map((s) => <div key={s.id} style={{ padding: '10px 24px', fontSize: 13, borderTop: '1px solid var(--border)' }}><Icon name="truck" size={14} /> Lô <span className="ht-mono">{s.id}</span> · {s.item} · ETA {s.etaOld && <s>{s.etaOld}</s>} <b>{s.eta}</b> {s.status === 'DELAYED' && <Badge tone="danger" plain>Trễ</Badge>}</div>)}
+          <div className="ht-table-scroll">
+            <table className="ht-table" data-testid="protocol-stock-table">
+              <thead><tr><th>Vật tư</th><th className="num">Tổng cần</th><th className="num">Có sẵn</th><th className="num">Đã giữ thực tế</th><th>Tình trạng hàng thực tế</th></tr></thead>
+              <tbody>
+                {stockLines(p).map((l, idx) => (
+                  <tr key={`${l.itemId}-${l.phaseNo ?? idx}`}>
+                    <td><span className="strong">{l.name}</span>{l.lot && <span className="sub">Lô <span className="ht-mono">{l.lot}</span> · hạn dùng {l.expiry}</span>}</td><td className="num">{l.need} {l.unit}</td>
+                    <td className="num" style={{ color: l.short ? 'var(--warning-ink)' : undefined }}>{l.available}</td><td className="num">{l.held}</td>
+                    <td>
+                      {l.issued || l.status === 'ISSUED'
+                        ? <Badge tone="success">Đã cấp thực tế</Badge>
+                        : l.short > 0
+                          ? <Badge tone={planApproved ? 'warning' : 'danger'}>Chờ nhập {l.short}</Badge>
+                          : <Badge tone="success">Đã giữ đủ thực tế</Badge>}
+                      {l.short > 0 && l.eta && <span className="sub">ngày về {l.eta.slice(0, 5)}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {shipments.map((s) => <div key={s.id} style={{ padding: '10px 24px', fontSize: 13, borderTop: '1px solid var(--border)' }}><Icon name="truck" size={14} /> Lô <span className="ht-mono">{s.id}</span> · {s.item} · ngày về {s.etaOld && <s>{s.etaOld}</s>} <b>{s.eta}</b> {s.status === 'DELAYED' && <Badge tone="danger" plain>Trễ</Badge>}</div>)}
         </>
       ) : <div className="ht-empty">{p.state === 'DRAFT' ? 'Chưa gửi kho.' : 'Kho đang thẩm định toàn bộ thuốc các giai đoạn — chờ phản hồi.'}</div>}
     </Panel>

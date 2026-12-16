@@ -62,7 +62,7 @@ const RegistrationForm: React.FC<{ resubmit?: Registration }> = ({ resubmit }) =
   return (
     <div className="ht ht-page">
       <PageHeader crumbs={<BackButton fallback={PATH.owner.registrations} />} title={resubmit ? `Nộp lại hồ sơ ${resubmit.id}` : 'Tạo hồ sơ đăng ký ngựa'}
-        sub="Hệ thống kiểm tra trường bắt buộc rồi chuyển hồ sơ sang PENDING_REVIEW cho Quản lý CLB" />
+        sub="Hệ thống kiểm tra trường bắt buộc rồi gửi hồ sơ cho Quản lý CLB duyệt" />
       {resubmit && <Callout tone="info" title="Hồ sơ được phép nộp lại" style={{ marginBottom: 16 }}>Thông tin cũ đã được điền sẵn — giấy tờ đã lưu được giữ nguyên, chỉ chọn tệp mới khi cần bổ sung hoặc thay.</Callout>}
       <form onSubmit={submit} className="ht-cols" data-testid="registration-form">
         <div>

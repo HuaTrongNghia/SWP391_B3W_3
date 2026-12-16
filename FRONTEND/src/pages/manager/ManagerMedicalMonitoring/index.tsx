@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { managerApi, ProtocolWatch, Shipment } from '../../../api/managerApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Loading, PageHeader, Panel, Segmented, StatCard, Timeline, money } from '../../../components/ui/Ht';
+import { SHIPMENT_LABEL } from '../../../api/warehouseApi';
+import { PROTOCOL_LABEL, type Protocol } from '../../../api/vetApi';
 import { USE_BACKEND } from '../../../api/beClient';
 
 export const ManagerMedicalMonitoring: React.FC = () => {
@@ -27,12 +29,12 @@ export const ManagerMedicalMonitoring: React.FC = () => {
 
       <div className="ht-banner ht-banner--info">
         <Icon name="info" />
-        <div><b>Chế độ chỉ xem (BR_07).</b><p>Bác sĩ lập và xác nhận phác đồ; Quản lý kho xác nhận tồn và cấp phát. Quản lý CLB không duyệt phác đồ.</p></div>
+        <div><b>Chế độ chỉ xem.</b><p>Bác sĩ lập và xác nhận phác đồ; Quản lý kho xác nhận tồn và cấp phát. Quản lý CLB không duyệt phác đồ.</p></div>
       </div>
 
       <div className="ht-stats">
         <StatCard icon="heart" tone="brand" value={openCount} label="Phác đồ đang mở" />
-        <StatCard icon="alarm" tone="danger" value={reviewCount} label="Cần bác sĩ đánh giá lại" meta="DELAYED_MEDICINE" metaTone="danger" alert={reviewCount > 0} />
+        <StatCard icon="alarm" tone="danger" value={reviewCount} label="Cần bác sĩ đánh giá lại" meta="thuốc thiếu hoặc về trễ" metaTone="danger" alert={reviewCount > 0} />
         <StatCard icon="box" tone="info" value={stockCount} label="Chờ kho kiểm tồn" />
         <StatCard icon="receipt" tone="gold" value={data.monthCost.toLocaleString('vi-VN')} unit="tr ₫" label="Chi phí thú y tháng này" meta={USE_BACKEND ? `${data.costMonth} · theo phác đồ đã lập` : 'T10 tạm tính'} />
       </div>
@@ -41,26 +43,27 @@ export const ManagerMedicalMonitoring: React.FC = () => {
         <div>
           <Panel title="Phác đồ điều trị" headStyle={{ paddingBottom: 16 }}
             right={<Segmented label="Lọc" value={filter} onChange={setFilter} items={[{ value: 'open', label: 'Đang mở' }, { value: 'all', label: 'Tất cả' }]} />}>
-            <table className="ht-table">
-              <thead><tr><th>Mã</th><th>Ngựa · chẩn đoán</th><th>Bác sĩ</th><th>Trạng thái</th><th className="num">Chi phí</th></tr></thead>
-              <tbody>
-                {rows.map((p) => (
-                  <tr key={p.id} data-href tabIndex={0} className={p.id === d?.id ? 'is-selected' : undefined}
-                    onClick={() => setSel(p.id)} onKeyDown={(e) => e.key === 'Enter' && setSel(p.id)}>
-                    <td className="id">{p.id}</td>
-                    <td>
-                      <span className="strong">{p.horse}</span>
-                      {p.trainingLocked && <> <Badge tone="danger" plain style={{ height: 18, fontSize: 10, letterSpacing: '.06em' }}>KHÓA TẬP</Badge></>}
-                      <span className="sub">{p.diagnosis}</span>
-                    </td>
-                    <td>{p.vet}</td>
-                    <td><Badge tone={p.tone}>{p.label}</Badge><span className="sub mono">{p.state}</span></td>
-                    <td className="num">{money(p.cost)}</td>
-                  </tr>
-                ))}
-                {rows.length === 0 && <tr><td colSpan={5} data-testid="medical-monitoring-empty" style={{ textAlign: 'center', color: 'var(--muted)', padding: 24 }}>Chưa có phác đồ điều trị nào.</td></tr>}
-              </tbody>
-            </table>
+            <div className="ht-table-scroll">
+              <table className="ht-table">
+                <thead><tr><th>Mã</th><th>Ngựa · chẩn đoán</th><th>Trạng thái</th><th className="num">Chi phí</th></tr></thead>
+                <tbody>
+                  {rows.map((p) => (
+                    <tr key={p.id} data-href tabIndex={0} className={p.id === d?.id ? 'is-selected' : undefined}
+                      onClick={() => setSel(p.id)} onKeyDown={(e) => e.key === 'Enter' && setSel(p.id)}>
+                      <td className="id">{p.id}</td>
+                      <td>
+                        <span className="strong">{p.horse}</span>
+                        {p.trainingLocked && <> <Badge tone="danger" plain style={{ height: 18, fontSize: 10, letterSpacing: '.06em' }}>KHÓA TẬP</Badge></>}
+                        <span className="sub">{p.diagnosis}</span><span className="sub">BS {p.vet}</span>
+                      </td>
+                        <td><Badge tone={p.tone}>{p.label}</Badge></td>
+                      <td className="num">{money(p.cost)}</td>
+                    </tr>
+                  ))}
+                  {rows.length === 0 && <tr><td colSpan={4} data-testid="medical-monitoring-empty" style={{ textAlign: 'center', color: 'var(--muted)', padding: 24 }}>Chưa có phác đồ điều trị nào.</td></tr>}
+                </tbody>
+              </table>
+            </div>
           </Panel>
         </div>
 
@@ -72,7 +75,7 @@ export const ManagerMedicalMonitoring: React.FC = () => {
                 {d.path.map((s, i) => {
                   const last = i === d.path.length - 1;
                   const attr = last ? (d.alertState === s ? { 'data-alert': 'true' } : { 'data-on': 'true' }) : { 'data-done': 'true' };
-                  return <span key={s} {...attr}>{s}</span>;
+                  return <span key={s} {...attr}>{PROTOCOL_LABEL[s as Protocol['state']]?.[0] ?? s}</span>;
                 })}
               </div>
               <Callout tone={d.tone === 'danger' ? 'danger' : 'info'} icon={d.tone === 'danger' ? 'alarm' : 'info'}>{d.note}</Callout>
@@ -99,10 +102,10 @@ export const ManagerMedicalMonitoring: React.FC = () => {
               {data.shipments.filter((s) => s.status === 'ORDERED' || s.status === 'IN_TRANSIT' || s.status === 'DELAYED').map((s) => (
                 <li key={s.id} className={`ht-list-row${s.status === 'DELAYED' ? ' ht-list-row--danger' : ''}`}>
                   <div className="r1"><span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>{s.id}</span>
-                    {s.status === 'DELAYED' ? <Badge tone="danger">Bị trễ</Badge> : s.status === 'ORDERED' ? <Badge tone="neutral">Đã đặt</Badge> : <Badge tone="info">Đang giao</Badge>}</div>
+                    <Badge tone={SHIPMENT_LABEL[s.status][1]}>{SHIPMENT_LABEL[s.status][0]}</Badge></div>
                   <div className="r2">{s.item}</div>
                   <div className="r3">
-                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>ETA {s.etaOld && <><s className="ht-mono">{s.etaOld.slice(0, 5)}</s> → </>}
+                    <span style={{ fontSize: 12, color: 'var(--muted)' }}>Ngày về {s.etaOld && <><s className="ht-mono">{s.etaOld.slice(0, 5)}</s> → </>}
                       <b className="ht-mono" style={s.status === 'DELAYED' ? { color: 'var(--danger-ink)' } : undefined}>{s.eta.slice(0, 5)}</b></span>
                     <span style={{ fontSize: 12, color: 'var(--muted)' }}>cho <span className="ht-mono">{s.forRef}</span></span>
                   </div>

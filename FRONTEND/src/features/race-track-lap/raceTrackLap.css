@@ -38,3 +38,7 @@
 .ht-readings__table th { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); }
 .ht-readings__table th, .ht-readings__table td { padding: 8px 10px; white-space: nowrap; }
 .ht-readings__table td small { display: block; color: var(--muted); font-size: 11px; }
+@container (max-width: 340px) {
+  .ht-readings__table { font-size: 11px; }
+  .ht-readings__table.ht-table th, .ht-readings__table.ht-table td { padding: 7px 4px; }
+}

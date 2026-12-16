@@ -62,7 +62,7 @@ export const reportsApi = {
     if (running) {
       await http.patch(`/trainingSessions/${running.id}`, {
         status: 'PAUSED_PENDING_TRAINER', pausedAt: DEMO_NOW.time, pausedReason: `Mã phu báo sự cố: ${type} — ${note}.`, recovery: running.recovery ?? [],
-        alerts: [{ to: 'HLV trưởng', role: 'HLV trưởng', channel: 'alert chặn', at: DEMO_NOW.time, seen: false }],
+        alerts: [{ to: 'HLV trưởng', role: 'HLV trưởng', channel: 'cảnh báo trên màn hình', at: DEMO_NOW.time, seen: false }],
       });
       await addAudit(actor, { action: 'GROOM_INCIDENT_REPORT', label: 'Báo sự cố trong phiên', object: `${running.id} · ${horse.name}`, area: 'train', to: 'PAUSED_PENDING_TRAINER', reason: `${type}: ${note}` });
       return { recipientRole: 'Trainer', trainingSessionId: running.id };
