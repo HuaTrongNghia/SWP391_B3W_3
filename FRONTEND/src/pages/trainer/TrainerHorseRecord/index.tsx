@@ -20,7 +20,7 @@ export const TrainerHorseRecord: React.FC = () => {
   const [careKey, setCareKey] = useState(0);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
-  const { horse, plans, sessions, vaccinations, proposals, tournaments } = data;
+  const { horse, plans, sessions, proposals, tournaments } = data;
   const plan = plans.find((p) => p.status === 'PLANNED' || p.status === 'ACTIVE' || p.status === 'PAUSED');
   const history = [...sessions].sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
   const scored = history.filter((s) => s.evaluation);
@@ -65,7 +65,7 @@ export const TrainerHorseRecord: React.FC = () => {
           <Tabs.Tab value="races" count={proposals.length}>Thi đấu</Tabs.Tab>
           {USE_BACKEND && <Tabs.Tab value="care">Việc chăm sóc</Tabs.Tab>}
         </Tabs.List>
-        <Tabs.Panel value="overview"><OverviewTab horse={horse} plan={plan} recent={history.slice(0, 4)} avg={avg} vaccinations={vaccinations} block={block} adjustable={!!plan?.canAdjust} feedRequests={data.feedRequests} onChanged={reload} /></Tabs.Panel>
+        <Tabs.Panel value="overview"><OverviewTab horse={horse} plan={plan} recent={history.slice(0, 4)} avg={avg} block={block} adjustable={!!plan?.canAdjust} feedRequests={data.feedRequests} onChanged={reload} /></Tabs.Panel>
         <Tabs.Panel value="health"><HealthTab horse={horse} /></Tabs.Panel>
         <Tabs.Panel value="training"><TrainingTab history={history} plans={plans} scored={scored.length} avg={avg} /></Tabs.Panel>
         <Tabs.Panel value="races"><RacesTab proposals={proposals} tournaments={tournaments} /></Tabs.Panel>

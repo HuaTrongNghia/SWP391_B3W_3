@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { guideOf, Horse, PLAN_LABEL, planTrack, PROPOSAL_LABEL, phaseDistance, phaseHr, phaseLoad, phaseSpeed, RaceProposal, trackLabel, Tournament, TrainingPlan, TrainingSession, Vaccination } from '../../../api/trainerApi';
+import { guideOf, Horse, PLAN_LABEL, planTrack, PROPOSAL_LABEL, phaseDistance, phaseHr, phaseLoad, phaseSpeed, RaceProposal, trackLabel, Tournament, TrainingPlan, TrainingSession } from '../../../api/trainerApi';
 import type { FeedRequest } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, Timeline } from '../../../components/ui/Ht';
@@ -16,7 +16,7 @@ import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 const muted: React.CSSProperties = { margin: 0, color: 'var(--muted)', fontSize: 13 };
 
 
-export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: TrainingSession[]; avg: string; vaccinations: Vaccination[]; block: string | null; adjustable?: boolean; feedRequests?: FeedRequest[]; onChanged?: () => void }> = ({ horse, plan, recent, avg, vaccinations, block, adjustable, feedRequests = [], onChanged }) => {
+export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: TrainingSession[]; avg: string; block: string | null; adjustable?: boolean; feedRequests?: FeedRequest[]; onChanged?: () => void }> = ({ horse, plan, recent, avg, block, adjustable, feedRequests = [], onChanged }) => {
   const phase = plan?.phases.find((p) => p.no === plan.currentPhase);
   return (
     <div className="ht-cols">
@@ -54,12 +54,6 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
             </div>
           </Panel>
         )}
-        <Panel as="h3" title="Lịch tiêm phòng">
-          <div className="ht-panel__body">
-            {vaccinations.length ? <Timeline items={vaccinations.map((v) => ({ tone: v.status === 'POSTPONED' ? 'warning' : 'info', what: <><b>{v.type}</b>{v.note && <> — {v.note}</>}</>, when: v.due }))} />
-              : <p style={muted}>Không có lịch tiêm sắp tới.</p>}
-          </div>
-        </Panel>
         <Panel as="h3" title="Lịch sử y tế" right={<span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>chỉ xem</span>}>
           <div className="ht-panel__body">
             {horse.medicalHistory.length ? <Timeline items={horse.medicalHistory.map((m) => ({ tone: m.tone, what: m.title, when: m.date }))} /> : <p style={muted}>Chưa có ghi nhận.</p>}
