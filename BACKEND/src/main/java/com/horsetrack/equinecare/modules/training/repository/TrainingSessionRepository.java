@@ -15,6 +15,8 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
     List<TrainingSession> findByTrainingPlan_Horse_HorseIdAndStatusInOrderBySessionIdDesc(
             Integer horseId, java.util.Collection<String> statuses);
 
+    boolean existsByAssignedTo_UserIdAndStatusIn(Integer userId, java.util.Collection<String> statuses);
+
     long countBySessionDateBetween(LocalDateTime startOfDay, LocalDateTime endOfDay);
 
     long countByTrainingPlan_Horse_AssignedTrainer_UserIdAndSessionDateBetween(Integer trainerId, LocalDateTime startOfDay, LocalDateTime endOfDay);
@@ -53,6 +55,7 @@ public interface TrainingSessionRepository extends JpaRepository<TrainingSession
                                       @org.springframework.data.repository.query.Param("to") LocalDateTime to);
 
     // F21-05: buổi tập chưa kết thúc (chờ xác nhận / đã xác nhận / đang tập / tạm dừng) của một nhân viên bắt đầu trong khoảng (from, to) -> trùng khung giờ
+    // BR_F2.1_05: Tính cả buổi đang chờ và đã xác nhận khi kiểm tra trùng lịch nhân viên.
     @org.springframework.data.jpa.repository.Query("SELECT s FROM TrainingSession s WHERE s.assignedTo.userId = :userId " +
             "AND s.status IN ('PENDING', 'CONFIRMED', 'IN_PROGRESS', 'PAUSED_PENDING_TRAINER') AND s.sessionDate > :from AND s.sessionDate < :to ORDER BY s.sessionDate")
     List<TrainingSession> findOverlapping(@org.springframework.data.repository.query.Param("userId") Integer userId,
