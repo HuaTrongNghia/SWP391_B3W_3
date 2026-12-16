@@ -20,6 +20,21 @@ export const PROTOCOL_LABEL: Record<ProtocolState, [string, Tone]> = {
   SUPERSEDED: ['Đã bị thay thế', 'neutral'],
   CANCELLED: ['Đã hủy', 'neutral'],
 };
+export const PROTOCOL_STEP_LABEL: Record<ProtocolState, string> = {
+  DRAFT: 'Bản nháp',
+  WAITING_STOCK_CHECK: 'Chờ kho kiểm tồn',
+  STOCK_SHORTAGE: 'Thiếu vật tư',
+  STOCK_AVAILABLE: 'Kho đủ hàng',
+  WAITING_RESTOCK: 'Chờ hàng về',
+  REQUIRES_VET_REVIEW: 'Cần BS đánh giá lại',
+  VET_CONFIRMED: 'BS đã xác nhận',
+  READY_FOR_DISPENSING: 'Chờ kho cấp phát',
+  ON_HOLD_PAYMENT: 'Chờ thanh toán',
+  IN_TREATMENT: 'Đang điều trị',
+  COMPLETED: 'Hoàn tất',
+  SUPERSEDED: 'Đã bị thay thế',
+  CANCELLED: 'Đã hủy',
+};
 export const PROTOCOL_FLOW: ProtocolState[] = ['DRAFT', 'WAITING_STOCK_CHECK', 'STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT', 'COMPLETED'];
 export const VET_ACTION_STATES: ProtocolState[] = ['DRAFT', 'STOCK_SHORTAGE', 'STOCK_AVAILABLE', 'REQUIRES_VET_REVIEW', 'IN_TREATMENT', 'ON_HOLD_PAYMENT'];
 const CLOSED_STATES: ProtocolState[] = ['COMPLETED', 'SUPERSEDED', 'CANCELLED'];
