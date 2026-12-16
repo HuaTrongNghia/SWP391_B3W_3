@@ -3,6 +3,8 @@ import { signIn } from './support';
 
 test('the head trainer reads the week timetable by slot, opens a session and assigns from an empty slot', async ({ page }) => {
   await signIn(page, 'HeadTrainer', 'Lê Minh Tâm');
+  await expect(page.getByRole('heading', { name: 'Đang khóa huấn luyện' })).toBeVisible();
+  await expect(page.getByText('Lịch tiêm phòng 7 ngày tới')).toHaveCount(0);
   await page.goto('/trainer/schedule');
   const grid = page.getByTestId('week-timetable');
   await expect(grid).toBeVisible();

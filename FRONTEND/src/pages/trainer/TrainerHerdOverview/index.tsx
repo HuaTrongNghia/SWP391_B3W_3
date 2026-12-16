@@ -4,7 +4,7 @@ import { HealthStatus, HEALTH_LABEL, trainerApi, TrainingPlan } from '../../../a
 import { useActor } from '../../../auth/AuthContext';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
-import { Badge, PageHeader, Panel, Tabs, Timeline } from '../../../components/ui/Ht';
+import { Badge, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { USE_BACKEND } from '../../../api/beClient';
@@ -42,7 +42,6 @@ export const TrainerHerdOverview: React.FC = () => {
   const locked = horses.filter((h) => h.trainingLocked);
   const running = data.plans.filter((p) => p.status === 'ACTIVE').length;
   const pending = data.sessions.filter((s) => s.status === 'PAUSED_PENDING_TRAINER');
-  const dueSoon = data.vaccinations.filter((v) => v.status === 'DUE_SOON' || v.status === 'POSTPONED');
   const breeds = [...new Set(horses.map((h) => h.breed))].sort();
 
   return (
@@ -150,15 +149,6 @@ export const TrainerHerdOverview: React.FC = () => {
               </div>
             </Panel>
           )}
-          <Panel as="h3" title="Lịch tiêm phòng 7 ngày tới" right={<span className="ht-mono" style={{ fontSize: 12, color: 'var(--muted)' }}>chỉ xem</span>}>
-            <div className="ht-panel__body">
-              <Timeline items={dueSoon.map((v) => ({
-                tone: v.status === 'POSTPONED' ? 'warning' : 'info',
-                what: <><b>{v.horse}</b> · {v.type}{v.note && <> — {v.note}</>}</>,
-                when: v.due,
-              }))} />
-            </div>
-          </Panel>
         </div>
       </div>
     </div>
