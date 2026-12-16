@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 public class MedicalService {
 
     private final HorseRepository horseRepository;
+    private final MedicalRecoveryService medicalRecoveryService;
     private static final Set<String> PROTOCOL_FINISHED = Set.of("COMPLETED", "CANCELLED", "SUPERSEDED");
 
     private final VetCaseRepository vetCaseRepository;
@@ -52,6 +53,7 @@ public class MedicalService {
     private final VetCaseAlert vetCaseAlert;
     private final com.horsetrack.equinecare.modules.training.repository.TrainingSessionRepository sessionRepository;
     private final com.horsetrack.equinecare.modules.notification.service.AppNotificationService appNotifications;
+    private final com.horsetrack.equinecare.modules.training.service.SimulationView simulationView;
 
     @Transactional(readOnly = true)
     public com.horsetrack.equinecare.modules.medical.dto.IncidentRoutingDTO getIncidentRouting(Integer horseId) {
@@ -60,9 +62,22 @@ public class MedicalService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ngựa với ID: " + horseId));
         checkReportAccess(horse, reporter);
         var session = "Groom".equals(reporter.getRoleName()) ? currentSession(horseId) : null;
+        if (session != null && trainerOverdue(session)) {
+            var alert = simulationView.latestOpenAlert(session).orElse(null);
+            return new com.horsetrack.equinecare.modules.medical.dto.IncidentRoutingDTO(horseId, "Veterinarian", session.getSessionId(),
+                    OVERDUE_LABEL, alert == null ? null : alert.getHeartRateBpm(), alert == null ? null : alert.getSpeedKmh(),
+                    alert == null ? null : alert.getMinHeartRate(), alert == null ? null : alert.getMaxHeartRate());
+        }
         return new com.horsetrack.equinecare.modules.medical.dto.IncidentRoutingDTO(horseId,
                 session == null ? "Veterinarian" : "Trainer", session == null ? null : session.getSessionId(),
                 session == null ? "Gửi cho bác sĩ thú y" : "Gửi cho HLV trưởng");
+    }
+
+    private static final String OVERDUE_LABEL = "HLV chưa phản hồi, gửi cho bác sĩ thú y";
+
+    // Phiên mô phỏng tự tạm dừng quá hạn mà HLV chưa quyết định: sự cố gửi thẳng bác sĩ, không qua HLV hay Quản lý CLB
+    private boolean trainerOverdue(com.horsetrack.equinecare.modules.training.entity.TrainingSession session) {
+        return simulationView != null && simulationView.isTrainerOverdue(session);
     }
 
     private com.horsetrack.equinecare.modules.training.entity.TrainingSession currentSession(Integer horseId) {
@@ -72,6 +87,7 @@ public class MedicalService {
 
     private void checkReportAccess(Horse horse, User reporter) {
         horseAccessGuard.checkAssigned(horse);
+        // BR_F3_01: Nhân viên chỉ được báo sự cố cho ngựa trong khu phụ trách.
         if ("Groom".equals(reporter.getRoleName())) {
             String horseZone = horse.getStall() != null ? horse.getStall().getBarnZone() : null;
             String groomZone = groomProfileRepository.findById(reporter.getUserId()).map(GroomProfile::getAssignedBarnZone).orElse(null);
@@ -88,18 +104,21 @@ public class MedicalService {
 
     // 1. Hàm kích hoạt Khóa y tế (VetLock)
     @Transactional
-    public void applyVetLock(VetLockRequestDTO dto) throws Exception {
-        Horse horse = horseRepository.findById(dto.getHorseId())
-                .orElseThrow(() -> new Exception("Không tìm thấy ngựa với ID: " + dto.getHorseId()));
+    public void applyVetLock(VetLockRequestDTO dto) {
+        Horse horse = horseRepository.findByIdForUpdate(dto.getHorseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ngựa với ID: " + dto.getHorseId()));
 
+        // BR_F1_08: SRS cấm khóa ngựa chưa duyệt. Đường khóa này chưa kiểm tra trạng thái duyệt.
         if (Boolean.TRUE.equals(horse.getIsLocked())) {
-            throw new Exception("Ngựa này hiện đang bị khóa y tế rồi!");
+            throw new com.horsetrack.equinecare.common.exception.ConflictException("Ngựa này hiện đang bị khóa y tế rồi!");
         }
 
         horse.setIsLocked(true);
+        horse.setMedicalRecoveredAt(null);
+        horse.setMedicalRecoveryCaseId(null);
 
         // Chỉ Bác sĩ thú y khóa huấn luyện (MedicalController), kết luận ngựa chấn thương
-        horse.setHealthStatus("INJURED");
+        if (!"EMERGENCY".equals(horse.getHealthStatus())) horse.setHealthStatus("INJURED");
 
         horseRepository.save(horse);
         conditionNotifier.onStatus(horse, "INJURED", dto.getReason());
@@ -115,23 +134,8 @@ public class MedicalService {
 
     // 2. Hàm mở khóa y tế (Hồi phục)
     @Transactional
-    public void releaseVetLock(Integer horseId) throws Exception {
-        Horse horse = horseRepository.findById(horseId)
-                .orElseThrow(() -> new Exception("Không tìm thấy ngựa!"));
-
-        if (!Boolean.TRUE.equals(horse.getIsLocked())) {
-            throw new Exception("Ngựa này hiện không bị khóa y tế, không cần mở khóa!");
-        }
-
-        horse.setIsLocked(false);
-
-        // Đặt lại health_status về trạng thái khỏe mạnh hợp lệ của DB (Ví dụ: "Healthy" hoặc "Khỏe mạnh")
-        horse.setHealthStatus("HEALTHY");
-
-        horseRepository.save(horse);
-        trainingLockHandler.onHorseUnlocked(horse);
-        auditTrail.record("VET_UNLOCK", "Horses", "isLocked=true",
-                "isLocked=false, health=HEALTHY | ngựa " + horse.getHorseName() + " (horse_id=" + horse.getHorseId() + ")");
+    public void releaseVetLock(Integer horseId) {
+        medicalRecoveryService.release(horseId);
     }
 
     // ==========================================
@@ -145,6 +149,7 @@ public class MedicalService {
     @Transactional(readOnly = true)
     public List<MedicalCaseDTO> getInboxCases(String status) {
         String st = StringUtils.hasText(status) && !"ALL".equalsIgnoreCase(status.trim()) ? status.trim().toUpperCase() : null;
+        // BR_F3_01: Người báo chỉ xem ca của mình, bác sĩ xem hộp thư chung.
         Integer reportedById = isCurrentUserVeterinarian() ? null : currentUser().getUserId();
         return vetCaseRepository.search(st, reportedById).stream().map(this::toCaseDTO).collect(Collectors.toList());
     }
@@ -153,25 +158,36 @@ public class MedicalService {
     @Transactional
     public MedicalCaseDTO reportCase(CaseReportRequestDTO dto) {
         User reporter = currentUser();
-        Horse horse = horseRepository.findById(dto.getHorseId())
+        Horse horse = horseRepository.findByIdForUpdate(dto.getHorseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ngựa với ID: " + dto.getHorseId()));
 
         checkReportAccess(horse, reporter);
         boolean isGroom = "Groom".equals(reporter.getRoleName());
+        com.horsetrack.equinecare.modules.training.entity.TrainingSession overdueSession = null;
         if (isGroom) {
             var session = currentSession(horse.getHorseId());
-            if (session != null) {
+            // BR_F3_01: Trong phiên gửi HLV, ngoài phiên hoặc khi HLV quá hạn thì lập ca thú y.
+            if (session != null && trainerOverdue(session)) {
+                overdueSession = session;
+            } else if (session != null) {
                 return reportToTrainer(horse, reporter, session, dto);
             }
         }
+        String description = dto.getDescription().trim();
+        if (overdueSession != null) {
+            description = simulationView.overdueDescription(overdueSession, description);
+        }
 
+        horse.setMedicalRecoveredAt(null);
+        horse.setMedicalRecoveryCaseId(null);
         VetCase vetCase = VetCase.builder()
                 .horse(horse)
                 .reportedBy(reporter)
                 .caseType(dto.getCaseType().trim())
-                .description(dto.getDescription().trim())
+                .description(description)
                 .severity(StringUtils.hasText(dto.getSeverity()) ? dto.getSeverity().toUpperCase() : "MEDIUM")
                 .source(isGroom ? "GROOM_REPORT" : "TRAINER_REQUEST")
+                .trainingDayId(overdueSession == null ? null : overdueSession.getSessionId())
                 .status("NEW")
                 .reportedAt(LocalDateTime.now())
                 .build();
@@ -222,7 +238,17 @@ public class MedicalService {
         vetCase.setOutcome(result.length() > 1000 ? result.substring(0, 1000) : result);
         vetCase.setAssignedVet(currentUser());
         vetCase.setStatus("MONITORING");
-        return toCaseDTO(vetCaseRepository.save(vetCase));
+        vetCaseRepository.save(vetCase);
+        if (Boolean.FALSE.equals(dto.getRequiresTreatment())) {
+            return closeCase(dto.getCaseId(), result + " | Tiếp tục theo dõi tình trạng");
+        }
+        if (Boolean.TRUE.equals(dto.getRequiresTreatment()) && !Boolean.TRUE.equals(vetCase.getHorse().getIsLocked())) {
+            VetLockRequestDTO lock = new VetLockRequestDTO();
+            lock.setHorseId(vetCase.getHorse().getHorseId());
+            lock.setReason(result);
+            applyVetLock(lock);
+        }
+        return toCaseDTO(vetCase);
     }
 
     /** Bác sĩ đóng ca khi không cần điều trị thêm (SRS màn hình 60). */
@@ -245,6 +271,12 @@ public class MedicalService {
         vetCase.setAssignedVet(vetCase.getAssignedVet() != null ? vetCase.getAssignedVet() : currentUser());
         vetCase.setClosedAt(LocalDateTime.now());
         VetCase saved = vetCaseRepository.save(vetCase);
+        appNotifications.push(saved.getHorse().getOwner(), "MEDICAL_CASE_CONCLUDED",
+                "Kết luận ca " + saved.getCaseCode(), saved.getOutcome(),
+                "/owner/horses/" + saved.getHorse().getHorseId());
+        appNotifications.push(saved.getReportedBy(), "MEDICAL_CASE_CONCLUDED",
+                "Kết luận ca " + saved.getCaseCode(), saved.getOutcome(),
+                "Groom".equals(saved.getReportedBy().getRoleName()) ? "/groom" : "/trainer");
         // Bác sĩ đóng ca mà không khóa huấn luyện: chỉ kết thúc buổi tập đang chờ, giáo án chạy tiếp
         Horse horse = saved.getHorse();
         if (horse != null && !Boolean.TRUE.equals(horse.getIsLocked())) {
