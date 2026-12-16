@@ -17,6 +17,8 @@ test('the trainer rewrites the guide of a running plan and can restore the defau
   await page.goto('/trainer/horses/h-bolt');
   await expect(page.getByTestId('horse-plan-guide')).toContainText('Giữ nhịp chạy đều');
   await expect(page.getByTestId('horse-plan-guide').locator('li')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'Lịch sử y tế' })).toBeVisible();
+  await expect(page.getByText('Lịch tiêm phòng')).toHaveCount(0);
 
   await page.getByTestId('edit-guide-KH-0013').click();
   await page.getByTestId('plan-guide-restore').click();
