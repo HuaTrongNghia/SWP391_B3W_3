@@ -85,7 +85,7 @@ const vi: LandingContent = {
     forYouLabel: 'Điều bạn nhận được',
     tabs: [
       { key: 'trainer', icon: 'trend', name: 'Huấn luyện viên', headline: 'Giữ phong độ cho ngựa', text: 'Huấn luyện viên trưởng lên giáo án, xếp lịch tập và đánh giá tiến bộ của ngựa sau mỗi buổi.', forYou: ['Giáo án phù hợp thể trạng ngựa', 'Nhận xét sau mỗi buổi tập', 'Đánh giá sẵn sàng trước mỗi giải'] },
-      { key: 'vet', icon: 'heart', name: 'Bác sĩ thú y', headline: 'Sức khỏe là trên hết', text: 'Bác sĩ thú y theo dõi sức khỏe, có quyền tạm dừng huấn luyện khi ngựa cần nghỉ ngơi hoặc điều trị.', forYou: ['Lịch tiêm phòng, tẩy giun', 'Điều trị theo phác đồ rõ ràng', 'Khám trước mỗi lần thi đấu'] },
+      { key: 'vet', icon: 'heart', name: 'Bác sĩ thú y', headline: 'Sức khỏe là trên hết', text: 'Bác sĩ thú y theo dõi sức khỏe, có quyền tạm dừng huấn luyện khi ngựa cần nghỉ ngơi hoặc điều trị.', forYou: ['Theo dõi ngựa thường xuyên', 'Điều trị theo phác đồ rõ ràng', 'Khám trước mỗi lần thi đấu'] },
       { key: 'groom', icon: 'task', name: 'Người chăm ngựa', headline: 'Chăm sóc mỗi ngày', text: 'Người chăm ngựa phụ trách từng khu chuồng: cho ăn, vệ sinh, dắt ngựa đi tập và báo ngay khi có sự cố.', forYou: ['Chăm sóc đúng giờ', 'Thực đơn theo chỉ định', 'Báo cáo sự cố kịp thời'] },
       { key: 'manager', icon: 'shield', name: 'Quản lý câu lạc bộ', headline: 'Người đồng hành của bạn', text: 'Quản lý câu lạc bộ duyệt hồ sơ, sắp xếp chuồng, lo hồ sơ thi đấu và giải đáp mọi thắc mắc của chủ ngựa.', forYou: ['Xét duyệt hồ sơ nhanh chóng', 'Hồ sơ đăng ký giải đấu', 'Hóa đơn rõ ràng theo kỳ'] },
     ],
@@ -160,7 +160,7 @@ const en: LandingContent = {
     forYouLabel: 'What you get',
     tabs: [
       { key: 'trainer', icon: 'trend', name: 'Trainer', headline: 'Keeping your horse in form', text: 'The head trainer plans training, schedules sessions and reviews progress after each one.', forYou: ['A plan that fits your horse', 'Feedback after every session', 'Readiness check before each race'] },
-      { key: 'vet', icon: 'heart', name: 'Veterinarian', headline: 'Health comes first', text: 'The vet monitors health and can pause training whenever your horse needs rest or treatment.', forYou: ['Vaccination & deworming schedule', 'Clear treatment protocols', 'Exam before every race'] },
+      { key: 'vet', icon: 'heart', name: 'Veterinarian', headline: 'Health comes first', text: 'The vet monitors health and can pause training whenever your horse needs rest or treatment.', forYou: ['Regular horse monitoring', 'Clear treatment protocols', 'Exam before every race'] },
       { key: 'groom', icon: 'task', name: 'Groom', headline: 'Care every day', text: 'Grooms look after each stable zone: feeding, cleaning, leading horses to training and reporting incidents.', forYou: ['Care on schedule', 'Diet as prescribed', 'Prompt incident reports'] },
       { key: 'manager', icon: 'shield', name: 'Club manager', headline: 'Your point of contact', text: 'The club manager approves horses, arranges stalls, handles race dossiers and answers owners’ questions.', forYou: ['Quick application review', 'Race entry dossiers', 'Clear periodic invoices'] },
     ],
