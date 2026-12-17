@@ -129,4 +129,3 @@ public class NutritionPlanController {
         List<NutritionTodayItemDTO> response = nutritionPlanService.getTodayNutritionPlan(horseId);
         return ResponseEntity.ok(ApiResponse.ok("Lấy thực đơn hôm nay thành công", response));
     }
-}
