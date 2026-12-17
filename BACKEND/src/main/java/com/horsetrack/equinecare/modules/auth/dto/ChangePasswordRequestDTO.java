@@ -22,7 +22,5 @@ public class ChangePasswordRequestDTO {
     private String confirmNewPassword;
 
     // Mã OTP gửi tới email qua POST /api/v1/account/change-password/otp
-    @NotBlank(message = "Mã OTP là bắt buộc")
-    @Pattern(regexp = "^\\d{6}$", message = "Mã OTP gồm đúng 6 chữ số")
-    private String otp;
+   
 }
