@@ -88,7 +88,13 @@ public class RaceProposalController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Đã gửi khiếu nại lên Quản lý CLB", raceProposalService.complaint(id, request)));
     }
 
-    
+    @PutMapping("/{id}/complaint-decision")
+    @PreAuthorize("hasAuthority('Club Manager')")
+    @Operation(summary = "Quản lý CLB duyệt khiếu nại", description = "{accept, note}. Chấp nhận khi còn suất: đề xuất về WAITING_VET_EXAM. Bác: giữ TRAINER_REJECTED.")
+    public ResponseEntity<ApiResponse<RaceProposalDTO>> complaintDecision(@PathVariable Integer id, @Valid @RequestBody ComplaintDecisionDTO request) {
+        RaceProposalDTO dto = raceProposalService.complaintDecision(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(Boolean.TRUE.equals(request.getAccept()) ? "Đã chấp nhận khiếu nại" : "Đã bác khiếu nại", dto));
+    }
 
     @GetMapping("/{id}/dossier")
     @PreAuthorize("hasAnyAuthority('Trainer', 'Horse Owner', 'Veterinarian', 'Club Manager')")
