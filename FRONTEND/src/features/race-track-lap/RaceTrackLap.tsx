@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { Panel } from '../../components/ui/Ht';
 import { LapBoard } from './LapBoard';
+import { revealTransform } from './chartScale';
 import { LapChart } from './LapChart';
 import { LapTip } from './LapTip';
 import { buildCheckpoints, CHECKPOINT_COUNT, coveredOnLap, isRunning, LAP_SECONDS, lapComplete, lapLength, lapPoints, latestMetric, measuredByTimeOnly, metresText, type LapPoint } from './lapData';
@@ -137,6 +138,11 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
     return now?.no === no && now.from === 'chart' ? now : { no, from: 'chart' };
   }), []);
 
+  const revealRef = useRef<SVGRectElement | null>(null);
+  useLayoutEffect(() => {
+    revealRef.current?.setAttribute('transform', revealTransform(replaying || stepping ? shownM / total : 1));
+  });
+
   const reached = points.filter((p) => isReached(p, shownM));
   const passed = reached.length - 1;
   const current = reached[reached.length - 1];
@@ -179,7 +185,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
           </div>
         {byTime ? <div className="ht-lap__board ht-lap__board--single">{timeChart}</div> : (
           <LapBoard session={session} metric={metric} passed={passed} shownM={shownM} total={total}>
-            <LapChart thresholds={session.thresholds} points={points} passed={current.no} fraction={replaying || stepping ? shownM / total : 1}
+            <LapChart thresholds={session.thresholds} points={points} passed={current.no} revealRef={revealRef}
               focusNo={focus?.no ?? null} showTip={focus?.from === 'chart'} onFocus={focusChart} />
           </LapBoard>
         )}
