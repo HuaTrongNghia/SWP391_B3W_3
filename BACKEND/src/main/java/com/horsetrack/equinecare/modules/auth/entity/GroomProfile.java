@@ -19,5 +19,6 @@ public class GroomProfile {
     @Column(name = "assigned_barn_zone", length = 50)
     private String assignedBarnZone;
 
-   
+    @Column(name = "shift_type", length = 20)
+    private String shiftType;
 }
