@@ -45,9 +45,10 @@ const reload = async (id: string) => {
 export const sessionsApi = {
   async getMySessions(actor: Actor) {
     const g = await me(actor);
-    const sessions = await get<TrainingSession[]>('/trainingSessions');
+    const [sessions, plans] = await Promise.all([get<TrainingSession[]>('/trainingSessions'), get<TrainingPlan[]>('/trainingPlans')]);
+    const trainerOf = (s: TrainingSession) => s.trainerName ?? plans.find((p) => p.id === s.planId)?.createdBy;
     const key = (s: TrainingSession) => s.date.split('/').reverse().join('') + s.time;
-    return { groom: g, sessions: sessions.filter((s) => s.groom === g.name).sort((a, b) => key(b).localeCompare(key(a))) };
+    return { groom: g, sessions: sessions.filter((s) => s.groom === g.name).map((s) => ({ ...s, trainerName: trainerOf(s) })).sort((a, b) => key(b).localeCompare(key(a))) };
   },
 
   async getSession(id: string, actor: Actor) {

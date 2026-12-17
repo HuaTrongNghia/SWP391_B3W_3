@@ -20,10 +20,10 @@ export const WeekView: React.FC<{ actor: Actor; sessions: TrainingSession[] }> =
     return days.flatMap((d) => d.tasks);
   }, [actor, monday]);
   const tasks = useMemo(() => week.data ?? [], [week.data]);
-  const entries = useMemo<TimetableEntry[]>(() => [
+  const entries: TimetableEntry[] = [
     ...sessions.map((s) => sessionEntry(s, 'groom')),
     ...tasks.map((t) => taskEntry(t, taskTarget(t))),
-  ], [sessions, tasks]);
+  ];
 
   const session = sessions.find((s) => `s-${s.id}` === openKey) ?? null;
   const task = tasks.find((t) => `t-${t.id}` === openKey) ?? null;

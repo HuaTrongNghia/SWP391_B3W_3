@@ -7,6 +7,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { PageHeader, useToast } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { DetailSheet, SessionDetail, WeekTimetable, mondayOf, sessionEntry, type TimetableEntry } from '../../../features/week-timetable';
+import { LateSessionsBanner, useMinuteTick } from '../../../features/session-late';
 import { TODAY } from './constants';
 import { EvaluateQueue, PausedBanners } from './ScheduleParts';
 import { AssignDialog } from './AssignDialog';
@@ -24,7 +25,8 @@ export const TrainerSchedule: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const sessions = useMemo(() => data?.sessions ?? [], [data]);
-  const entries = useMemo(() => sessions.map((s) => sessionEntry(s, 'trainer')), [sessions]);
+  useMinuteTick();
+  const entries = sessions.map((s) => sessionEntry(s, 'trainer'));
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
@@ -43,9 +45,10 @@ export const TrainerSchedule: React.FC = () => {
         actions={<button type="button" className="ht-btn ht-btn--primary" data-testid="assign-session-btn" onClick={() => setAssignAt({})}><Icon name="calendar" />Phân công phiên tập</button>} />
 
       <PausedBanners sessions={sessions.filter((s) => s.status === 'PAUSED_PENDING_TRAINER')} />
+      <LateSessionsBanner sessions={sessions} onOpen={(s) => setOpenId(`s-${s.id}`)} />
       <WeekTimetable monday={monday} today={TODAY} entries={entries} onWeek={setMonday} onOpen={open}
         onEmptySlot={(date, time) => setAssignAt({ date, time })}
-        legend={<><span><i style={{ background: 'var(--primary)' }} />Buổi tập</span><span><i style={{ background: 'var(--danger)' }} />Tạm dừng, chờ bạn quyết định</span><span>Rê chuột vào ô trống rồi bấm + để phân công nhanh</span></>} />
+        legend={<><span><i style={{ background: 'var(--primary)' }} />Buổi tập</span><span><i style={{ background: 'var(--danger)' }} />Bị trễ hoặc đang tạm dừng</span><span>Rê chuột vào ô trống rồi bấm + để phân công nhanh</span></>} />
 
       <div style={{ marginTop: 'var(--space-5)' }}>
         <EvaluateQueue sessions={sessions.filter((s) => s.status === 'COMPLETED' && !s.evaluation)} onEvaluate={setEvalFor} />
@@ -64,7 +67,7 @@ export const TrainerSchedule: React.FC = () => {
               </Link>
             </>
           )}>
-          <SessionDetail session={opened} />
+          <SessionDetail session={opened} trainerName={opened.trainerName ?? data.plans.find((p) => p.id === opened.planId)?.createdBy} />
         </DetailSheet>
       )}
       {assignAt && <AssignDialog data={data} initialDate={assignAt.date} initialTime={assignAt.time} onClose={() => setAssignAt(null)} onDone={assigned} />}

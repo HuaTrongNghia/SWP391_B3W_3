@@ -86,3 +86,32 @@ test('the groom replays a finished lap from the start with the demo button', asy
   await again.click();
   await expect(progress).toContainText('0/9 điểm');
 });
+
+for (const width of [1526, 1366, 390]) {
+  test(`the chart keeps its size while the distance counts up at ${width}px`, async ({ page }) => {
+    test.setTimeout(90000);
+    await signIn(page, 'Groom', 'Ngô Văn Sơn');
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/groom/sessions/S-0020');
+    const progress = page.getByTestId('lap-progress');
+    await expect(progress).toContainText('9/9 điểm');
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByTestId('lap-demo-again').click();
+    await expect(progress).toContainText('0/9 điểm');
+    const sizes = await page.evaluate(async () => {
+      const seen = new Set<string>();
+      const until = performance.now() + 40000;
+      const passed = () => Number(document.querySelector('[data-testid="lap-progress"]')?.textContent?.charAt(0));
+      while (performance.now() < until && passed() < 7) {
+        const chart = document.querySelector('[data-testid="live-hr-chart"]') as SVGSVGElement;
+        const board = document.querySelector('[data-testid="live-hr-section"]') as HTMLElement;
+        const a = chart.getBoundingClientRect(), b = board.getBoundingClientRect();
+        seen.add([a.width, a.height, a.left - b.left, a.top - b.top, b.height].map((v) => Math.round(v * 10) / 10).join(' '));
+        await new Promise(requestAnimationFrame);
+      }
+      return [...seen];
+    });
+    await expect(progress).toContainText(/[789]\/9 điểm/);
+    expect(sizes).toHaveLength(1);
+  });
+}

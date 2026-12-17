@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ownerApi } from '../../../api/ownerApi';
 import { useActor } from '../../../auth/AuthContext';
+import { sessionLateText } from '../../../features/session-late';
 import { useFetch } from '../../../hooks/useFetch';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { BackButton, Badge, Callout, money, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
@@ -66,8 +67,8 @@ export const OwnerHorseDetail: React.FC = () => {
                   <thead><tr><th>Ngày</th><th>Nội dung</th><th>Kết quả</th><th>HLV đánh giá</th></tr></thead>
                   <tbody>
                     {sessions.map((s) => {
-                      const late = (s.pausedReason ?? '').includes('chưa xác nhận');
-                      const [label, tone] = late ? ['Trễ — chưa xác nhận', 'warning' as const] : (SESSION_LABEL[s.status] ?? ['Khác', 'neutral' as const]);
+                      const late = (s.pausedReason ?? '').startsWith('Trễ') || !!sessionLateText(s);
+                      const [label, tone] = late ? ['Trễ — chưa hoàn thành', 'warning' as const] : (SESSION_LABEL[s.status] ?? ['Khác', 'neutral' as const]);
                       return (
                       <tr key={s.id} data-testid={late ? 'session-late' : undefined}>
                         <td className="ht-mono">{s.date}</td><td>{s.label}</td>

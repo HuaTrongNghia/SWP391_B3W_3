@@ -5,6 +5,7 @@ import { groomApi, sessionStartWindow } from '../../../api/groomApi';
 import { adjustmentText, guideOf, HR_TOLERANCE, hrAlert, minHrOf, planTrack, SESSION_LABEL, trackLabel } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
+import { LateBadge, sessionLateText } from '../../../features/session-late';
 import { useFetch } from '../../../hooks/useFetch';
 import { PATH } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
@@ -59,7 +60,7 @@ export const GroomSessionRun: React.FC = () => {
       <PageHeader crumbs={<BackButton fallback={PATH.groom.sessions} />}
         title={<>Phiên <span className="ht-mono">#{s.id}</span> · {s.horseName}</>}
         sub={<>{s.label} · <span className="ht-mono">{s.date}</span> {s.time} · {track}{plan.name ? <> · giáo án “{plan.name}”</> : null}</>}
-        badge={<span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge><MonitoringBadge status={s.monitoringStatus} /></span>} />
+        badge={<span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge><LateBadge text={sessionLateText(s)} /><MonitoringBadge status={s.monitoringStatus} /></span>} />
 
       {act.error && <Callout tone="danger" style={{ marginBottom: 16 }}>{act.error}</Callout>}
 

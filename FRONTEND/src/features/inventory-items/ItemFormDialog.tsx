@@ -3,6 +3,7 @@ import { USE_BACKEND } from '../../api/beClient';
 import { useAction } from '../../hooks/useAction';
 import { Icon } from '../../components/ui/Icon';
 import { Callout, Dialog } from '../../components/ui/Ht';
+import { UnitField } from '../medicine-units';
 import { ITEM_CATEGORIES, emptyItem, itemsApi, type ItemDraft } from './itemsApi';
 
 const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 12, alignItems: 'end' };
@@ -18,9 +19,10 @@ const Text: React.FC<{ id: string; label: string; value: string; onChange: (v: s
 export const ItemFormDialog: React.FC<{ beId: number | null; title: string; onClose: () => void; onDone: () => void }> = ({ beId, title, onClose, onDone }) => {
   const { busy, error, run } = useAction();
   const [d, setD] = useState<ItemDraft | null>(beId ? null : emptyItem);
+  const [savedUnit, setSavedUnit] = useState('');
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
-    if (beId) itemsApi.get(beId).then(setD).catch((e: Error) => setLoadError(e.message));
+    if (beId) itemsApi.get(beId).then((item) => { setD(item); setSavedUnit(item.unit); }).catch((e: Error) => setLoadError(e.message));
   }, [beId]);
   const set = <K extends keyof ItemDraft>(k: K, v: ItemDraft[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
   const save = async () => {
@@ -44,7 +46,7 @@ export const ItemFormDialog: React.FC<{ beId: number | null; title: string; onCl
               </select>
             </div>
             <Text id="item-group" label="Nhóm phụ" value={d.group} onChange={(v) => set('group', v)} placeholder="VD: Kháng viêm" />
-            <Text id="item-unit" label="Đơn vị tính" required value={d.unit} onChange={(v) => set('unit', v)} placeholder="VD: lọ, gói, kg" />
+            <UnitField category={d.category} value={d.unit} savedUnit={savedUnit} onChange={(v) => set('unit', v)} />
             <Text id="item-price" label="Đơn giá (đ)" required type="number" value={d.unitPrice} onChange={(v) => set('unitPrice', v)} />
             <Text id="item-safety" label="Ngưỡng an toàn" required type="number" value={d.safety} onChange={(v) => set('safety', v)} />
             <Text id="item-brand" label="Nhãn hiệu" value={d.brand} onChange={(v) => set('brand', v)} />

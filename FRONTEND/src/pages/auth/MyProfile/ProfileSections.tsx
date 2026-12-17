@@ -1,139 +1,118 @@
 import React, { useState } from 'react';
 import type { AuthUser } from '../../../api/mockData';
 import { authApi } from '../../../api/authApi';
-import { USE_BACKEND } from '../../../api/beClient';
 import { Icon } from '../../../components/ui/Icon';
-import { Callout, PHONE_RE, normalizePhone } from '../../../components/ui/Ht';
+import { PHONE_RE, normalizePhone, useToast } from '../../../components/ui/Ht';
 import { ROLE_LABEL } from '../../../components/layout/nav';
 
 const LICENSE_RE = /^[A-Za-z0-9][A-Za-z0-9\-_/.]{1,49}$/;
 
-export const ProfileDetails: React.FC<{ user: AuthUser; onUpdated: (patch: Partial<AuthUser>) => void }> = ({ user, onUpdated }) => {
+type EditKey = 'fullname' | 'phone' | 'license' | 'experience' | 'clinic';
+type ProfileInput = Parameters<typeof authApi.updateProfile>[0];
+interface EditRule { key: EditKey; raw: string; numeric?: boolean; placeholder?: string; check: (value: string) => string; patch: (value: string) => Partial<ProfileInput> }
+interface ProfileRow { label: string; value: string; mono?: boolean; edit?: EditRule }
+
+const rowsOf = (user: AuthUser): ProfileRow[] => {
   const isTrainer = user.role === 'HeadTrainer';
   const isVet = user.role === 'Veterinarian';
-  const [fullName, setFullName] = useState(user.fullname);
-  const [phone, setPhone] = useState(user.phone ?? '');
-  const [license, setLicense] = useState(user.licenseNumber ?? '');
-  const [experience, setExperience] = useState(user.experienceYears != null ? String(user.experienceYears) : '');
-  const [clinic, setClinic] = useState(user.clinicAffiliation ?? '');
+  const rows: ProfileRow[] = [
+    { label: 'Họ và tên', value: user.fullname, edit: {
+      key: 'fullname', raw: user.fullname,
+      check: (v) => (v.length < 2 || v.length > 100 ? 'Họ và tên từ 2 đến 100 ký tự.' : ''), patch: (v) => ({ fullName: v }),
+    } },
+    { label: 'Tên đăng nhập', value: user.username, mono: true },
+    { label: 'Email', value: user.email },
+    { label: 'Số điện thoại', value: user.phone || 'Chưa cập nhật', edit: {
+      key: 'phone', raw: user.phone ?? '', placeholder: '0912345678',
+      check: (v) => (v && !PHONE_RE.test(normalizePhone(v)) ? 'Số điện thoại không hợp lệ (ví dụ 0912345678).' : ''), patch: (v) => ({ phone: v ? normalizePhone(v) : '' }),
+    } },
+    { label: 'Mã người dùng', value: user.userId, mono: true },
+    { label: 'Vai trò', value: ROLE_LABEL[user.role] },
+  ];
+  if (isTrainer || isVet) {
+    rows.push({ label: 'Mã chứng chỉ / mã nhân viên', value: user.licenseNumber || 'Chưa cập nhật', mono: !!user.licenseNumber, edit: {
+      key: 'license', raw: user.licenseNumber ?? '',
+      check: (v) => (LICENSE_RE.test(v) ? '' : 'Mã chứng chỉ 2-50 ký tự, chỉ gồm chữ, số và - _ / .'), patch: (v) => ({ licenseNumber: v }),
+    } });
+  }
+  if (user.role === 'Groom') rows.push({ label: 'Khu phụ trách', value: user.specialization || 'Chưa cập nhật' });
+  if (isTrainer) {
+    rows.push({ label: 'Kinh nghiệm', value: user.experienceYears != null ? `${user.experienceYears} năm` : 'Chưa cập nhật', edit: {
+      key: 'experience', raw: user.experienceYears != null ? String(user.experienceYears) : '', numeric: true, placeholder: 'Số năm',
+      check: (v) => (/^\d{1,2}$/.test(v) && Number(v) <= 60 ? '' : 'Số năm kinh nghiệm từ 0 đến 60.'), patch: (v) => ({ experienceYears: Number(v) }),
+    } });
+  }
+  if (isVet) {
+    rows.push({ label: 'Phòng khám', value: user.clinicAffiliation || 'Chưa cập nhật', edit: {
+      key: 'clinic', raw: user.clinicAffiliation ?? '',
+      check: (v) => (!v || v.length > 150 ? 'Tên phòng khám từ 1 đến 150 ký tự.' : ''), patch: (v) => ({ clinicAffiliation: v }),
+    } });
+  }
+  return rows;
+};
+
+export const ProfileDetails: React.FC<{ user: AuthUser; onUpdated: (patch: Partial<AuthUser>) => void }> = ({ user, onUpdated }) => {
+  const toast = useToast();
+  const [editing, setEditing] = useState<EditKey | null>(null);
+  const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState('');
-  const save = async () => {
+
+  const start = (edit: EditRule) => { setEditing(edit.key); setDraft(edit.raw); setError(''); };
+  const stop = () => { setEditing(null); setError(''); };
+  const save = async (label: string, edit: EditRule) => {
+    if (busy) return;
+    const value = draft.trim();
+    const problem = edit.check(value);
+    if (problem) { setError(problem); return; }
+    if (value === edit.raw) { stop(); return; }
     setBusy(true);
     setError('');
-    setSaved('');
-    const phoneValue = phone.trim();
-    const licenseValue = license.trim();
-    const clinicValue = clinic.trim();
-    if (phoneValue && !PHONE_RE.test(normalizePhone(phoneValue))) {
-      setError('Số điện thoại không hợp lệ (ví dụ 0912345678)');
-      setBusy(false);
-      return;
-    }
-    if ((isTrainer || isVet) && licenseValue && !LICENSE_RE.test(licenseValue)) {
-      setError('Mã chứng chỉ 2-50 ký tự, chỉ gồm chữ, số và - _ / .');
-      setBusy(false);
-      return;
-    }
-    let experienceYears: number | undefined;
-    if (isTrainer && experience.trim()) {
-      const years = Number(experience);
-      if (!Number.isInteger(years) || years < 0 || years > 60) {
-        setError('Số năm kinh nghiệm từ 0 đến 60.');
-        setBusy(false);
-        return;
-      }
-      experienceYears = years;
-    }
-    if (isVet && clinicValue.length > 150) {
-      setError('Tên phòng khám tối đa 150 ký tự.');
-      setBusy(false);
-      return;
-    }
     try {
-      onUpdated(await authApi.updateProfile({
-        fullName,
-        phone: phoneValue ? normalizePhone(phoneValue) : '',
-        licenseNumber: (isTrainer || isVet) && licenseValue ? licenseValue : undefined,
-        experienceYears,
-        clinicAffiliation: isVet && clinicValue ? clinicValue : undefined,
-      }));
-      setSaved('Đã cập nhật thông tin cá nhân.');
+      onUpdated(await authApi.updateProfile({ fullName: user.fullname, phone: user.phone ? normalizePhone(user.phone) : '', ...edit.patch(value) }, user.userId));
+      toast(`Đã cập nhật ${label.toLowerCase()}.`);
+      stop();
     } catch (e) {
       setError((e as { message?: string }).message ?? 'Không lưu được hồ sơ.');
     } finally {
       setBusy(false);
     }
   };
-  const rows: [string, string, boolean?][] = [
-    ['Họ và tên', user.fullname],
-    ['Tên đăng nhập', user.username, true],
-    ['Email', user.email],
-    ['Số điện thoại', user.phone],
-    ['Mã người dùng', user.userId, true],
-    ['Vai trò', ROLE_LABEL[user.role]],
-  ];
-  if (isTrainer || isVet) {
-    rows.push(['Mã chứng chỉ / mã nhân viên', user.licenseNumber || 'Chưa cập nhật', true]);
-  }
-  if (user.role === 'Groom') {
-    rows.push(['Khu phụ trách', user.specialization || 'Chưa cập nhật']);
-  }
-  if (isTrainer || isVet) {
-    if (user.experienceYears != null) rows.push(['Kinh nghiệm', `${user.experienceYears} năm`]);
-    if (user.clinicAffiliation) rows.push(['Phòng khám', user.clinicAffiliation]);
-  }
+
   return (
     <section className="ht-card">
       <div className="ht-card__title-row">
         <div>
           <h2 className="ht-card__title">Thông tin người dùng</h2>
-          <p className="ht-card__sub">Dữ liệu lấy từ tài khoản đăng nhập hiện tại.</p>
+          <p className="ht-card__sub">Bấm biểu tượng bút để sửa. Mục có ổ khóa không sửa được.</p>
         </div>
         <Icon name="usercircle" size={22} style={{ color: 'var(--primary-light)' }} />
       </div>
       <dl className="ht-profile-details">
-        {rows.map(([label, value, mono]) => (
+        {rowsOf(user).map(({ label, value, mono, edit }) => (
           <React.Fragment key={label}>
-            <dt>{label}</dt>
-            <dd className={mono ? 'ht-mono' : undefined}>{value}</dd>
+            <dt className={edit ? undefined : 'is-locked'}>{label}</dt>
+            <dd className={edit ? undefined : 'is-locked'} data-testid={edit ? `profile-row-${edit.key}` : undefined}>
+              {edit && editing === edit.key ? (
+                <form className="ht-profile-edit" onSubmit={(e) => { e.preventDefault(); void save(label, edit); }}>
+                  <input className="ht-input" data-testid={`profile-${edit.key}`} aria-label={label} autoFocus inputMode={edit.numeric ? 'numeric' : undefined} placeholder={edit.placeholder}
+                    aria-invalid={!!error || undefined} value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') stop(); }} />
+                  <button type="submit" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="profile-save" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+                  <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="profile-cancel" disabled={busy} onClick={stop}>Hủy</button>
+                  {error && <div className="ht-error" role="alert" data-testid="profile-save-error"><Icon name="alert" /><span>{error}</span></div>}
+                </form>
+              ) : (
+                <>
+                  <span className={mono ? 'ht-mono' : undefined}>{value}</span>
+                  {edit
+                    ? <button type="button" className="ht-profile-pen" data-testid={`profile-edit-${edit.key}`} aria-label={`Sửa ${label.toLowerCase()}`} title={`Sửa ${label.toLowerCase()}`} disabled={busy} onClick={() => start(edit)}><Icon name="edit" size={16} /></button>
+                    : <Icon name="lock" size={14} />}
+                </>
+              )}
+            </dd>
           </React.Fragment>
         ))}
       </dl>
-      {USE_BACKEND && (
-        <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
-          <label className="ht-field">
-            <span className="ht-label">Họ và tên</span>
-            <input className="ht-input" data-testid="profile-fullname" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          </label>
-          <label className="ht-field">
-            <span className="ht-label">Số điện thoại</span>
-            <input className="ht-input" data-testid="profile-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0912345678" />
-          </label>
-          {(isTrainer || isVet) && (
-            <label className="ht-field">
-              <span className="ht-label">Mã chứng chỉ / mã nhân viên</span>
-              <input className="ht-input" data-testid="profile-license" value={license} onChange={(e) => setLicense(e.target.value)} placeholder="Để trống nếu giữ nguyên" />
-            </label>
-          )}
-          {isTrainer && (
-            <label className="ht-field">
-              <span className="ht-label">Số năm kinh nghiệm</span>
-              <input className="ht-input" data-testid="profile-experience" inputMode="numeric" value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="Để trống nếu giữ nguyên" />
-            </label>
-          )}
-          {isVet && (
-            <label className="ht-field">
-              <span className="ht-label">Phòng khám</span>
-              <input className="ht-input" data-testid="profile-clinic" value={clinic} onChange={(e) => setClinic(e.target.value)} placeholder="Để trống nếu giữ nguyên" />
-            </label>
-          )}
-          {error && <Callout tone="danger" testId="profile-save-error">{error}</Callout>}
-          {saved && <Callout tone="success">{saved}</Callout>}
-          <button type="button" className="ht-btn ht-btn--primary" data-testid="profile-save" disabled={busy} onClick={() => { void save(); }}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>
-        </div>
-      )}
     </section>
   );
 };

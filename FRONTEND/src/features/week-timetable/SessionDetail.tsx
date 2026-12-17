@@ -2,11 +2,12 @@ import React from 'react';
 import type { CareTask } from '../../api/groomApi/types';
 import { guideOf, SESSION_LABEL, type TrainingSession } from '../../api/trainerApi';
 import { Badge } from '../../components/ui/Ht';
+import { LateBadge, sessionLateText } from '../session-late';
 import { slotText, TASK_TYPE_LABEL } from './logic';
 
 const metres = (v?: number | null) => (v ? `${v.toLocaleString('vi-VN')} m` : '—');
 
-export const SessionDetail: React.FC<{ session: TrainingSession; tasks?: CareTask[]; extra?: React.ReactNode }> = ({ session: s, tasks, extra }) => {
+export const SessionDetail: React.FC<{ session: TrainingSession; trainerName?: string; tasks?: CareTask[]; extra?: React.ReactNode }> = ({ session: s, trainerName = s.trainerName, tasks, extra }) => {
   const guide = s.staffGuide ?? guideOf(s.planType);
   const hr = s.thresholds.hrMin ? `${s.thresholds.hrMin} – ${s.thresholds.hr} bpm` : `≤ ${s.thresholds.hr} bpm`;
   return (
@@ -17,10 +18,11 @@ export const SessionDetail: React.FC<{ session: TrainingSession; tasks?: CareTas
         <dt>Nội dung buổi tập</dt><dd>{s.label}{s.planType && s.planType !== s.label ? ` · ${s.planType}` : ''}</dd>
         <dt>Ngày · giờ</dt><dd><span className="ht-mono">{s.date} {s.time}</span> · {slotText(s.time)}</dd>
         <dt>Đường chạy</dt><dd>{s.track || '—'}</dd>
+        <dt>HLV trưởng</dt><dd data-testid="tt-session-trainer">{trainerName || '—'}</dd>
         <dt>Mã phu thực hiện</dt><dd>{s.groom || '—'}</dd>
         <dt>Ngưỡng an toàn</dt><dd className="ht-mono">{hr} · tốc độ ≤ {s.thresholds.speed} km/h</dd>
         <dt>Quãng đường</dt><dd className="ht-mono">{metres(s.totalDistanceM)}{s.targetSpeedKmh ? ` · mục tiêu ${s.targetSpeedKmh} km/h` : ''}</dd>
-        <dt>Trạng thái</dt><dd><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge>{s.confirmed === false && s.status === 'SCHEDULED' ? <span className="sub"> Mã phu chưa xác nhận nhận phiên</span> : null}</dd>
+        <dt>Trạng thái</dt><dd><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge> <LateBadge text={sessionLateText(s)} />{s.confirmed === false && s.status === 'SCHEDULED' ? <span className="sub"> Mã phu chưa xác nhận nhận phiên</span> : null}</dd>
         {s.evaluation && <><dt>Phong độ</dt><dd>{s.evaluation.score}/10 · {s.evaluation.comment}</dd></>}
         {s.pausedReason && <><dt>Lý do tạm dừng</dt><dd>{s.pausedReason}</dd></>}
       </dl>

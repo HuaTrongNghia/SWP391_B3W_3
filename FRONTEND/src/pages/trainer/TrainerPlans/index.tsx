@@ -7,6 +7,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, StatCard, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { EditGuideButton } from '../../../features/plan-guide';
+import { newestFirst } from '../../../features/training-admin/newestFirst';
 import { CancelPlanDialog, ResumePlanDialog } from './PlanActionDialogs';
 
 type Filter = 'planned' | 'running' | 'paused' | 'history';
@@ -18,7 +19,7 @@ export const TrainerPlans: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('running');
   const [dialog, setDialog] = useState<{ kind: 'cancel' | 'resume'; plan: TrainingPlan } | null>(null);
   const plans = useMemo(() => data?.plans ?? [], [data]);
-  const list = useMemo(() => plans.filter((p) => MATCH[filter].includes(p.status)), [plans, filter]);
+  const list = useMemo(() => plans.filter((p) => MATCH[filter].includes(p.status)).sort(newestFirst), [plans, filter]);
 
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
@@ -52,7 +53,7 @@ export const TrainerPlans: React.FC = () => {
         <Panel>
           <div className="ht-table-scroll">
             <table className="ht-table ht-table--actions">
-              <thead><tr><th>Mã</th><th>Ngựa</th><th>Tên giáo án</th><th>Thời gian</th><th>Thông số tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+              <thead><tr><th>Mã</th><th>Ngựa</th><th>Tên giáo án</th><th>HLV trưởng</th><th>Thời gian</th><th>Thông số tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
               <tbody>
                 {list.map((p) => {
                   const ph = p.phases.find((x) => x.no === p.currentPhase);
@@ -61,6 +62,7 @@ export const TrainerPlans: React.FC = () => {
                       <td className="id">{p.id}</td>
                       <td><Link className="strong" to={`/trainer/horses/${p.horseId}`}>{p.horseName}</Link></td>
                       <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>
+                      <td data-testid={`plan-trainer-${p.id}`}>{p.createdBy || '—'}</td>
                       <td className="mono" style={{ whiteSpace: 'nowrap' }}>
                         {p.startDate}{p.startTime ? ` ${p.startTime}` : ''}
                         <span className="sub">{p.endDate ? `→ ${p.endDate}${p.endTime ? ` ${p.endTime}` : ''}` : 'chưa có ngày kết thúc'}</span>

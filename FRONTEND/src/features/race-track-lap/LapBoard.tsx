@@ -3,11 +3,11 @@ import { HR_TOLERANCE, minHrOf } from '../../api/trainerApi/labels';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { CHECKPOINT_COUNT, metresText, type LapMetric } from './lapData';
 
-const Stat: React.FC<{ tone: 'heart' | 'speed' | 'distance'; value: React.ReactNode; label: string; testId: string; danger?: boolean; children: React.ReactNode }> = ({ tone, value, label, testId, danger, children }) => (
+const Stat: React.FC<{ tone: 'heart' | 'speed' | 'distance'; value: string; widest: string; label: string; testId: string; danger?: boolean; children: React.ReactNode }> = ({ tone, value, widest, label, testId, danger, children }) => (
   <div className="ht-lap__stat" data-tone={tone}>
     <i aria-hidden="true">{children}</i>
     <dt>{label}</dt>
-    <dd data-testid={testId} data-danger={danger || undefined}>{value}</dd>
+    <dd data-danger={danger || undefined}><span data-testid={testId}>{value}</span><span className="ht-lap__widest" aria-hidden="true">{widest}</span></dd>
   </div>
 );
 
@@ -24,13 +24,13 @@ export const LapBoard: React.FC<{ session: TrainingSession; metric: LapMetric; p
   return (
     <div className="ht-lap__board" data-testid="live-hr-section">
       <dl className="ht-lap__stats">
-        <Stat tone="heart" testId="lap-hr" value={`${metric.hr} bpm`} label={`Ngưỡng trên (${thresholds.hr})`} danger={metric.issue}>
+        <Stat tone="heart" testId="lap-hr" value={`${metric.hr} bpm`} widest="000 bpm" label={`Ngưỡng trên (${thresholds.hr})`} danger={metric.issue}>
           <svg viewBox="0 0 24 24" fill="#e02f45"><path d="M12 21.200C5 16 1.8 12.3 1.8 8.300A5.4 5.4 0 0 1 12 5.800a5.4 5.4 0 0 1 10.2 2.500c0 4-3.2 7.7-10.2 12.900z" /></svg>
         </Stat>
-        <Stat tone="speed" testId="lap-speed" value={`${metric.speed} km/h`} label="Tốc độ (km/h)">
+        <Stat tone="speed" testId="lap-speed" value={`${metric.speed} km/h`} widest="00.0 km/h" label="Tốc độ (km/h)">
           <svg viewBox="0 0 24 24" fill="none" stroke="#6a35b5" strokeWidth="2" strokeLinecap="round"><path d="M5.5 19a9.5 9.5 0 1 1 13 0M12 14l4.2-5.200M4.8 12.500h1.500M12 5v1.500M17.7 12.500h1.5" /><circle cx="12" cy="14" r="1.6" fill="#6a35b5" /></svg>
         </Stat>
-        <Stat tone="distance" testId="lap-progress" value={`${passed}/${CHECKPOINT_COUNT} điểm · ${metresText(Math.min(shownM, total))} / ${metresText(total)}`} label="Khoảng cách">
+        <Stat tone="distance" testId="lap-progress" value={`${passed}/${CHECKPOINT_COUNT} điểm · ${metresText(Math.min(shownM, total))} / ${metresText(total)}`} widest={`${CHECKPOINT_COUNT}/${CHECKPOINT_COUNT} điểm · ${metresText(total)} / ${metresText(total)}`.replace(/\d/g, '0')} label="Khoảng cách">
           <svg viewBox="0 0 24 24" fill="none" stroke="#1f9d6c" strokeWidth="2.2" strokeLinecap="round"><path d="M6 17.500c1-5 4-1 6.5-3.500S11 7 17.5 6.5" /><circle cx="5.8" cy="18" r="2.7" fill="#1f9d6c" /><circle cx="18" cy="6.2" r="2.7" fill="#1f9d6c" /></svg>
         </Stat>
       </dl>

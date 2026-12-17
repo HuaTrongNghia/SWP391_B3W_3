@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { SESSION_LABEL, TrainingSession } from '../../../api/trainerApi';
 import { Badge } from '../../../components/ui/Ht';
+import { LateBadge, sessionLateText } from '../../../features/session-late';
 
 export const SessionTable: React.FC<{ sessions: TrainingSession[] }> = ({ sessions }) => (
   <>
@@ -17,7 +18,7 @@ export const SessionTable: React.FC<{ sessions: TrainingSession[] }> = ({ sessio
                 <td className="mono">{s.date.slice(0, 5)} {s.time}</td>
                 <td>{s.label}<span className="sub">{s.track}</span></td>
                 <td className="mono" style={max && max >= s.thresholds.hr ? { color: 'var(--danger-ink)', fontWeight: 600 } : undefined}>{max ? `${max} bpm` : '—'}</td>
-                <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge></td>
+                <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge> <LateBadge text={sessionLateText(s)} /></td>
                 <td>{s.evaluation ? <span className="ht-score-chip">{s.evaluation.score}/10</span> : '—'}</td>
               </tr>
             );
