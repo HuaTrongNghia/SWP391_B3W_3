@@ -17,7 +17,7 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
     { role: 'HeadTrainer', fullName: '', username: '', email: '', phone: '', password: '' },
     (v) => ({
       fullName: v.fullName.trim() ? undefined : 'Vui lòng nhập họ và tên',
-      username: !v.username.trim() ? 'Vui lòng nhập tên đăng nhập' : !USERNAME_RE.test(v.username.trim()) ? USERNAME_RULE : undefined,
+      username: !v.username.trim() ? 'Vui lòng nhập tên đăng nhập' : !USERNAME_RE.test(v.username.trim()) ? USERNAME_RULE : PHONE_RE.test(v.username.trim()) ? 'Tên đăng nhập không được có dạng số điện thoại.' : undefined,
       email: !v.email.trim() ? 'Vui lòng nhập email' : !EMAIL_RE.test(v.email.trim()) ? EMAIL_RULE : undefined,
       phone: !v.phone.trim() ? 'Vui lòng nhập số điện thoại' : !PHONE_RE.test(normalizePhone(v.phone)) ? PHONE_RULE : undefined,
       password: !v.password ? 'Vui lòng nhập mật khẩu tạm' : !PASSWORD_RE.test(v.password) ? PASSWORD_RULE : undefined,
@@ -26,6 +26,8 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
   const role = form.values.role as StaffRole;
   const supported = (r: StaffRole) => !USE_BACKEND || !!BE_STAFF_ROLE[r];
   const setRole = (r: StaffRole) => form.setValues((s) => ({ ...s, role: r }));
+
+  const problems = error.split('\n').filter(Boolean);
 
   const submit = async () => {
     if (!form.check()) return;
@@ -43,8 +45,13 @@ export const CreateStaffDialog: React.FC<{ onClose: () => void; onDone: (u: Mana
   return (
     <Dialog open onClose={onClose} icon="usercog" tone="brand" width={640} busy={busy} busyLabel="Đang tạo…"
       title="Tạo tài khoản nhân viên" sub="Nhân viên không tự đăng ký. Quản lý CLB tạo tài khoản và gửi tên đăng nhập + mật khẩu tạm cho nhân viên."
-      confirmLabel="Tạo tài khoản" onConfirm={submit}>
-      {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
+      confirmLabel="Tạo tài khoản" onConfirm={submit} testId="create-staff-dialog">
+      {problems.length === 1 && <Callout tone="danger" testId="create-staff-error" style={{ marginBottom: 14 }}>{problems[0]}</Callout>}
+      {problems.length > 1 && (
+        <Callout tone="danger" testId="create-staff-error" style={{ marginBottom: 14 }} title={`Có ${problems.length} lỗi cần sửa:`}>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        </Callout>
+      )}
 
       <div className="ht-label" style={{ marginBottom: 8 }}>Vai trò</div>
       <div className="ht-roles" style={{ marginBottom: 16 }}>

@@ -24,6 +24,30 @@ test('the manager corrects the email of an unconfirmed staff account', async ({ 
   await expect(page.locator('tr', { hasText: 'nvmoi' })).toContainText('vanmoi@horsetrack.vn');
 });
 
+test('creating a staff account reports every duplicate in a single message', async ({ page }) => {
+  await signIn(page, 'ClubManager');
+  await page.goto('/manager/users');
+  await page.getByTestId('create-staff-btn').click();
+  const dialog = page.getByTestId('create-staff-dialog');
+  await dialog.locator('#fullName').fill('Nhân Viên Trùng');
+  await dialog.locator('#username').fill('DucHung');
+  await dialog.locator('#password').fill('Matkhau@123');
+  await dialog.locator('#email').fill('Minh@horsetrack.vn');
+  await dialog.locator('#phone').fill('0912 345 678');
+  await dialog.getByTestId('dialog-confirm').click();
+  const error = page.getByTestId('create-staff-error');
+  await expect(error).toHaveCount(1);
+  await expect(error.getByRole('listitem')).toHaveText(['Tên đăng nhập đã tồn tại.', 'Email đã được sử dụng.', 'Số điện thoại đã được sử dụng.']);
+  await dialog.locator('#username').fill('nvkhongtrung');
+  await dialog.locator('#email').fill('nvkhongtrung@horsetrack.vn');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(error).toHaveText('Số điện thoại đã được sử dụng.');
+  await dialog.locator('#phone').fill('0987000222');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('tr', { hasText: 'nvkhongtrung' }).first()).toBeVisible();
+});
+
 test('the manager deletes a staff account created by mistake', async ({ page }) => {
   await signIn(page, 'ClubManager');
   await page.goto('/manager/users');
