@@ -13,6 +13,8 @@ public class TrainerScheduleDTO implements SimulationFields {
     private LocalDateTime sessionDate;
     private String activityType;
     private String status;
+    private Boolean late;
+    private Long lateMinutes;
     private String planName;
     private String planType;
     private String trackType;

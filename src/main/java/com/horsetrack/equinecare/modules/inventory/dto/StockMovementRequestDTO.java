@@ -34,7 +34,7 @@ public class StockMovementRequestDTO {
     @Digits(integer = 8, fraction = 2, message = "Số lượng tối đa 2 chữ số thập phân")
     private Double quantity;
 
-    // Bắt buộc khi RECEIVE; tùy chọn với các loại còn lại (nếu có thì trừ/cộng đúng lô đó)
+    // RECEIVE: bỏ trống để BE tự sinh số lô. Các loại khác có thể chỉ định lô.
     @Size(max = 50, message = "Số lô (lotNo) không được vượt quá 50 ký tự")
     private String lotNo;
 
