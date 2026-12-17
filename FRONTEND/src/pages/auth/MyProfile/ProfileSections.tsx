@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { AuthUser } from '../../../api/mockData';
 import { authApi } from '../../../api/authApi';
 import { USE_BACKEND } from '../../../api/beClient';
@@ -138,15 +137,3 @@ export const ProfileDetails: React.FC<{ user: AuthUser; onUpdated: (patch: Parti
     </section>
   );
 };
-
-export const SecurityCard: React.FC = () => (
-  <section className="ht-card ht-profile-security">
-    <div>
-      <h2 className="ht-card__title">Bảo mật tài khoản</h2>
-      <p className="ht-card__sub">Bạn có thể cập nhật mật khẩu bất cứ lúc nào để bảo vệ tài khoản.</p>
-    </div>
-    <Link className="ht-btn ht-btn--secondary ht-btn--sm" to="/change-password">
-      <Icon name="key" size={15} /> Đổi mật khẩu
-    </Link>
-  </section>
-);

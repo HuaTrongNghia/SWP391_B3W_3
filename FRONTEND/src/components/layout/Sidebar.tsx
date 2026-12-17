@@ -28,7 +28,6 @@ export const Sidebar: React.FC = () => {
       ))}
       <span className="ht-side__spacer" />
       <NavLink to="/my-profile" className="ht-side__item" data-testid="nav-my-profile"><Icon name="usercircle" /><span>Hồ sơ cá nhân</span></NavLink>
-      <NavLink to="/change-password" className="ht-side__item" data-testid="nav-change-password"><Icon name="key" /><span>Đổi mật khẩu</span></NavLink>
     </nav>
   );
 };

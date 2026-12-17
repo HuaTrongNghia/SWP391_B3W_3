@@ -32,3 +32,13 @@ test('profile fields follow each staff role', async ({ page }) => {
   await expect(page.getByText('Mã chứng chỉ / mã nhân viên', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Chuyên môn', { exact: true })).toHaveCount(0);
 });
+
+test('change password opens from the profile header only, not from the sidebar', async ({ page }) => {
+  await signIn(page, 'HorseOwner');
+  await expect(page.getByTestId('nav-change-password')).toHaveCount(0);
+  await page.getByTestId('nav-my-profile').click();
+  await expect(page.getByText('Bảo mật tài khoản')).toHaveCount(0);
+  await page.getByTestId('profile-change-password').click();
+  await expect(page).toHaveURL(/\/change-password$/);
+  await expect(page.getByTestId('page-title')).toHaveText('Đổi mật khẩu');
+});
