@@ -22,7 +22,8 @@ const MIN_DISTANCE = 45;
 const MAX_DISTANCE = 210;
 const WIDE_ASPECT = 16 / 9;
 const HALF_FOV = THREE.MathUtils.degToRad(16);
-const LOWER_VIEW = 0.058;
+const WORLD_RISE = 0.058;
+const WORLD_MIDDLE = 0.162;
 const FLAG_COLORS: Record<FlagState, number> = { pending: 0xa9b3bd, passed: 0x149a63, warning: 0xe0402f };
 
 const disposeScene = (scene: THREE.Scene) => scene.traverse((o) => {
@@ -114,7 +115,7 @@ export const createTrackScene = (
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan((Math.tan(HALF_FOV) * WIDE_ASPECT) / camera.aspect));
-    camera.setViewOffset(w, h, 0, -LOWER_VIEW * w, w, h);
+    camera.setViewOffset(w, h, 0, h / 2 - (WORLD_MIDDLE + WORLD_RISE) * w, w, h);
     refresh();
   };
   const observer = new ResizeObserver(resize);

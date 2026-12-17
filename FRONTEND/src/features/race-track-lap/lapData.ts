@@ -108,3 +108,5 @@ export const latestMetric = (s: TrainingSession): LapMetric | null => {
   const last = s.readings[s.readings.length - 1];
   return last && !finished(s) ? { hr: last.hr, speed: last.speed, issue: !last.recovery && !!readingIssue(last, s.thresholds) } : null;
 };
+
+export const canReplayLap = (s: TrainingSession) => !isRunning(s) && coveredOnLap(s, buildCheckpoints(s)) > 0;

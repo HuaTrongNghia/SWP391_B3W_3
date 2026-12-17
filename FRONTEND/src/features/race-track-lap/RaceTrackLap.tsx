@@ -12,12 +12,13 @@ const isReached = (p: LapPoint, shownM: number) => !!p.start || (!!p.reading && 
 const flagState = (p: LapPoint, shownM: number): FlagState => (!isReached(p, shownM) ? 'pending' : p.issue ? 'warning' : 'passed');
 const LIVE_STEP_MS = 1700;
 const TIP_HEIGHT = 170;
+const WORLD_SHARE = 0.315;
 const GALLOPING_HORSE_URL = '/models/galloping-horse.glb';
 
 export interface LapControl { label: string; onStart?: () => void }
 type Focus = { no: number; from: 'flag' | 'chart' };
 
-export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: React.ReactNode; control?: LapControl }> = ({ session, timeChart, control }) => {
+export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: React.ReactNode; control?: LapControl; replayRequest?: number }> = ({ session, timeChart, control, replayRequest = 0 }) => {
   const checkpoints = useMemo(() => buildCheckpoints(session), [session]);
   const points = useMemo(() => lapPoints(checkpoints), [checkpoints]);
   const total = lapLength(session);
@@ -26,6 +27,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
   const complete = lapComplete(checkpoints);
 
   const host = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<TrackScene | null>(null);
   const flagEls = useRef<(HTMLButtonElement | null)[]>([]);
   const flagSpots = useRef<FlagPoint[]>([]);
@@ -110,6 +112,15 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
   }, [replaying, held, complete, covered, total, metresPerMs]);
 
   const startReplay = () => { replayFrom.current = performance.now(); setHeld(false); setReplayM(0); };
+  const handledRequest = useRef(replayRequest);
+  useEffect(() => {
+    if (handledRequest.current === replayRequest) return;
+    handledRequest.current = replayRequest;
+    replayFrom.current = performance.now();
+    setHeld(false);
+    setReplayM(0);
+    stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [replayRequest]);
   const togglePlay = () => {
     if (replayM === null) { startReplay(); return; }
     if (held) replayFrom.current = performance.now() - replayM / metresPerMs;
@@ -119,7 +130,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
     const spot = flagSpots.current[no - 1];
     const stage = host.current;
     setFocus({ no, from: 'flag' });
-    setTipAt(spot && stage ? { x: spot.x, y: Math.max(8, Math.min(spot.y - 60, stage.clientHeight - TIP_HEIGHT)), side: spot.x > stage.clientWidth / 2 ? 'left' : 'right' } : null);
+    setTipAt(spot && stage ? { x: spot.x, y: Math.max(8, Math.min(spot.y - 60, stage.clientWidth * WORLD_SHARE - TIP_HEIGHT)), side: spot.x > stage.clientWidth / 2 ? 'left' : 'right' } : null);
   };
   const focusChart = useCallback((no: number | null) => setFocus((now) => {
     if (no === null) return null;
@@ -145,7 +156,8 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
         </button>
       )}>
       <div className="ht-panel__body ht-lap">
-        <div className="ht-lap__stage" data-testid="lap-stage">
+        <div ref={stageRef} className="ht-lap__scene" data-testid="lap-stage">
+          <div className="ht-lap__view">
           <div ref={host} className="ht-lap__canvas" data-testid="lap-canvas" />
           {failed && <div className="ht-empty" data-testid="lap-error">Trình duyệt không hiển thị được sân 3D. Xem số đo ở biểu đồ bên dưới.</div>}
           {!failed && points.slice(1).map((p, i) => (
@@ -155,11 +167,6 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
               <svg viewBox="-2 -2 46 56" aria-hidden="true"><path d="M21 51 13 40.4A20 20 0 1 1 29 40.4Z" /><text x="21" y="28.5">{p.no}</text></svg>
             </button>
           ))}
-          {focus?.from === 'flag' && tipAt && (
-            <div className="ht-lap__tipwrap" data-side={tipAt.side} style={{ transform: `translate(${tipAt.x}px, ${tipAt.y}px)` }}>
-              <LapTip point={points[focus.no]} reached={isReached(points[focus.no], shownM)} testId="lap-flag-tooltip" />
-            </div>
-          )}
           <div className="ht-lap__zoom" role="group" aria-label="Điều khiển sân đua">
             <button type="button" data-testid="lap-zoom-in" aria-label="Phóng to" disabled={!ready} onClick={() => sceneRef.current?.zoom(0.85)}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M10 2v16M2 10h16" /></svg></button>
             <button type="button" data-testid="lap-zoom-out" aria-label="Thu nhỏ" disabled={!ready} onClick={() => sceneRef.current?.zoom(1.18)}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 10h16" /></svg></button>
@@ -169,17 +176,23 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
               </button>
             )}
           </div>
-        </div>
-        <div className="ht-lap__legend">
-          <span><i data-state="pending" />Chưa qua</span><span><i data-state="passed" />Đã qua, trong ngưỡng</span><span><i data-state="warning" />Đã qua, vượt ngưỡng</span>
-          <span className="sub">Rê chuột vào số trên cờ để xem chỉ số · kéo để xoay sân</span>
-        </div>
-        {byTime ? timeChart : (
+          </div>
+        {byTime ? <div className="ht-lap__board ht-lap__board--single">{timeChart}</div> : (
           <LapBoard session={session} metric={metric} passed={passed} shownM={shownM} total={total}>
             <LapChart thresholds={session.thresholds} points={points} passed={current.no} fraction={replaying || stepping ? shownM / total : 1}
               focusNo={focus?.no ?? null} showTip={focus?.from === 'chart'} onFocus={focusChart} />
           </LapBoard>
         )}
+          {focus?.from === 'flag' && tipAt && (
+            <div className="ht-lap__tipwrap" data-side={tipAt.side} style={{ transform: `translate(${tipAt.x}px, ${tipAt.y}px)` }}>
+              <LapTip point={points[focus.no]} reached={isReached(points[focus.no], shownM)} testId="lap-flag-tooltip" />
+            </div>
+          )}
+        </div>
+        <div className="ht-lap__legend">
+          <span><i data-state="pending" />Chưa qua</span><span><i data-state="passed" />Đã qua, trong ngưỡng</span><span><i data-state="warning" />Đã qua, vượt ngưỡng</span>
+          <span className="sub">Rê chuột vào số trên cờ để xem chỉ số · kéo để xoay sân</span>
+        </div>
       </div>
     </Panel>
   );
