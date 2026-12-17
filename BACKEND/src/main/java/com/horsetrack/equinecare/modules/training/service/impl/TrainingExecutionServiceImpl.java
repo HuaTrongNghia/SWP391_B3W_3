@@ -10,6 +10,7 @@ import com.horsetrack.equinecare.modules.training.entity.TrainingSession;
 import com.horsetrack.equinecare.modules.training.repository.TrainingPlanRepository;
 import com.horsetrack.equinecare.modules.training.repository.TrainingSessionRepository;
 import com.horsetrack.equinecare.modules.training.service.SessionDistanceTracking;
+import com.horsetrack.equinecare.modules.training.service.SessionStartWindow;
 import com.horsetrack.equinecare.modules.training.service.TrainingExecutionService;
 import com.horsetrack.equinecare.modules.training.service.TrainingPlanActivator;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
     private final com.horsetrack.equinecare.modules.training.service.TrainingPlanLifecycle planLifecycle;
     private final com.horsetrack.equinecare.modules.training.service.SessionVetLink sessionVetLink;
     private final AppNotificationService appNotifications;
+    private final com.horsetrack.equinecare.modules.training.service.SimulationView simulationView;
+    private final com.horsetrack.equinecare.modules.training.service.HeartRateSimulationService simulation;
 
     private User getLoggedInUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -59,6 +62,7 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
 
         var readings = sessionReadingView.load(sessions);
         var caseCodes = sessionVetLink.caseCodes(sessions.stream().map(TrainingSession::getSessionId).toList());
+        var simulated = simulationView.load(sessions);
         return sessions.stream().map(session -> {
             String horseName = null;
             String stallZone = null;
@@ -94,7 +98,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
                 }
             }
 
-            return TrainerScheduleDTO.builder()
+            var heartRateRange = sessionReadingView.heartRateRange(session);
+            TrainerScheduleDTO dto = TrainerScheduleDTO.builder()
                     .sessionId(session.getSessionId())
                     .sessionDate(session.getSessionDate())
                     .activityType(session.getActivityType())
@@ -107,7 +112,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
                     .horseName(horseName)
                     .stallZone(stallZone)
                     .notes(com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper.removeEvaluation(session.getNotes()))
-                    .maxHeartRate(sessionReadingView.maxHeartRate(session))
+                    .minHeartRate(heartRateRange.min())
+                    .maxHeartRate(heartRateRange.max())
                     .maxSpeedKmh(sessionReadingView.maxSpeedKmh(session))
                     .totalDistanceM(session.getTotalDistanceM())
                     .targetSpeedKmh(session.getTargetSpeedKmh())
@@ -120,6 +126,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
                     .recovery(sessionReadingView.phase(readings.get(session.getSessionId()), com.horsetrack.equinecare.modules.training.entity.SessionReading.PHASE_RECOVERY))
                     .vetCaseCode(caseCodes.get(session.getSessionId()))
                     .build();
+            simulated.fill(dto, session, readings.get(session.getSessionId()));
+            return dto;
         }).collect(Collectors.toList());
     }
 
@@ -133,6 +141,7 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
         boolean isAssigned = session.getAssignedTo() != null && session.getAssignedTo().getUserId().equals(user.getUserId());
         boolean isTrainerOrManager = "Trainer".equalsIgnoreCase(user.getRoleName()) || "Club Manager".equalsIgnoreCase(user.getRoleName());
 
+        // BR_F2.2_03: Kiểm tra người nhận phiên. Nhánh này còn cho phép HLV và quản lý thao tác.
         if (!isAssigned && !isTrainerOrManager) {
             throw new AccessDeniedException("You are not assigned to this session");
         }
@@ -162,11 +171,13 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
             throw new IllegalArgumentException("Buổi tập chưa được xác nhận. Hãy xác nhận buổi tập trước khi hoàn thành.");
         }
 
+        // BR_F2.2_03: Hủy buổi tập phải ghi lý do.
         if ("CANCELLED".equalsIgnoreCase(request.getStatus()) && (request.getNotes() == null || request.getNotes().trim().isEmpty())) {
             throw new IllegalArgumentException("Phải ghi lý do (notes) khi hủy buổi tập.");
         }
 
         // F22-01 (BR_01): ngựa đang khóa huấn luyện thì không được tập / hoàn thành buổi tập (chỉ được hủy)
+        // BR_F2.2_01: Khóa y tế chặn hoàn tất buổi tập.
         if ("COMPLETED".equalsIgnoreCase(request.getStatus()) && session.getTrainingPlan() != null
                 && session.getTrainingPlan().getHorse() != null && Boolean.TRUE.equals(session.getTrainingPlan().getHorse().getIsLocked())) {
             throw new IllegalArgumentException("Ngựa " + session.getTrainingPlan().getHorse().getHorseName()
@@ -174,13 +185,20 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
         }
 
         if ("COMPLETED".equalsIgnoreCase(request.getStatus())) {
-            if (session.getTotalDistanceM() != null) {
+            // Phiên cũ có thể hoàn thành trực tiếp: không dùng đường này để bỏ qua mốc bắt đầu.
+            if (TrainingPlanActivator.SESSION_CONFIRMED.equalsIgnoreCase(session.getStatus())) {
+                SessionStartWindow.assertCanStart(session.getSessionDate(), LocalDateTime.now());
+            }
+            if (com.horsetrack.equinecare.modules.training.service.SimulationRules.isSimulated(session)) {
+                simulation.assertCompletable(session, sessionReadingView.load(List.of(session)).getOrDefault(sessionId, List.of()));
+            } else if (session.getTotalDistanceM() != null) {
                 var readings = sessionReadingView.load(List.of(session)).getOrDefault(sessionId, List.of());
                 SessionDistanceTracking.assertCompletable(session, readings);
             }
             // Phòng khi tác vụ định kỳ chưa kịp chạy: giáo án đủ điều kiện thì kích hoạt trước khi ghi nhận kết quả
             planActivator.tryActivate(session.getTrainingPlan(), LocalDate.now());
             TrainingPlan plan = session.getTrainingPlan();
+            // BR_F2.2_06: Chỉ hoàn thành buổi khi giáo án đang hoạt động.
             if (plan != null && !TrainingPlanActivator.PLAN_ACTIVE.equalsIgnoreCase(plan.getStatus())) {
                 throw new IllegalArgumentException("Giáo án '" + plan.getPlanName() + "' đang ở trạng thái " + plan.getStatus()
                         + " (chưa tới ngày bắt đầu " + plan.getStartDate() + "), chưa thể hoàn thành buổi tập.");
@@ -214,9 +232,12 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
             throw new AccessDeniedException("Chỉ HLV phụ trách ngựa mới được dừng buổi tập");
         }
         horseAccessGuard.checkAssigned(horse);
+        com.horsetrack.equinecare.modules.training.service.SessionStopState.assertTrainerCanDecide(session);
         if (!TrainingPlanActivator.SESSION_PAUSED_PENDING_TRAINER.equalsIgnoreCase(session.getStatus())) {
             throw new IllegalArgumentException("Chỉ dừng được buổi tập đang tạm dừng chờ HLV quyết định (hiện tại: " + session.getStatus() + ").");
         }
+        com.horsetrack.equinecare.modules.training.service.HeartRateSimulationService.validateTrainerReason(session, request.getReason());
+        if (com.horsetrack.equinecare.modules.training.service.SimulationRules.isSimulated(session)) simulation.settleForTrainerDecision(session);
 
         boolean requestVet = !Boolean.FALSE.equals(request.getRequestVet());
         String readings = (request.getHeartRate() != null ? "nhịp tim " + request.getHeartRate() + " bpm" : "")
@@ -228,6 +249,7 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
         String caseCode = null;
         // Buổi tập kết thúc ngay (STOPPED) để HLV đánh giá; gửi bác sĩ thì kèm ca khám, bác sĩ quyết định khóa / không khóa sau
         session.setStatus(TrainingPlanActivator.SESSION_STOPPED);
+        // BR_F2.2_02: Khi HLV chọn dừng và chuyển bác sĩ, lập ca khám từ phiên tập.
         if (requestVet && horse != null) {
             var vetCase = vetCaseRepository.saveAndFlush(com.horsetrack.equinecare.modules.medical.entity.VetCase.builder()
                     .horse(horse)
@@ -248,6 +270,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
             vetCaseAlert.newCase(vetCase);
             session.setNotes(session.getNotes() + " | Ca khám " + caseCode);
         }
+        session.setStoppedBy("TRAINER");
+        session.setStopCaseCode(caseCode);
         trainingSessionRepository.save(session);
         // Giáo án không tạm dừng: bác sĩ khóa huấn luyện thì TrainingLockHandler hủy buổi còn lại và tạm dừng giáo án;
         // trong lúc chờ khám, Groom không bắt đầu được buổi tập mới của ngựa (SessionMonitorService.start)
@@ -268,6 +292,7 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
         TrainingSession session = trainingSessionRepository.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new com.horsetrack.equinecare.common.exception.ResourceNotFoundException("Không tìm thấy buổi tập với ID: " + sessionId));
 
+        // BR_F2.2_06: Chỉ người được giao xác nhận phiên đang chờ, chưa qua ngày tập và ngựa không bị khóa.
         if (session.getAssignedTo() == null || !session.getAssignedTo().getUserId().equals(user.getUserId())) {
             throw new AccessDeniedException("Bạn không được phân công buổi tập này");
         }
