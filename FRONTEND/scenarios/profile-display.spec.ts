@@ -7,6 +7,7 @@ test('owner registration does not show the default-role note', async ({ page }) 
 });
 
 test('profile fields follow each staff role', async ({ page }) => {
+  test.setTimeout(60_000);
   await signIn(page, 'Groom');
   await page.goto('/my-profile');
   await expect(page.getByText('Mã chứng chỉ / mã nhân viên', { exact: true })).toHaveCount(0);

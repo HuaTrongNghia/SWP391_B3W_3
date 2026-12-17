@@ -4,6 +4,7 @@ import { signIn } from './support';
 test('approving a horse can assign a trainer, but not one who already has five horses', async ({ page }) => {
   await signIn(page, 'ClubManager');
   await page.goto('/manager/registrations/REG-0017');
+  await expect(page.getByTestId('approve-registration-btn')).toBeVisible();
   for (const button of await page.getByRole('button', { name: 'Đạt', exact: true }).all()) await button.click();
   await page.getByTestId('approve-registration-btn').click();
   const dialog = page.getByTestId('approve-registration-dialog');
@@ -26,6 +27,7 @@ test('approving a horse can assign a trainer, but not one who already has five h
 test('the trainer is optional when approving a horse', async ({ page }) => {
   await signIn(page, 'ClubManager');
   await page.goto('/manager/registrations/REG-0017');
+  await expect(page.getByTestId('approve-registration-btn')).toBeVisible();
   for (const button of await page.getByRole('button', { name: 'Đạt', exact: true }).all()) await button.click();
   await page.getByTestId('approve-registration-btn').click();
   const dialog = page.getByTestId('approve-registration-dialog');
