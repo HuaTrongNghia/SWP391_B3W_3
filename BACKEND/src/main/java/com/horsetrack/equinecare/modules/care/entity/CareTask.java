@@ -5,6 +5,9 @@ import com.horsetrack.equinecare.modules.horse.entity.Horse;
 import com.horsetrack.equinecare.modules.horse.entity.Stall;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,6 +19,8 @@ import java.time.LocalTime;
  */
 @Entity
 @Table(name = "Daily_Tasks")
+// Cập nhật cảnh báo hoặc khẩu phần không ghi đè người và chuồng vừa được bàn giao.
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
@@ -42,6 +47,8 @@ public class CareTask {
     private LocalDate taskDate;
 
     @Column(name = "scheduled_time", nullable = false)
+    // Đọc SQL Server TIME trực tiếp, tránh java.sql.Time làm âm phần nano của giờ lẻ.
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     private LocalTime scheduledTime;
 
     @Column(name = "status", nullable = false, length = 20)
@@ -72,7 +79,8 @@ public class CareTask {
     private LocalDateTime createdAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "horse_id", nullable = false)
+    // Việc dọn chuồng trống gắn với stall, không gắn với ngựa đã chuyển đi.
+    @JoinColumn(name = "horse_id")
     private Horse horse;
 
     @ManyToOne(fetch = FetchType.LAZY)
