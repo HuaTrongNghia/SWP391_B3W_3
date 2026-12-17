@@ -40,7 +40,7 @@ public class StallController {
      * Quyền: Bất kỳ Role nhân viên nào đã đăng nhập.
      */
     @GetMapping
-    @Operation(summary = "Sơ đồ chuồng trại", description = "Danh sách chuồng, ngựa đang ở và trạng thái vệ sinh.")
+    @Operation(summary = "Sơ đồ chuồng trại", description = "Danh sách chuồng, ngựa đang ở và trạng thhái vệ sinh.")
     public ResponseEntity<ApiResponse<List<StallResponseDTO>>> getStallMap() {
         List<StallResponseDTO> response = stallService.getStallMap();
         return ResponseEntity.ok(ApiResponse.ok("Lấy sơ đồ chuồng trại thành công", response));
