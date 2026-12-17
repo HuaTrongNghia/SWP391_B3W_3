@@ -12,6 +12,7 @@ import { EditGuideButton } from '../../../features/plan-guide';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
 import { newestFirst } from '../../../features/training-admin/newestFirst';
 import { HorseStaffRows } from '../../../features/horse-staff';
+import { LatestReplayPanel } from '../../../features/training-replay';
 import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 
 const muted: React.CSSProperties = { margin: 0, color: 'var(--muted)', fontSize: 13 };
@@ -46,6 +47,7 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
         <Panel title="Phiên tập gần đây" right={<span style={{ fontSize: 13, color: 'var(--muted)' }}>Điểm TB <span className="ht-score-chip">{avg}</span></span>}>
           <SessionTable sessions={recent} />
         </Panel>
+        <LatestReplayPanel history={recent} />
       </div>
       <div>
         {USE_BACKEND && <NutritionPlanPanel key={`np-${feedRequests.length}`} horseId={horse.id} horseName={horse.name} locked={horse.trainingLocked} role="HeadTrainer" />}
