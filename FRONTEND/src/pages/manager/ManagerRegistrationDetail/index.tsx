@@ -18,6 +18,7 @@ export const ManagerRegistrationDetail: React.FC = () => {
   const [decision, setDecision] = useState<Decision | null>(null);
   const [history, setHistory] = useState<TimelineItem[]>([]);
   const [dlg, setDlg] = useState<null | 'approve' | 'reject'>(null);
+  const [assignError, setAssignError] = useState('');
 
   useEffect(() => {
     managerApi.getRegistration(id).then((r) => {
@@ -125,6 +126,8 @@ export const ManagerRegistrationDetail: React.FC = () => {
         </Callout>
       )}
 
+      {assignError && <Callout tone="danger" testId="approve-assign-error" style={{ marginBottom: 16 }}>{assignError}</Callout>}
+
       <div className="ht-cols">
         <div>
           <ChecklistPanel checks={checks} locked={!!decision} onSet={setCheck} />
@@ -142,15 +145,17 @@ export const ManagerRegistrationDetail: React.FC = () => {
           reg={d}
           checks={checks}
           onClose={() => setDlg(null)}
-          onDone={(note) =>
+          onDone={({ note, trainerName, assignError: failure }) => {
+            setAssignError(failure ? `Đã phê duyệt ngựa nhưng chưa phân công được HLV ${trainerName}: ${failure} Hãy phân công lại ở mục Người dùng & quyền.` : '');
             finish(
               'Approved',
               <>
                 <b>{actor.name}</b> phê duyệt · chuyển <span className="ht-mono">APPROVED</span>
+                {trainerName && !failure && <> · phân công HLV {trainerName}</>}
                 {note && <>: “{note}”</>}
               </>
-            )
-          }
+            );
+          }}
         />
       )}
       {dlg === 'reject' && (

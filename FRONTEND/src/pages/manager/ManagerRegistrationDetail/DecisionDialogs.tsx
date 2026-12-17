@@ -4,17 +4,25 @@ import { http } from '../../../api/http';
 import { managerApi, Registration } from '../../../api/managerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
-import { Callout, Dialog, ReasonField } from '../../../components/ui/Ht';
+import { Callout, Dialog, ReasonField, useToast } from '../../../components/ui/Ht';
+import { TrainerSelect, assignApprovedHorse, ensureTrainerFree, loadTrainerSlots, trainerProblem, type TrainerSlot } from '../../../features/approve-trainer';
 
 type Check = Registration['checklist'][number];
+export interface ApprovalResult { note: string; trainerName?: string; assignError?: string }
 interface FreeStall { id: string; beId: number; zone: string; horseId: string | null; status: string }
 
-export const ApproveDialog: React.FC<{ reg: Registration; checks: Check[]; onClose: () => void; onDone: (note: string) => void }> = ({ reg, checks, onClose, onDone }) => {
+export const ApproveDialog: React.FC<{ reg: Registration; checks: Check[]; onClose: () => void; onDone: (result: ApprovalResult) => void }> = ({ reg, checks, onClose, onDone }) => {
   const actor = useActor();
+  const toast = useToast();
   const { busy, error, run } = useAction();
   const [note, setNote] = useState('');
   const [stalls, setStalls] = useState<FreeStall[]>([]);
   const [stallId, setStallId] = useState('');
+  const [trainers, setTrainers] = useState<TrainerSlot[] | null>(null);
+  const [trainersFailed, setTrainersFailed] = useState(false);
+  const [trainerId, setTrainerId] = useState('');
+  const trainer = trainers?.find((t) => t.id === trainerId);
+  useEffect(() => { loadTrainerSlots().then(setTrainers, () => setTrainersFailed(true)); }, []);
   useEffect(() => {
     if (!USE_BACKEND) return;
     http.get<FreeStall[]>('/stalls').then(({ data }) => setStalls(data.filter((s) => !s.horseId && s.status === 'CLEAN' && s.beId)));
@@ -23,12 +31,25 @@ export const ApproveDialog: React.FC<{ reg: Registration; checks: Check[]; onClo
     const stall = stalls.find((s) => String(s.beId) === stallId);
     if (USE_BACKEND && !stall) { await run(() => Promise.reject(new Error('Chọn chuồng để cấp cho ngựa.')), ''); return; }
     const picked = stall ? { id: stall.beId, code: stall.id } : undefined;
-    if (await run(() => managerApi.approveRegistration(reg, checks, note, actor, picked), `Đã phê duyệt ${reg.id} — ${reg.horse.name} được thêm vào danh sách quản lý.`)) onDone(note);
+    const approved = await run(async () => {
+      if (trainer) await ensureTrainerFree(trainer.id);
+      await managerApi.approveRegistration(reg, checks, note, actor, picked);
+    });
+    if (!approved) return;
+    if (!trainer) {
+      toast(`Đã phê duyệt ${reg.id} — ${reg.horse.name} được thêm vào danh sách quản lý.`);
+      onDone({ note });
+      return;
+    }
+    let assignError: string | undefined;
+    await run(() => assignApprovedHorse(reg, trainer, actor).catch((e: unknown) => { assignError = (e as Error).message || 'Không rõ nguyên nhân.'; }));
+    toast(assignError ? `Đã phê duyệt ${reg.horse.name} nhưng chưa phân công được HLV.` : `Đã phê duyệt ${reg.horse.name} và phân công cho HLV ${trainer.name}.`);
+    onDone({ note, trainerName: trainer.name, assignError });
   };
   return (
     <Dialog open testId="approve-registration-dialog" onClose={onClose} icon="check" tone="brand" title={`Phê duyệt ${reg.horse.name}?`}
       sub={<>Hồ sơ chuyển <span className="ht-mono">APPROVED</span>, ngựa được thêm vào danh sách quản lý và chủ ngựa nhận thông báo.</>}
-      confirmLabel="Xác nhận phê duyệt" onConfirm={confirm} busy={busy}>
+      confirmLabel="Xác nhận phê duyệt" onConfirm={confirm} busy={busy} disabled={!!trainer && !!trainerProblem(trainer)}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       {USE_BACKEND && (
         <div style={{ marginBottom: 14 }}>
@@ -39,6 +60,7 @@ export const ApproveDialog: React.FC<{ reg: Registration; checks: Check[]; onClo
           </select>
         </div>
       )}
+      <TrainerSelect slots={trainers} failed={trainersFailed} value={trainerId} onChange={setTrainerId} />
       <label className="ht-label" htmlFor="ap-note" style={{ display: 'block', marginBottom: 6 }}>Ghi chú (không bắt buộc)</label>
       <textarea id="ap-note" data-testid="approve-note-input" className="ht-textarea" value={note} onChange={(e) => setNote(e.target.value)} placeholder="VD: Đã đối chiếu giấy tờ gốc với chủ ngựa." />
     </Dialog>
