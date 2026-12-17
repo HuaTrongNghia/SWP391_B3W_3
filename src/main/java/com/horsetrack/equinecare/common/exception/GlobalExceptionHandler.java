@@ -30,16 +30,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationExceptions(
             MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
+        Map<String, String> errors = new java.util.TreeMap<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.put(error.getField(), error.getDefaultMessage());
+            errors.merge(error.getField(), error.getDefaultMessage(),
+                    (first, next) -> first.equals(next) ? first : first + " " + next);
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.<Map<String, String>>builder()
                         .success(false)
-                        .message("Dữ liệu đầu vào không hợp lệ")
+                        .message(String.join(" ", errors.values()))
                         .data(errors)
                         .build());
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleFieldValidation(FieldValidationException ex) {
+        return ResponseEntity.badRequest().body(ApiResponse.<Map<String, String>>builder()
+                .success(false).message(ex.getMessage()).data(ex.getErrors()).build());
     }
 
     // Bắt lỗi nghiệp vụ logic (Email trùng lặp, sai Role...)

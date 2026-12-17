@@ -7,6 +7,8 @@ import com.horsetrack.equinecare.modules.auth.dto.RefreshTokenRequestDTO;
 import com.horsetrack.equinecare.modules.auth.dto.StaffCreateRequestDTO;
 
 public interface AuthService {
+    /** Kiểm tra đồng thời các trường trùng, kể cả khi form còn lỗi định dạng. */
+    void validateAccountIdentity(String username, String email, String phone);
     /** Bước 1 đăng ký chủ ngựa: kiểm tra trùng, kiểm tra email nhận được thư, gửi OTP. Trả về email đã che bớt. */
     String requestOwnerRegistrationOtp(OwnerRegisterRequestDTO request);
     /** Bước 2: xác thực OTP rồi tạo tài khoản. */

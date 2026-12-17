@@ -156,19 +156,29 @@ public class AuthServiceImpl implements AuthService {
     }
 
     // Không trùng tên đăng nhập, email, số điện thoại (không kiểm tra trùng họ tên)
+    @Override
+    public void validateAccountIdentity(String username, String email, String phone) {
+        checkOwnerUnique(username == null ? "" : username.trim(),
+                email == null ? "" : normalizeEmail(email), normalizePhone(phone));
+    }
+
     private void checkOwnerUnique(String username, String email, String phone) {
+        var errors = new java.util.LinkedHashMap<String, String>();
         if (PHONE.matcher(username).matches()) {
-            throw new IllegalArgumentException("Tên đăng nhập không được có dạng số điện thoại.");
+            errors.put("username", "Tên đăng nhập không được có dạng số điện thoại.");
         }
         // BR_GEN_01: Kiểm tra trùng tên đăng nhập, email và số điện thoại của chủ ngựa.
         if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Tên đăng nhập đã tồn tại.");
+            errors.merge("username", "Tên đăng nhập đã tồn tại.", (a, b) -> a + " " + b);
         }
         if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email đã được sử dụng.");
+            errors.put("email", "Email đã được sử dụng.");
         }
         if (phone != null && userRepository.existsByPhone(phone)) {
-            throw new IllegalArgumentException("Số điện thoại đã được sử dụng.");
+            errors.put("phone", "Số điện thoại đã được sử dụng.");
+        }
+        if (!errors.isEmpty()) {
+            throw new com.horsetrack.equinecare.common.exception.FieldValidationException(errors);
         }
     }
 
@@ -191,19 +201,8 @@ public class AuthServiceImpl implements AuthService {
         String email = normalizeEmail(request.getEmail());
         String phone = normalizePhone(request.getPhone());
         String username = request.getUsername().trim();
-        if (PHONE.matcher(username).matches()) {
-            throw new IllegalArgumentException("Tên đăng nhập không được có dạng số điện thoại.");
-        }
-        // BR_GEN_01: Kiểm tra trùng thông tin tài khoản trước khi tạo nhân viên.
-        if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Tên đăng nhập đã tồn tại.");
-        }
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("Email đã được sử dụng.");
-        }
-        if (phone != null && userRepository.existsByPhone(phone)) {
-            throw new IllegalArgumentException("Số điện thoại đã được sử dụng.");
-        }
+        // BR_GEN_01: Trả đồng thời các trường tài khoản bị trùng.
+        checkOwnerUnique(username, email, phone);
         String rawPassword = request.getPassword();
 
         User newUser = User.builder()

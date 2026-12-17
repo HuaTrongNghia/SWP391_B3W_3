@@ -28,6 +28,14 @@ public class TrainingExecutionController {
 
     private final com.horsetrack.equinecare.modules.training.service.GroomSessionStopService groomSessionStopService;
 
+    @PutMapping("/{sessionId}/demo-trainer-timeout")
+    @PreAuthorize("hasAuthority('Groom')")
+    @Operation(summary = "Demo HLV chưa xác nhận quá hạn", description = "Cần bật app.training.demo-enabled. Chỉ phiên mô phỏng của Groom đang chờ cảnh báo chưa xác nhận.")
+    public ResponseEntity<ApiResponse<Void>> demoTrainerTimeout(@PathVariable Integer sessionId) {
+        sessionMonitorService.demoTrainerTimeout(sessionId);
+        return ResponseEntity.ok(ApiResponse.ok("Đã mô phỏng HLV quá hạn. Tải lại phiên để xem quyền gửi bác sĩ.", null));
+    }
+
     @PutMapping("/{sessionId}/groom-stop")
     @PreAuthorize("hasAuthority('Groom')")
     @Operation(summary = "Mã phu dừng phiên khi HLV chưa phản hồi quá hạn")

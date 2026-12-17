@@ -115,6 +115,16 @@ public class SimulationView {
         return trainerResponseMinutes;
     }
 
+    public void expireTrainerDeadlineForDemo(TrainingSession session) {
+        if (trainerDeadline(session) == null
+                || alertRepository.findBySession_SessionIdOrderByAlertIdAsc(session.getSessionId()).stream()
+                        .noneMatch(a -> TrainingAlert.UNSEEN.equals(a.getStatus()))) {
+            throw new com.horsetrack.equinecare.common.exception.ConflictException(
+                    "Chỉ demo quá hạn cho phiên mô phỏng đang chờ HLV và còn cảnh báo chưa xác nhận.");
+        }
+        session.setPausedAt(LocalDateTime.now().minusMinutes(trainerResponseMinutes).minusSeconds(1));
+    }
+
     private static TrainingAlertDTO toDto(TrainingAlert a) {
         return new TrainingAlertDTO(a.getAlertId(), a.getExceedCount(), a.getHeartRateBpm(), a.getSpeedKmh(),
                 a.getMinHeartRate(), a.getMaxHeartRate(), a.getAlertReason(), a.getStatus(), a.getCreatedAt(),
