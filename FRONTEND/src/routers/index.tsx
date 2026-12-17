@@ -72,6 +72,7 @@ import { OwnerInvoices } from '../pages/owner/OwnerInvoices';
 import { OwnerInvoiceDetail } from '../pages/owner/OwnerInvoiceDetail';
 import { OwnerPayments } from '../pages/owner/OwnerPayments';
 import { OwnerRegistrations } from '../pages/owner/OwnerRegistrations';
+import { OwnerRegistrationDetail } from '../features/registration-detail';
 import { OwnerRegistrationCreate } from '../pages/owner/OwnerRegistrationCreate';
 import { VNPayMock } from '../pages/owner/VNPayMock';
 
@@ -140,6 +141,7 @@ const ROLE_ROUTES: { role: Role; routes: [path: string, element: React.ReactElem
     [PATH.owner.payments, <OwnerPayments />],
     [PATH.owner.registrations, <OwnerRegistrations />],
     [PATH.owner.registrationCreate, <OwnerRegistrationCreate />],
+    [PATH.owner.registration, <OwnerRegistrationDetail />],
   ] },
   { role: 'WarehouseManager', routes: [
     [PATH.warehouse.home, <WarehouseInventory />],

@@ -63,7 +63,9 @@ const validate = (r: NewRegistration, resubmit?: Registration) => {
 
 export const registrationsApi = {
   async getMyRegistrations(actor: Actor) {
-    return (await get<Registration[]>('/registrations')).filter((r) => r.owner.fullName === actor.name).sort((a, b) => b.id.localeCompare(a.id));
+    const [rows, horses] = await Promise.all([get<Registration[]>('/registrations'), USE_BACKEND ? Promise.resolve([]) : myHorses(actor)]);
+    return rows.filter((r) => r.owner.fullName === actor.name).sort((a, b) => b.id.localeCompare(a.id))
+      .map((r) => ({ ...r, horseId: r.beId ? String(r.beId) : horses.find((h) => h.name === r.horse.name)?.id }));
   },
 
   async getMyRegistration(id: string, actor: Actor) {
