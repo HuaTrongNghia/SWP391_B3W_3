@@ -26,10 +26,5 @@ public class OwnerTournamentController {
         return ResponseEntity.ok(ApiResponse.ok("Lấy danh sách giải đấu thành công", tournamentService.ownerTournaments(open)));
     }
 
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('Horse Owner')")
-    @Operation(summary = "Một giải đấu cho chủ ngựa (kèm lọc điều kiện)")
-    public ResponseEntity<ApiResponse<OwnerTournamentDTO>> get(@PathVariable Integer id) {
-        return ResponseEntity.ok(ApiResponse.ok("Lấy giải đấu thành công", tournamentService.ownerTournament(id)));
-    }
+   
 }
