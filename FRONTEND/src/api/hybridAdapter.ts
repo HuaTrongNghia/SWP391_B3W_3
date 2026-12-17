@@ -1,4 +1,5 @@
 import { trackLabel } from './trainerApi/labels';
+import type { TrainingSession } from './trainerApi/types';
 import { simulationFromBe, type BeSimulation } from '../features/heart-rate-simulation/beMapping';
 import { readPlanTimes } from './trainerApi/plansApi';
 import type { AxiosAdapter } from 'axios';
@@ -274,6 +275,15 @@ const loadTasks = async (dateIso?: string): Promise<Row[]> => {
   });
 };
 
+const planSessionRows = (d: BePlanDetail, horseId: unknown, trainerName: string): Row[] => (d.sessions ?? []).map((s) => ({
+  id: String(s.sessionId), horseId, horseName: d.horseName, planId: String(d.planId), phaseNo: s.phaseNo ?? 1, label: s.activityType,
+  date: ddmmyyyy(s.sessionDate), time: hhmm(s.sessionDate), groom: s.assignedToName ?? '—', groomId: s.assignedToId ? String(s.assignedToId) : null,
+  trainerName: d.headTrainerName || trainerName, planType: d.type ?? null, trackType: d.trackType ?? phaseTrack(d.phases), staffGuide: d.staffGuide ?? null, canForceClose: !!s.canForceClose,
+  track: trackLabel(d.trackType ?? phaseTrack(d.phases)) || noteTrack(s.notes) || '—', metrics: (s.notes ?? '').split(' · Ghi nhận:')[1]?.split(',').map((m) => m.trim()).filter(Boolean),
+  status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
+  evaluation: s.evaluationScore ? { score: s.evaluationScore, comment: s.evaluationComment ?? '', by: s.evaluatedBy ?? 'HLV', at: s.evaluatedAt ?? '' } : null,
+}));
+
 const LOADERS: Record<string, () => Promise<Row[]>> = {
   async horses() {
     const u = me();
@@ -328,14 +338,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
     if (u.role === 'HeadTrainer') {
       const plans = await LOADERS.trainingPlans();
       const details = await Promise.all(plans.map((p) => data<BePlanDetail>(`/training-plans/${p.id}`).catch(() => null)));
-      return details.flatMap((d, i) => (d?.sessions ?? []).map((s) => ({
-        id: String(s.sessionId), horseId: plans[i].horseId, horseName: d!.horseName, planId: String(d!.planId), phaseNo: s.phaseNo ?? 1, label: s.activityType,
-        date: ddmmyyyy(s.sessionDate), time: hhmm(s.sessionDate), groom: s.assignedToName ?? '—', groomId: s.assignedToId ? String(s.assignedToId) : null,
-        trainerName: d!.headTrainerName || (plans[i].createdBy as string), planType: d!.type ?? null, trackType: d!.trackType ?? phaseTrack(d!.phases), staffGuide: d!.staffGuide ?? null, canForceClose: !!s.canForceClose,
-        track: trackLabel(d!.trackType ?? phaseTrack(d!.phases)) || noteTrack(s.notes) || '—', metrics: (s.notes ?? '').split(' · Ghi nhận:')[1]?.split(',').map((m) => m.trim()).filter(Boolean),
-        status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
-        evaluation: s.evaluationScore ? { score: s.evaluationScore, comment: s.evaluationComment ?? '', by: s.evaluatedBy ?? 'HLV', at: s.evaluatedAt ?? '' } : null,
-      })));
+      return details.flatMap((d, i) => (d ? planSessionRows(d, plans[i].horseId, plans[i].createdBy as string) : []));
     }
     const [rows, horses, plans] = await Promise.all([
       orEmpty(data<BeSchedule[]>('/training-sessions/my-schedule', { startDate: '2020-01-01', endDate: '2030-12-31' })), LOADERS.horses(), LOADERS.trainingPlans(),
@@ -827,6 +830,11 @@ const DETAILS: Record<string, (row: Row) => Promise<Row> | null> = {
 const freshRow = async (name: string, id: string, row: Row) => {
   const fresh = await (DETAILS[name]?.(row) ?? null)?.catch(() => null);
   return fresh ? { ...row, ...fresh, ...(ov(name).patches.get(id) ?? {}) } : row;
+};
+export const loadPlanSessions = async (planId: string) => {
+  const d = await data<BePlanDetail>(`/training-plans/${planId}`);
+  const rows = planSessionRows(d, d.horseId == null ? '' : String(d.horseId), '—') as unknown as TrainingSession[];
+  return rows.map((session, i) => ({ session, serverStatus: (d.sessions[i].status ?? '').toUpperCase() }));
 };
 export const invalidate = (...names: string[]) => names.forEach((n) => { cache.delete(n); overlay.delete(n); });
 export const resetBackendData = () => { cache.clear(); overlay.clear(); };

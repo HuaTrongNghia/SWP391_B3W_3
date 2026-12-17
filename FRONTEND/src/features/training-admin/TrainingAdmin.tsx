@@ -7,6 +7,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Dialog, PageHeader, Panel, ReasonField, Tabs } from '../../components/ui/Ht';
 import { LoadState } from '../../components/trainer/TrainerParts';
 import { LateBadge } from '../session-late';
+import { TrainingReplayButton } from '../training-replay';
 import { type AdminPlan, type AdminSession, trainingAdminApi } from './trainingAdminApi';
 
 type Tab = 'open' | 'all';
@@ -103,6 +104,7 @@ const PlanSessions: React.FC<{ plan: AdminPlan; onForceClose: (s: AdminSession) 
               <td>{s.groom}</td>
               <td><Badge tone={s.tone} plain>{s.statusLabel}</Badge> <LateBadge text={s.late} /></td>
               <td style={{ textAlign: 'right' }}>
+                <TrainingReplayButton session={s.detail} />
                 {s.canForceClose && (
                   <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-close-${s.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => onForceClose(s)}>
                     <Icon name="x" size={14} />Đóng cưỡng chế

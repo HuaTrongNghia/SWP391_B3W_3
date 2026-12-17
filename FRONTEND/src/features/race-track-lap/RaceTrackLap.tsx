@@ -19,7 +19,7 @@ const GALLOPING_HORSE_URL = '/models/galloping-horse.glb';
 export interface LapControl { label: string; onStart?: () => void }
 type Focus = { no: number; from: 'flag' | 'chart' };
 
-export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: React.ReactNode; control?: LapControl; replayRequest?: number }> = ({ session, timeChart, control, replayRequest = 0 }) => {
+export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: React.ReactNode; control?: LapControl; replayRequest?: number; title?: string }> = ({ session, timeChart, control, replayRequest = 0, title = 'Sân đua mô phỏng · 1 vòng huấn luyện' }) => {
   const checkpoints = useMemo(() => buildCheckpoints(session), [session]);
   const points = useMemo(() => lapPoints(checkpoints), [checkpoints]);
   const total = lapLength(session);
@@ -154,7 +154,7 @@ export const RaceTrackLap: React.FC<{ session: TrainingSession; timeChart?: Reac
   const byTime = !!timeChart && measuredByTimeOnly(session);
 
   return (
-    <Panel title="Sân đua mô phỏng · 1 vòng huấn luyện" sub={`Ngựa chạy ảo 1 vòng ${metresText(total)}, đo nhịp tim và tốc độ tại ${CHECKPOINT_COUNT} điểm cờ.`}
+    <Panel title={title} sub={`Ngựa chạy ảo 1 vòng ${metresText(total)}, đo nhịp tim và tốc độ tại ${CHECKPOINT_COUNT} điểm cờ.`}
       right={(
         <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="lap-start" disabled={control ? !control.onStart : replaying || !canReplay}
           onClick={control?.onStart ?? startReplay}>

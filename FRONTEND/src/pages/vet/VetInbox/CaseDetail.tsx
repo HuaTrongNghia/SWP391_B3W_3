@@ -6,6 +6,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, Panel, useToast } from '../../../components/ui/Ht';
 import { SeverityTag } from '../../../components/vet/VetParts';
 import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
+import { TrainingReplayButton } from '../../../features/training-replay';
 
 interface Props {
   vetCase: VetCase; horse: VetHorse; session?: TrainingSession; protocol?: Protocol;
@@ -43,6 +44,7 @@ export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protoc
             <div>Tốc độ max<b>{maxSpeed ?? '—'} <small style={{ fontSize: 12, color: 'var(--muted)' }}>km/h</small></b>ngưỡng {session.thresholds.speed}</div>
           </div>
         )}
+        {session && <div><TrainingReplayButton session={session} /></div>}
         {c.exam && (
           <div className="ht-quote">
             <span className="ht-overline">Kết quả khám · BS {c.exam.by} · {c.exam.at}</span>
