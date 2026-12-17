@@ -109,7 +109,7 @@ export const GroomSessionRun: React.FC = () => {
             />
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
-          <RaceTrackLap session={shown} chart={(position) => <LiveHrChart session={shown} position={position} bare />} control={lapControl} />
+          <RaceTrackLap session={shown} timeChart={<LiveHrChart session={shown} bare />} control={lapControl} />
 
           {running && !simulated && (!segmented || segment) && (
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng. Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng'}>
