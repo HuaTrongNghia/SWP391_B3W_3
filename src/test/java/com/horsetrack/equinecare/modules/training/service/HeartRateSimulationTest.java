@@ -214,6 +214,35 @@ class HeartRateSimulationTest {
     }
 
     @Test
+    void finishingRequiresFullDistanceEvenAfterRecovery() {
+        session.setSimulated(true);
+        session.setRecoveryState(SimulationRules.RECOVERED);
+        session.setDistanceCoveredM(new BigDecimal("496"));
+        var samples = List.of(SessionReading.builder().readingPhase(SessionReading.PHASE_SESSION).build());
+        assertThatThrownBy(() -> service.assertCompletable(session, samples))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("quãng đường");
+        assertThat(session.getRecoveryState()).isEqualTo(SimulationRules.RECOVERED);
+        session.setDistanceCoveredM(new BigDecimal("1200"));
+        assertThatCode(() -> service.assertCompletable(session, samples)).doesNotThrowAnyException();
+        session.setStatus("COMPLETED");
+        assertThatThrownBy(() -> service.assertCompletable(session, samples)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void demoDeadlineOnlyWorksForUnacknowledgedPausedSimulation() {
+        session.setSimulated(true);
+        session.setStatus("PAUSED_PENDING_TRAINER");
+        session.setPausedAt(LocalDateTime.now());
+        var view = new SimulationView(alertRepository, adjustments);
+        assertThatThrownBy(() -> view.expireTrainerDeadlineForDemo(session)).isInstanceOf(ConflictException.class);
+        alerts.add(TrainingAlert.builder().status(TrainingAlert.UNSEEN).build());
+        view.expireTrainerDeadlineForDemo(session);
+        assertThat(view.isTrainerOverdue(session, alerts)).isTrue();
+        alerts.getFirst().setStatus(TrainingAlert.ACKNOWLEDGED);
+        assertThatThrownBy(() -> view.expireTrainerDeadlineForDemo(session)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void viewFillsDeadlineOverdueAndSummary() {
         for (int i = 0; i < 5; i++) service.addReading(session, reading(170 + i, "30"), r -> {});
         session.setPausedAt(LocalDateTime.now().minusMinutes(11));

@@ -34,6 +34,43 @@ public class AuthController {
     @org.springframework.beans.factory.annotation.Value("${app.staff.login-url:}")
     private String staffLoginUrl;
 
+    @InitBinder
+    public void accountValidation(org.springframework.web.bind.WebDataBinder binder) {
+        // Bộ kiểm tra này chỉ áp dụng cho form tạo tài khoản.
+        if (!(binder.getTarget() instanceof OwnerRegisterRequestDTO)
+                && !(binder.getTarget() instanceof StaffCreateRequestDTO)) return;
+        binder.addValidators(new org.springframework.validation.Validator() {
+            @Override
+            public boolean supports(Class<?> type) {
+                return OwnerRegisterRequestDTO.class.isAssignableFrom(type)
+                        || StaffCreateRequestDTO.class.isAssignableFrom(type);
+            }
+
+            @Override
+            public void validate(Object target, org.springframework.validation.Errors errors) {
+                // Gom lỗi trùng cùng lỗi định dạng để người dùng sửa trong một lần.
+                if (!errors.hasErrors()) return;
+                String username;
+                String email;
+                String phone;
+                if (target instanceof OwnerRegisterRequestDTO request) {
+                    username = request.getUsername();
+                    email = request.getEmail();
+                    phone = request.getPhone();
+                } else if (target instanceof StaffCreateRequestDTO request) {
+                    username = request.getUsername();
+                    email = request.getEmail();
+                    phone = request.getPhone();
+                } else return;
+                try {
+                    authService.validateAccountIdentity(username, email, phone);
+                } catch (com.horsetrack.equinecare.common.exception.FieldValidationException ex) {
+                    ex.getErrors().forEach((field, message) -> errors.rejectValue(field, "duplicate", message));
+                }
+            }
+        });
+    }
+
     public AuthController(AuthService authService, EmailService emailService, OtpService otpService,
                           com.horsetrack.equinecare.modules.auth.service.StaffAccountService staffAccountService) {
         this.authService = authService;
@@ -55,6 +92,8 @@ public class AuthController {
             authService.registerOwner(request);
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(ApiResponse.ok("Đăng ký tài khoản chủ ngựa thành công!", java.util.Map.of("otpRequired", false)));
+        } catch (com.horsetrack.equinecare.common.exception.FieldValidationException ex) {
+            throw ex;
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(ex.getMessage()));
@@ -76,6 +115,8 @@ public class AuthController {
             staffAccountService.ensureStaffEmailDeliverable(request.getEmail());
             // Lưu tài khoản trước (transaction riêng); email chỉ gửi khi đã lưu thành công
             created = authService.createStaff(request);
+        } catch (com.horsetrack.equinecare.common.exception.FieldValidationException ex) {
+            throw ex;
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(ApiResponse.error(ex.getMessage()));

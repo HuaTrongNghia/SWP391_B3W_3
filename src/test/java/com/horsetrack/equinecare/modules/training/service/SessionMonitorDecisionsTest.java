@@ -41,6 +41,7 @@ class SessionMonitorDecisionsTest {
     @Mock SessionVetLink vetLink;
     @Mock RaceTrainingGuard raceGuard;
     @Mock VetCaseRepository vetCases;
+    @Mock SimulationView simulationView;
     @InjectMocks SessionMonitorService service;
     User trainer = User.builder().userId(5).username("trainer").roleName("Trainer").fullName("HLV").build();
     Horse horse = Horse.builder().horseId(3).horseName("Bao").isLocked(false).assignedTrainer(trainer).build();
@@ -54,6 +55,24 @@ class SessionMonitorDecisionsTest {
         when(sessions.findByIdForUpdate(7)).thenReturn(Optional.of(session));
     }
     @AfterEach void cleanup() { SecurityContextHolder.clearContext(); }
+    @Test void demoIsDisabledByDefault() {
+        reset(users, sessions);
+        assertThatThrownBy(() -> service.demoTrainerTimeout(7))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        verifyNoInteractions(simulationView);
+    }
+    @Test void demoOnlyAllowsAssignedGroomAndPersistsDeadline() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "demoEnabled", true);
+        assertThatThrownBy(() -> service.demoTrainerTimeout(7))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        trainer.setRoleName("Groom");
+        assertThatThrownBy(() -> service.demoTrainerTimeout(7))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        session.setAssignedTo(trainer);
+        service.demoTrainerTimeout(7);
+        verify(simulationView).expireTrainerDeadlineForDemo(session);
+        verify(sessions).save(session);
+    }
     @Test void trainerCanAdjustAndResumeWithoutAnyRecoveryReading() {
         SessionResumeRequestDTO request = new SessionResumeRequestDTO();
         request.setNote("Giam cuong do, tiep tuc theo giao an da sua");
