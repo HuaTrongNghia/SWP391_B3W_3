@@ -14,6 +14,9 @@ interface UserRecord {
   status?: 'ACTIVE' | 'LOCKED';
   lockReason?: string;
   avatarUrl?: string | null;
+  licenseNumber?: string;
+  experienceYears?: number;
+  clinicAffiliation?: string;
 }
 
 const toAuthUser = ({ password: _pw, ...u }: UserRecord): AuthUser => ({
@@ -27,6 +30,9 @@ const toAuthUser = ({ password: _pw, ...u }: UserRecord): AuthUser => ({
   role: u.role,
   avatar: u.fullname.charAt(0).toUpperCase(),
   avatarUrl: u.avatarUrl ?? undefined,
+  licenseNumber: u.licenseNumber,
+  experienceYears: u.experienceYears,
+  clinicAffiliation: u.clinicAffiliation,
 });
 
 const findBy = async (field: 'username' | 'email' | 'phone', value: string) => {
@@ -210,8 +216,12 @@ export const authApi = {
     return '';
   },
 
-  async updateProfile(input: { fullName: string; phone: string; licenseNumber?: string; experienceYears?: number; clinicAffiliation?: string }): Promise<AuthUser> {
-    if (!USE_BACKEND) throw new Error('Chỉ cập nhật hồ sơ khi chạy với server.');
+  async updateProfile(input: { fullName: string; phone: string; licenseNumber?: string; experienceYears?: number; clinicAffiliation?: string }, userId: string): Promise<AuthUser> {
+    if (!USE_BACKEND) {
+      const { fullName, ...rest } = input;
+      const { data } = await http.patch<UserRecord>(`/users/${userId}`, { fullname: fullName.trim(), ...rest });
+      return toAuthUser(data);
+    }
     const profile = await beData<BeProfile>(be.put('/account/my-profile', {
       fullName: input.fullName.trim(),
       phone: input.phone.trim(),

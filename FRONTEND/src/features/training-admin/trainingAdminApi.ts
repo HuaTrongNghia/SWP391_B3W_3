@@ -3,13 +3,15 @@ import { USE_BACKEND, be, beData } from '../../api/beClient';
 import { invalidate } from '../../api/hybridAdapter';
 import { type Actor, addAudit } from '../../api/managerApi';
 import { planTrack, trackLabel, type TrackType, type TrainingPlan, type TrainingSession } from '../../api/trainerApi';
+import { lateLabel, minutesLate } from '../session-late';
+import { newestFirst } from './newestFirst';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export interface AdminPlan {
   id: string; name: string; horseName: string; type: string; startDate: string; endDate: string | null;
-  status: string; statusLabel: string; tone: Tone; open: boolean; track: TrackType | null; canForceCancel: boolean;
+  status: string; statusLabel: string; tone: Tone; open: boolean; track: TrackType | null; canForceCancel: boolean; trainer: string;
 }
-export interface AdminSession { id: string; date: string; time: string; groom: string; status: string; statusLabel: string; tone: Tone; canForceClose: boolean }
+export interface AdminSession { id: string; date: string; time: string; groom: string; status: string; statusLabel: string; tone: Tone; canForceClose: boolean; late: string }
 
 const PLAN_LABEL: Record<string, [string, Tone]> = {
   PENDING: ['Chưa bắt đầu', 'neutral'], ACTIVE: ['Đang chạy', 'success'], PAUSED: ['Tạm dừng', 'warning'], COMPLETED: ['Hoàn tất', 'neutral'], CANCELLED: ['Đã hủy', 'neutral'],
@@ -26,17 +28,20 @@ const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse(
 const label = (map: Record<string, [string, Tone]>, status: string): [string, Tone] => map[status] ?? [status, 'neutral'];
 
 interface BePhase { trackType?: string | null; current?: boolean | null; weeks?: number | null; endDate?: string | null }
-interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; canForceCancel?: boolean | null }
+interface BePlan { headTrainerName?: string | null; planId: number; planName: string; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; canForceCancel?: boolean | null }
 interface BeSession { sessionId: number; sessionDate: string; status: string; assignedToName?: string | null; canForceClose?: boolean | null }
 
-const toPlan = (id: string, name: string, horseName: string, type: string, startDate: string, endDate: string | null, status: string, track: TrackType | null, canForceCancel: boolean): AdminPlan => {
+const toPlan = (id: string, name: string, horseName: string, type: string, startDate: string, endDate: string | null, status: string, track: TrackType | null, canForceCancel: boolean, trainer: string): AdminPlan => {
   const [statusLabel, tone] = label(PLAN_LABEL, status);
-  return { id, name, horseName, type: type || '—', startDate, endDate, status, statusLabel, tone, open: OPEN_PLAN.includes(status), track, canForceCancel };
+  return { id, name, horseName, type: type || '—', startDate, endDate, status, statusLabel, tone, open: OPEN_PLAN.includes(status), track, canForceCancel, trainer };
 };
 const toSession = (id: string, sessionDate: string, time: string, groom: string, status: string, canForceClose: boolean): AdminSession => {
   const [statusLabel, tone] = label(SESSION_LABEL, status);
-  return { id, date: sessionDate, time, groom, status, statusLabel, tone, canForceClose };
+  return { id, date: sessionDate, time, groom, status, statusLabel, tone, canForceClose, late: FINISHED_SESSION.includes(status) ? '' : lateLabel(minutesLate(sessionDate, time)) };
 };
+
+const sessionKey = (s: AdminSession) => s.date.split('/').reverse().join('') + s.time;
+const latestSession = (a: AdminSession, b: AdminSession) => sessionKey(b).localeCompare(sessionKey(a));
 
 const feSessionStatus = (s: TrainingSession) => {
   if (s.status === 'SCHEDULED') return s.confirmed ? 'CONFIRMED' : 'PENDING';
@@ -59,26 +64,26 @@ export const trainingAdminApi = {
       return page.content.map((p) => {
         const track = (p.trackType ?? (p.phases?.find((ph) => ph.current) ?? p.phases?.[0])?.trackType ?? null) as TrackType | null;
         const status = (p.status ?? '').toUpperCase();
-        return toPlan(String(p.planId), p.planName, p.horseName, p.type ?? '', dmy(p.startDate), p.endDate ? dmy(p.endDate) : null, status, track, !!p.canForceCancel);
-      });
+        return toPlan(String(p.planId), p.planName, p.horseName, p.type ?? '', dmy(p.startDate), p.endDate ? dmy(p.endDate) : null, status, track, !!p.canForceCancel, p.headTrainerName || '—');
+      }).sort(newestFirst);
     }
     const { data } = await http.get<TrainingPlan[]>('/trainingPlans');
     return data.map((p) => {
       const status = FE_PLAN_STATUS[p.status] ?? p.status;
-      return toPlan(p.id, p.name, p.horseName, p.type, p.startDate, p.endDate ?? null, status, planTrack(p), OPEN_PLAN.includes(status));
-    });
+      return toPlan(p.id, p.name, p.horseName, p.type, p.startDate, p.endDate ?? null, status, planTrack(p), OPEN_PLAN.includes(status), p.createdBy);
+    }).sort(newestFirst);
   },
 
   async sessions(planId: string): Promise<AdminSession[]> {
     if (USE_BACKEND) {
       const detail = await beData<{ sessions?: BeSession[] | null }>(be.get(`/training-plans/${planId}`));
-      return (detail.sessions ?? []).map((s) => toSession(String(s.sessionId), dmy(s.sessionDate), s.sessionDate?.slice(11, 16) ?? '—', s.assignedToName ?? '—', (s.status ?? '').toUpperCase(), !!s.canForceClose));
+      return (detail.sessions ?? []).map((s) => toSession(String(s.sessionId), dmy(s.sessionDate), s.sessionDate?.slice(11, 16) ?? '—', s.assignedToName ?? '—', (s.status ?? '').toUpperCase(), !!s.canForceClose)).sort(latestSession);
     }
     const { data } = await http.get<TrainingSession[]>('/trainingSessions', { params: { planId } });
     return data.map((s) => {
       const status = feSessionStatus(s);
       return toSession(s.id, s.date, s.time, s.groom, status, !FINISHED_SESSION.includes(status));
-    });
+    }).sort(latestSession);
   },
 
   async forceCancel(plan: AdminPlan, reason: string, actor: Actor) {

@@ -37,7 +37,7 @@ export interface SimSummary { avgHeartRate: number; maxHeartRate: number; avgSpe
 export interface TrainingSession {
   id: string; horseId: string; horseName: string; planId: string; phaseNo: number; label: string;
   date: string; time: string; groom: string; track: string; status: SessionStatus; confirmed?: boolean; cancelled?: boolean;
-  planType?: string | null; trackType?: TrackType | null; staffGuide?: StaffGuide | null; canForceClose?: boolean;
+  trainerName?: string; planType?: string | null; trackType?: TrackType | null; staffGuide?: StaffGuide | null; canForceClose?: boolean;
   thresholds: { hr: number; hrMin?: number | null; speed: number };
   readings: Reading[]; recovery?: Reading[];
   pausedAt?: string; pausedReason?: string;

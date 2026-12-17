@@ -9,6 +9,7 @@ import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
+import { LateBadge, sessionLateText } from '../../../features/session-late';
 import { WeekView } from './WeekView';
 
 type Tab = 'TODAY' | 'UPCOMING' | 'PAST';
@@ -73,7 +74,7 @@ export const GroomSessions: React.FC = () => {
                     <td>{s.label}</td>
                     <td>{s.track}</td>
                     <td className="ht-mono" style={{ fontSize: 12 }}>{s.thresholds.hr} bpm · {s.thresholds.speed} km/h</td>
-                    <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge></td>
+                    <td><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge> <LateBadge text={sessionLateText(s)} /></td>
                     <td><Link className="ht-more" to={toPath(PATH.groom.session, { id: s.id })}>{s.status === 'SCHEDULED' && win.open ? 'Bắt đầu' : isOpen(s) ? 'Tiếp tục' : 'Xem'} <Icon name="arrow" /></Link></td>
                   </tr>
                 );

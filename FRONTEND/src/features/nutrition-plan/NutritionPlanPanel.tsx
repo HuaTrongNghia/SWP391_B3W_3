@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Badge, Callout, Dialog, Panel, useToast } from '../../components/ui/Ht';
 import { Icon } from '../../components/ui/Icon';
+import './nutritionSpot.css';
 import { useAction } from '../../hooks/useAction';
 import { MEALS, dmy, editBlock, isCurrent, isUpcoming, toMealType } from './logic';
 import { type NutritionPlan, type TodayLine, nutritionApi } from './nutritionApi';
@@ -62,15 +63,17 @@ export const NutritionPlanPanel: React.FC<{ horseId: string | number; horseName:
   const right = block
     ? (current ? <Badge tone={current.planType === 'MEDICAL' ? 'danger' : 'neutral'} plain>{current.planType === 'MEDICAL' ? 'Bác sĩ chỉ định' : 'Khẩu phần thường'}</Badge> : null)
     : current
-      ? <span style={{ display: 'flex', gap: 6 }}>
-        <button type="button" className="ht-more" data-testid="nutrition-feed-tasks-btn" disabled={sending} onClick={sendFeed}>{sending ? 'Đang gửi…' : 'Gửi việc cho ăn'}</button>
-        <button type="button" className="ht-more" data-testid="nutrition-edit-btn" onClick={() => setEditing(current)}>Sửa <Icon name="arrow" /></button>
-        <button type="button" className="ht-more" data-testid="nutrition-cancel-btn" style={{ color: 'var(--danger-ink)' }} onClick={() => setCancelling(current)}>Hủy</button>
+      ? <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid="nutrition-feed-tasks-btn" disabled={sending} onClick={sendFeed}>{sending ? 'Đang gửi…' : 'Gửi việc cho ăn'}</button>
+        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="nutrition-edit-btn" onClick={() => setEditing(current)}><Icon name="edit" size={14} />Sửa</button>
+        <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="nutrition-cancel-btn" style={{ color: 'var(--danger-ink)' }} onClick={() => setCancelling(current)}>Hủy</button>
       </span>
-      : <button type="button" className="ht-more" data-testid="nutrition-create-btn" onClick={() => setEditing('new')}>Lên thực đơn <Icon name="arrow" /></button>;
+      : <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid="nutrition-create-btn" onClick={() => setEditing('new')}><Icon name="clip" size={16} />Lên thực đơn</button>;
 
+  const heading = title ?? (groomView ? 'Thực đơn hôm nay' : 'Thực đơn dinh dưỡng');
   return (
-    <Panel as="h3" title={title ?? (groomView ? 'Thực đơn hôm nay' : 'Thực đơn dinh dưỡng')} right={right}>
+    <div className={block ? undefined : 'ht-nutrition-spot'}>
+    <Panel as="h3" title={block ? heading : <span className="ht-nutrition-spot__title"><i><Icon name="clip" size={18} /></i>{heading}</span>} right={right}>
       <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }} data-testid="nutrition-panel">
         {loadError && <Callout tone="danger">{loadError}</Callout>}
         {!plans && !loadError && <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>Đang tải thực đơn…</p>}
@@ -85,7 +88,7 @@ export const NutritionPlanPanel: React.FC<{ horseId: string | number; horseName:
           </>
         ) : (
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }} data-testid="nutrition-empty">
-            {groomView ? 'Hôm nay chưa có thực đơn — hỏi HLV (hoặc Bác sĩ nếu ngựa đang khóa y tế).' : 'Chưa có thực đơn đang áp dụng.'}
+            {groomView ? 'Hôm nay chưa có thực đơn — hỏi HLV (hoặc Bác sĩ nếu ngựa đang khóa y tế).' : block ? 'Chưa có thực đơn đang áp dụng.' : 'Ngựa chưa có thực đơn. Bấm “Lên thực đơn” để chọn món và lượng ăn từng bữa.'}
           </p>
         ))}
         {upcoming.map((p) => <div key={p.planId} style={{ fontSize: 13, color: 'var(--info-ink)' }}><Icon name="clock" size={13} /> Thực đơn mới áp dụng từ {dmy(p.startDate)} ({p.details.length} món)</div>)}
@@ -112,5 +115,6 @@ export const NutritionPlanPanel: React.FC<{ horseId: string | number; horseName:
         </Dialog>
       )}
     </Panel>
+    </div>
   );
 };

@@ -21,6 +21,7 @@ const EntryCard: React.FC<{ entry: TimetableEntry; onOpen: (e: TimetableEntry) =
   <button type="button" className="ht-tt__entry" data-kind={entry.kind} data-alert={entry.alert || undefined} data-testid={`tt-entry-${entry.key}`} onClick={() => onOpen(entry)}>
     <span className="ht-tt__entry-title"><Icon name={entry.kind === 'session' ? 'pulse' : 'task'} size={14} />{entry.title}</span>
     <Badge tone={entry.status.tone} plain>{entry.status.label}</Badge>
+    {entry.late && <span data-testid={`tt-late-${entry.key}`}><Badge tone="danger" plain>{entry.late}</Badge></span>}
     <span className="ht-tt__entry-time">{entry.time}</span>
     {entry.lines.map((l) => <span key={l} className="ht-tt__entry-line">{l}</span>)}
   </button>

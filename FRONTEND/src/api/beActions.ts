@@ -121,6 +121,7 @@ const MOVE: Record<MoveKind, string> = { RECEIVE: 'RECEIVE', ISSUE: 'ISSUE', ADJ
 export const warehouseBe = {
   async moveStock(item: StockItem, input: { kind: MoveKind; qty: number; lot: string; expiry: string; note: string }, actor: Actor) {
     if (!input.qty) throw new Error('Nhập số lượng.');
+    if (input.kind === 'RECEIVE' && input.expiry.trim() && !/^(0[1-9]|1[0-2])\/\d{4}$/.test(input.expiry.trim())) throw new Error('Hạn dùng theo dạng mm/yyyy.');
     const r = await beData<{ item: Parameters<typeof mapItem>[0]; lowStockWarning?: string | null }>(be.post('/inventory/stock-movements', {
       itemId: beId(item), movementType: MOVE[input.kind], quantity: input.qty, lotNo: input.lot.trim() || undefined,
       expiryDate: expiryIso(input.expiry.trim()), note: input.note.trim(),

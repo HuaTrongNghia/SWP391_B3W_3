@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { available, MoveKind, StockItem, tracksLots, warehouseApi } from '../../../api/warehouseApi';
+import { autoReceipt } from '../../../api/warehouseApi/inventoryApi';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog, ReasonField, Segmented } from '../../../components/ui/Ht';
@@ -11,12 +12,18 @@ export const StockMoveDialog: React.FC<{ item: StockItem; onClose: () => void; o
   const { busy, error, run } = useAction();
   const [kind, setKind] = useState<MoveKind>('RECEIVE');
   const [qty, setQty] = useState('');
-  const [lot, setLot] = useState('');
+  const [auto] = useState(() => autoReceipt());
+  const [lot, setLot] = useState(auto.lot);
   const [expiry, setExpiry] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(auto.voucher);
+  const pickKind = (next: MoveKind) => {
+    if (next !== kind) setNote(next === 'RECEIVE' ? auto.voucher : '');
+    setKind(next);
+  };
   const lots = tracksLots(item);
+  const withLot = kind === 'RECEIVE' && lots;
   const save = async () => {
-    if (await run(() => warehouseApi.moveStock(item, { kind, qty: Number(qty), lot, expiry, note }, actor), `${KIND_LABEL[kind]} ${item.name} · đã ghi nhật ký kho.`)) onDone();
+    if (await run(() => warehouseApi.moveStock(item, { kind, qty: Number(qty), lot: withLot ? lot : '', expiry: withLot ? expiry : '', note }, actor), `${KIND_LABEL[kind]} ${item.name} · đã ghi nhật ký kho.`)) onDone();
   };
   return (
     <Dialog open onClose={onClose} icon="box" tone="brand" width={560} busy={busy} busyLabel="Đang lưu…"
@@ -24,23 +31,32 @@ export const StockMoveDialog: React.FC<{ item: StockItem; onClose: () => void; o
       confirmLabel={KIND_LABEL[kind]} onConfirm={save}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 14 }}>
-        <Segmented<MoveKind> label="Loại giao dịch" value={kind} onChange={setKind}
+        <Segmented<MoveKind> label="Loại giao dịch" value={kind} onChange={pickKind}
           items={[{ value: 'RECEIVE', label: 'Nhập kho' }, { value: 'ISSUE', label: 'Xuất kho' }, { value: 'ADJUST', label: 'Điều chỉnh' }]} />
-        <div className="ht-grid-2">
+        <div className="ht-grid-2" style={{ rowGap: 14 }}>
           <div className="ht-field" style={{ margin: 0 }}>
             <label className="ht-label" htmlFor="mv-qty">{kind === 'ADJUST' ? `Chênh lệch (${item.unit}, âm = giảm)` : `Số lượng (${item.unit})`}<span className="ht-req">*</span></label>
-            <input id="mv-qty" className="ht-input" type="number" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <input id="mv-qty" data-testid="stock-qty" className="ht-input" type="number" value={qty} onChange={(e) => setQty(e.target.value)} />
           </div>
-          {kind === 'RECEIVE' && lots && (
-            <div className="ht-grid-2" style={{ gap: '0 10px' }}>
-              <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="mv-lot">Số lô<span className="ht-req">*</span></label><input id="mv-lot" className="ht-input ht-mono" value={lot} onChange={(e) => setLot(e.target.value)} /></div>
-              <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="mv-exp">Hạn dùng<span className="ht-req">*</span></label><input id="mv-exp" className="ht-input ht-mono" value={expiry} placeholder="mm/yyyy" onChange={(e) => setExpiry(e.target.value)} /></div>
-            </div>
+          {withLot && (
+            <>
+              <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="mv-lot">Số lô</label><input id="mv-lot" data-testid="stock-lot" className="ht-input ht-mono" value={lot} onChange={(e) => setLot(e.target.value)} /></div>
+              <div className="ht-field" style={{ margin: 0 }}><label className="ht-label" htmlFor="mv-exp">Hạn dùng</label><input id="mv-exp" data-testid="stock-expiry" className="ht-input ht-mono" value={expiry} placeholder="mm/yyyy" onChange={(e) => setExpiry(e.target.value)} /></div>
+            </>
           )}
         </div>
         {kind === 'ISSUE' && <Callout tone="info">Xuất theo phác đồ hoặc yêu cầu của Mã phu nên làm ở trang tương ứng để liên kết chứng từ. Ở đây chỉ dùng cho xuất khác (hư hỏng, mẫu thử…).</Callout>}
-        <ReasonField id="mv-note" label={kind === 'RECEIVE' ? 'Ghi chú / chứng từ' : 'Lý do'} value={note} onChange={setNote}
-          placeholder={kind === 'RECEIVE' ? 'VD: Hóa đơn NCC số 0457' : kind === 'ADJUST' ? 'VD: Kiểm tra phát hiện 2 lọ vỡ nắp' : 'VD: Hủy 1 chai do nhiễm bẩn'} minHeight={56} />
+        {kind === 'RECEIVE' ? (
+          <>
+            <div className="ht-field" style={{ margin: 0 }}>
+              <label className="ht-label" htmlFor="mv-note">Ghi chú / chứng từ</label>
+              <input id="mv-note" data-testid="mv-note" className="ht-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="VD: Hóa đơn NCC số 0457" />
+            </div>
+            <small style={{ color: 'var(--muted)' }} data-testid="stock-auto-hint">{lots ? 'Số lô và số chứng từ' : 'Số chứng từ'} tự điền theo ngày giờ nhập, bạn sửa được.{lots ? ' Hạn dùng ghi theo bao bì, chưa rõ thì để trống.' : ''}</small>
+          </>
+        ) : (
+          <ReasonField id="mv-note" label="Lý do" value={note} onChange={setNote} placeholder={kind === 'ADJUST' ? 'VD: Kiểm tra phát hiện 2 lọ vỡ nắp' : 'VD: Hủy 1 chai do nhiễm bẩn'} minHeight={56} />
+        )}
       </div>
     </Dialog>
   );
