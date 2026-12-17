@@ -66,4 +66,3 @@ public class DietChangeController {
                 : "Đã từ chối đề xuất thức ăn đặc biệt";
         return ResponseEntity.ok(ApiResponse.ok(msg, response));
     }
-}
