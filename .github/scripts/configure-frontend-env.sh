@@ -32,8 +32,11 @@ configure_horsetrack_frontend_env() {
     fi
   done
 
-  if [[ "${VNPAY_RETURN_URL:-}" =~ ^https?://[^/?#]+\.vercel\.app([/?#].*)?$ ]]; then
-    VNPAY_RETURN_URL="${frontend_origin}${BASH_REMATCH[1]}"
+  # Vercel forwards /api/v1 to the deployed backend, including VNPay callbacks.
+  if [[ -z "${VNPAY_RETURN_URL:-}" ]] \
+      || [[ "${VNPAY_RETURN_URL}" =~ ^https?://(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?([/?#].*)?$ ]] \
+      || [[ "${VNPAY_RETURN_URL}" =~ ^https?://[^/?#]+\.vercel\.app([/?#].*)?$ ]]; then
+    VNPAY_RETURN_URL="${frontend_origin}/api/v1/payments/vnpay/return"
   fi
   export CORS_ALLOWED_ORIGINS VNPAY_FRONTEND_RESULT_URL STAFF_CONFIRM_URL STAFF_LOGIN_URL
   if [[ -n "${VNPAY_RETURN_URL:-}" ]]; then export VNPAY_RETURN_URL; fi
