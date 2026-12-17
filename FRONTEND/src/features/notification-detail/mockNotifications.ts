@@ -12,6 +12,9 @@ const SEED: Record<string, AppNotification[]> = {
   Groom: [
     { id: 3, purpose: 'TRAINING_PLAN_GUIDE_UPDATED', title: 'Hướng dẫn giáo án đã được cập nhật', message: `<b>Ghi chú của HLV</b>\n${LONG_NOTE}`, link: '/groom/sessions', read: false, createdAt: '2026-10-03T09:00:00' },
   ],
+  WarehouseManager: [
+    { id: 4, purpose: 'PROTOCOL_STOCK', title: 'Cần kiểm thuốc phác đồ PD-0014', message: 'Bác sĩ Lê Thị Hương gửi phác đồ PD-0014 cho ngựa Bolt. Chẩn đoán: Đau bụng co thắt nhẹ. Vui lòng kiểm kho và phản hồi.', link: '/warehouse', read: false, createdAt: '2026-10-03T10:15:00' },
+  ],
 };
 
 const readIds = new Set<number>();

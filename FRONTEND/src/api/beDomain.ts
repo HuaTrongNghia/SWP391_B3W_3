@@ -1,3 +1,4 @@
+import { unitLabel } from '../features/medicine-units/units';
 import { be, type ApiResponse } from './beClient';
 import { PROTOCOL_LABEL } from './vetApi/labels';
 import type { ProtocolState } from './managerApi';
@@ -44,14 +45,14 @@ interface BeMedicine { itemId: number; itemCode: string; itemName: string; categ
 
 export const mapItem = (i: BeItem): Row => ({
   id: i.itemCode, beId: i.itemId, name: i.itemName, category: CATEGORY[i.category] ?? i.category, group: i.itemGroup || CATEGORY[i.category] || i.category,
-  route: i.route ?? '—', brand: i.brand ?? undefined, unit: i.unit, unitPrice: Number(i.unitPrice) || 0,
+  route: i.route ?? '—', brand: i.brand ?? undefined, unit: unitLabel(i.unit), unitPrice: Number(i.unitPrice) || 0,
   onHand: Number(i.currentStock) || 0, held: Number(i.heldStock) || 0, safety: Number(i.minSafetyStock) || 0, note: i.note ?? undefined,
   doseRef: i.doseReference ?? undefined, detectionHours: i.withdrawalHours ?? undefined, rx: !!i.requiresPrescription, controlled: !!i.isControlled,
   lots: i.lots ? i.lots.map((l) => ({ lot: l.lotNo, expiry: mmYYYY(l.expiryDate), qty: Number(l.quantity) || 0 })) : undefined,
 });
 export const mapMedicine = (m: BeMedicine): Row => ({
   id: m.itemCode, beId: m.itemId, name: m.itemName, category: CATEGORY[m.category] ?? m.category, group: m.itemGroup || CATEGORY[m.category] || m.category,
-  route: m.route ?? '—', unit: m.unit, unitPrice: Number(m.unitPrice) || 0, onHand: Number(m.availableStock) || 0, held: 0, safety: 0,
+  route: m.route ?? '—', unit: unitLabel(m.unit), unitPrice: Number(m.unitPrice) || 0, onHand: Number(m.availableStock) || 0, held: 0, safety: 0,
   doseRef: m.doseReference ?? undefined, detectionHours: m.withdrawalHours ?? undefined, controlled: !!m.isControlled,
 });
 
@@ -82,7 +83,7 @@ export const mapProtocol = (p: BeProtocol): Row => {
   const state = (PROTOCOL_LABEL[beState as ProtocolState] ? beState : 'WAITING_STOCK_CHECK') as ProtocolState;
   const phases = (p.phases ?? []).map((ph) => ({
     no: ph.phaseNo, name: ph.phaseName, startDate: dmy(ph.startDate), days: ph.durationDays, goal: ph.goal ?? '', invoiceStatus: ph.invoiceStatus ?? null,
-    items: ph.items.map((it) => ({ itemId: it.itemCode, beItemId: it.itemId, name: it.itemName, unit: it.unit, unitPrice: Number(it.unitPrice) || 0, qty: Number(it.quantity) || 0, dosage: it.dosage ?? undefined })),
+    items: ph.items.map((it) => ({ itemId: it.itemCode, beItemId: it.itemId, name: it.itemName, unit: unitLabel(it.unit), unitPrice: Number(it.unitPrice) || 0, qty: Number(it.quantity) || 0, dosage: it.dosage ?? undefined })),
   }));
   const dispensedFromProgress = (p.phaseProgress ?? [])
     .filter((ph) => ['READY_TO_START', 'IN_PROGRESS', 'COMPLETED'].includes(String(ph.status).toUpperCase()))
@@ -104,7 +105,7 @@ export const mapProtocol = (p: BeProtocol): Row => {
     stock: answer.length ? {
       at: dmhm(answer[0].checkedAt), by: answer[0].checkedByName ?? 'Kho',
       lines: answer.map((a) => ({
-        itemId: codeOf.get(a.itemId) ?? String(a.itemId), name: a.itemName, unit: a.unit, need: a.qtyNeeded, available: a.qtyAvailable, held: a.qtyHeld,
+        itemId: codeOf.get(a.itemId) ?? String(a.itemId), name: a.itemName, unit: unitLabel(a.unit), need: a.qtyNeeded, available: a.qtyAvailable, held: a.qtyHeld,
         short: a.qtyShort, eta: a.eta ? dmy(a.eta) : null, lot: null, expiry: null, shipment: a.purchaseOrderId ? `SHIP-${String(a.purchaseOrderId).padStart(4, '0')}` : undefined,
         issued: a.status === 'ISSUED', status: a.status ?? (a.qtyShort > 0 ? 'SHORT' : 'HELD'),
       })),
@@ -138,7 +139,7 @@ interface BePo {
 export const mapPo = (o: BePo): Row => {
   const forRef = o.protocolId ? `PD-${String(o.protocolId).padStart(4, '0')}` : o.requisitionId ? `RQ-${String(o.requisitionId).padStart(4, '0')}` : 'Bổ sung tồn';
   const lines = o.lines.map((l) => ({
-    itemId: l.itemCode, beItemId: l.itemId, poLineId: l.poLineId, name: l.itemName, unit: l.unit, qty: Number(l.quantityOrdered) || 0,
+    itemId: l.itemCode, beItemId: l.itemId, poLineId: l.poLineId, name: l.itemName, unit: unitLabel(l.unit), qty: Number(l.quantityOrdered) || 0,
     received: o.status === 'RECEIVED' || o.status === 'PARTIALLY_RECEIVED' ? Number(l.quantityReceived) || 0 : null, lot: l.lotNo ?? null, expiry: l.expiryDate ? mmYYYY(l.expiryDate) : null,
   }));
   const cancel = o.note?.split('Hủy đơn:')[1]?.trim();
@@ -167,7 +168,7 @@ export const mapReq = (r: BeReq): Row => {
   if (r.status === 'CANCELLED') history.unshift({ at: '—', who: r.requestedByName, text: 'hủy yêu cầu' });
   if (r.status === 'CLOSED') history.unshift({ at: '—', who: r.requestedByName, text: 'xác nhận đã nhận vật tư', tone: 'success' });
   return {
-    id: r.requisitionCode, beId: r.requisitionId, by: r.requestedByName, zone: r.barnZone, itemId: r.itemCode, beItemId: r.itemId, item: r.itemName, unit: r.unit,
+    id: r.requisitionCode, beId: r.requisitionId, by: r.requestedByName, zone: r.barnZone, itemId: r.itemCode, beItemId: r.itemId, item: r.itemName, unit: unitLabel(r.unit),
     qty: Number(r.quantity) || 0, reason: r.reason, at: dmhm(r.requestedAt), neededBy: dmy(r.neededBy), status: REQ_STATUS[r.status] ?? r.status,
     rejectReason: r.rejectReason ?? undefined, shipmentId: r.purchaseOrderCodes?.[0],
     issued: r.issuedAt ? { qty: Number(r.issuedQuantity) || 0, to: r.requestedByName, at: dmhm(r.issuedAt), by: r.issuedByName ?? 'Kho' } : undefined,
@@ -190,7 +191,7 @@ export const loadStockChecks = async (): Promise<Row[] | null> => {
 export const mapCount = (c: BeCount): Row => ({
   id: c.countCode, beId: c.countId, month: `${c.countMonth.slice(5, 7)}/${c.countMonth.slice(0, 4)}`, at: dmyhm(c.countedAt), by: c.countedByName ?? '—',
   status: 'DONE', note: c.note ?? '',
-  lines: (c.lines ?? []).map((l) => ({ itemId: l.itemCode, item: l.itemName, unit: l.unit, system: Number(l.systemQty) || 0, counted: Number(l.countedQty) || 0, reason: l.reason ?? '' })),
+  lines: (c.lines ?? []).map((l) => ({ itemId: l.itemCode, item: l.itemName, unit: unitLabel(l.unit), system: Number(l.systemQty) || 0, counted: Number(l.countedQty) || 0, reason: l.reason ?? '' })),
 });
 
 interface BeTx { transactionId?: number | null; txCode?: string | null; txType?: string | null; itemCode?: string | null; itemName?: string | null; lotNo?: string | null; quantity?: number | null; balanceAfter?: number | null; refType?: string | null; refId?: number | null; performedByName?: string | null; performedAt?: string | null; note?: string | null }

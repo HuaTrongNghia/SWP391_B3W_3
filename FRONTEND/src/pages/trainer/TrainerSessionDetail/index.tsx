@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { isIncident, SESSION_LABEL, trainerApi } from '../../../api/trainerApi';
 import { useActor } from '../../../auth/AuthContext';
+import { LateBadge, sessionLateText } from '../../../features/session-late';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, PageHeader, Panel } from '../../../components/ui/Ht';
@@ -36,7 +37,7 @@ export const TrainerSessionDetail: React.FC = () => {
       <PageHeader
         crumbs={<BackButton fallback="/trainer/schedule" />}
         title={<>Phiên tập <span className="ht-mono">#{s.id}</span></>}
-        badge={<span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge><MonitoringBadge status={s.monitoringStatus} /></span>}
+        badge={<span style={{ display: 'inline-flex', gap: 8, flexWrap: 'wrap' }}><Badge tone={SESSION_LABEL[s.status][1]}>{SESSION_LABEL[s.status][0]}</Badge><LateBadge text={sessionLateText(s)} /><MonitoringBadge status={s.monitoringStatus} /></span>}
         actions={canEvaluate ? <button type="button" className="ht-btn ht-btn--primary" data-testid="session-evaluate-btn" onClick={() => setEvaluating(true)}><Icon name="check" />Đánh giá</button> : undefined}
         sub={<><b>{s.horseName}</b> · <span className="ht-mono">{s.date} {s.time}</span> · Mã phu: <b>{s.groom}</b> · {s.label} · {s.track}</>}
       />

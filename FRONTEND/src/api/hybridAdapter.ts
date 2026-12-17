@@ -124,6 +124,7 @@ const CLEAN: Record<string, string> = { clean: 'CLEAN', 'needs cleaning': 'NEEDS
 const SESSION: Record<string, string> = { PENDING: 'SCHEDULED', CONFIRMED: 'SCHEDULED', COMPLETED: 'COMPLETED', CANCELLED: 'STOPPED', STOPPED: 'STOPPED', WAITING_VET: 'STOPPED', IN_PROGRESS: 'IN_PROGRESS', PAUSED: 'PAUSED_PENDING_TRAINER', PAUSED_PENDING_TRAINER: 'PAUSED_PENDING_TRAINER', RECOVERING: 'IN_PROGRESS', RECOVERED: 'IN_PROGRESS' };
 const SERVER_DEFAULT_MAX_HR = 180;
 const unknownPhase = () => ({ no: 1, intensity: 'Vừa', hrLimit: SERVER_DEFAULT_MAX_HR, estimated: true });
+const trainerOf = (name: string | null | undefined, horse?: Row) => name || (horse?.trainerName as string | null) || (me()?.role === 'HeadTrainer' ? me()!.name : '—');
 const planMeta = (goal: string) => {
   const tag = goal.match(/^\[([^·\]]+)·[^\]]*\]\s*/);
   return { type: tag ? tag[1].trim() : '—', goal: tag ? goal.slice(tag[0].length) : goal };
@@ -162,7 +163,7 @@ const injuriesOf = async (horseId: string) => {
 };
 interface BeStall { stallId: number; stallCode: string; barnZone: string; cleanStatus: string; currentHorseId: number | null; horseName: string | null; monthlyBaseFee?: number | string | null }
 interface BePhase { phaseNo: number; weeks?: number | null; startDate?: string | null; endDate?: string | null; intensity: string; trackType?: string | null; targetSpeedKmh?: number | string | null; distanceM?: number | null; minHeartRate?: number | null; maxHeartRate?: number | null; current?: boolean | null }
-interface BePlan { planId: number; planName: string; horseName: string; startDate: string; endDate?: string | null; status: string; progress: number; type?: string | null; goal?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null;
+interface BePlan { planId: number; headTrainerName?: string | null; planName: string; horseName: string; startDate: string; endDate?: string | null; status: string; progress: number; type?: string | null; goal?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null;
   trackType?: string | null; canAdjust?: boolean | null; canCancel?: boolean | null; canForceCancel?: boolean | null }
 const INTENSITY: Record<string, string> = { LOW: 'Nhẹ', LIGHT: 'Nhẹ', MEDIUM: 'Vừa', MODERATE: 'Vừa', HIGH: 'Cao', 'NHẸ': 'Nhẹ', 'VỪA': 'Vừa', CAO: 'Cao' };
 const toPhases = (phases: BePhase[] | null | undefined) => phases?.length
@@ -177,8 +178,9 @@ const planWeeks = (start?: string | null, end?: string | null) => {
 const planWeek = (progress: number | null | undefined, weeks: number | null) => (weeks ? Math.max(1, Math.round(((progress ?? 0) * weeks) / 100)) : 1);
 const optionalDay = (iso?: string | null) => (iso ? { endDate: ddmmyyyy(iso) } : {});
 const phaseTrack = (phases?: BePhase[] | null) => (phases?.find((ph) => ph.current) ?? phases?.[0])?.trackType ?? null;
-const noteTrack = (notes?: string | null) => (notes ?? '').split(' · Ghi nhận:')[0];
-interface BePlanDetail { planId: number; planName: string; horseId: number | null; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null; sessions: (BeMonitor & { sessionId: number; canForceClose?: boolean | null; phaseNo?: number | null; sessionDate: string; activityType: string; status: string; notes: string | null; assignedToId: number | null; assignedToName: string | null; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null })[] }
+const withoutLateNote = (notes?: string | null) => (notes ?? '').replace(/^Đã báo trễ:[^|]*(\|\s*|$)/, '');
+const noteTrack = (notes?: string | null) => withoutLateNote(notes).split(' · Ghi nhận:')[0];
+interface BePlanDetail { planId: number; headTrainerName?: string | null; planName: string; horseId: number | null; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null; sessions: (BeMonitor & { sessionId: number; canForceClose?: boolean | null; phaseNo?: number | null; sessionDate: string; activityType: string; status: string; notes: string | null; assignedToId: number | null; assignedToName: string | null; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null })[] }
 interface BeSchedule extends BeMonitor { sessionId: number; sessionDate: string; activityType: string; status: string; planName: string; planType?: string | null; trackType?: string | null; staffGuide?: string | null; steps?: string[] | null; notes?: string | null; horseName: string; stallZone: string; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null }
 interface BeTask { taskId: number; taskCode?: string | null; taskType: string; title?: string | null; status: string; taskDate?: string | null; scheduledTime?: string | null; dueDate?: string | null; instructions?: string | null; completedAt?: string | null; horseName: string; stallCode?: string | null; stallZone: string; groomName?: string | null; warningNote?: string | null; dietNote?: string | null; overdue?: boolean | null; lateMinutes?: number | null; canComplete?: boolean | null; completableFrom?: string | null; completionBlockedReason?: string | null }
 interface BeCase { caseId: string; id?: number; horseId: number; horseName: string; source: string; issueType: string; severity: string; status: string; description: string; imageUrl?: string | null; reportedByName?: string | null; assignedVetName?: string | null; maxHeartRate: number; vetResult: string | null; createdAt: string; closedAt?: string | null; clinicallyRecoveredAt?: string | null }
@@ -311,7 +313,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
         ...planMeta(p.goal ?? ''), ...(p.type ? { type: p.type } : {}),
         startDate: ddmmyyyy(p.startDate), ...(times?.startTime ? { startTime: times.startTime } : {}),
         ...optionalDay(p.endDate), ...(p.endDate && times?.endTime ? { endTime: times.endTime } : {}),
-        createdBy: '—', staffGuide: p.staffGuide ?? null,
+        createdBy: trainerOf(p.headTrainerName, byName(horses, p.horseName)), staffGuide: p.staffGuide ?? null,
         trackType: p.trackType ?? phaseTrack(p.phases), canAdjust: !!p.canAdjust, canCancel: !!p.canCancel, canForceCancel: !!p.canForceCancel,
         phases: toPhases(p.phases),
         currentPhase: currentPhaseOf(p.phases), week: planWeek(p.progress, weeks), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
@@ -329,7 +331,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
       return details.flatMap((d, i) => (d?.sessions ?? []).map((s) => ({
         id: String(s.sessionId), horseId: plans[i].horseId, horseName: d!.horseName, planId: String(d!.planId), phaseNo: s.phaseNo ?? 1, label: s.activityType,
         date: ddmmyyyy(s.sessionDate), time: hhmm(s.sessionDate), groom: s.assignedToName ?? '—', groomId: s.assignedToId ? String(s.assignedToId) : null,
-        planType: d!.type ?? null, trackType: d!.trackType ?? phaseTrack(d!.phases), staffGuide: d!.staffGuide ?? null, canForceClose: !!s.canForceClose,
+        trainerName: d!.headTrainerName || (plans[i].createdBy as string), planType: d!.type ?? null, trackType: d!.trackType ?? phaseTrack(d!.phases), staffGuide: d!.staffGuide ?? null, canForceClose: !!s.canForceClose,
         track: trackLabel(d!.trackType ?? phaseTrack(d!.phases)) || noteTrack(s.notes) || '—', metrics: (s.notes ?? '').split(' · Ghi nhận:')[1]?.split(',').map((m) => m.trim()).filter(Boolean),
         status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
         evaluation: s.evaluationScore ? { score: s.evaluationScore, comment: s.evaluationComment ?? '', by: s.evaluatedBy ?? 'HLV', at: s.evaluatedAt ?? '' } : null,
@@ -342,6 +344,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
       id: String(s.sessionId), horseId: (byName(horses, s.horseName)?.id as string) ?? '', horseName: s.horseName,
       planId: (plans.find((p) => p.name === s.planName)?.id as string) ?? '', phaseNo: 1, label: s.activityType,
       date: ddmmyyyy(s.sessionDate), time: hhmm(s.sessionDate), groom: u.role === 'Groom' ? u.name : '—',
+      trainerName: (plans.find((p) => p.name === s.planName && p.horseName === s.horseName)?.createdBy as string) ?? trainerOf(null, byName(horses, s.horseName)),
       planType: s.planType ?? null, trackType: s.trackType ?? null, staffGuide: s.staffGuide || s.steps?.length ? { summary: s.staffGuide ?? '', steps: s.steps ?? [] } : null,
       track: trackLabel(s.trackType) || noteTrack(s.notes) || '—',
       status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
@@ -517,16 +520,16 @@ const ownerProgress = async () => {
   return rows.filter((r): r is { h: Row; p: BeOwnerProgress } => !!r.p?.planId).map(({ h, p }) => {
     const weeks = planWeeks(p.startDate, p.endDate);
     const plan: Row = {
-      id: String(p.planId), horseId: h.id, horseName: h.name, name: p.planName, type: '—', goal: '', startDate: ddmmyyyy(p.startDate), ...optionalDay(p.endDate), createdBy: '—',
+      id: String(p.planId), horseId: h.id, horseName: h.name, name: p.planName, type: '—', goal: '', startDate: ddmmyyyy(p.startDate), ...optionalDay(p.endDate), createdBy: trainerOf(null, h),
       phases: toPhases(p.phases),
       currentPhase: currentPhaseOf(p.phases), week: planWeek(p.progress, weeks), status: PLAN_STATUS[(p.status ?? '').toUpperCase()] ?? 'PAUSED',
       ...(p.delayNote ? { pausedReason: p.delayNote } : {}),
     };
     const sessions: Row[] = (p.sessions ?? []).map((x) => ({
       id: String(x.sessionId), horseId: h.id, horseName: h.name, planId: String(p.planId), phaseNo: 1, label: x.planName ? `${x.activityType} · ${x.planName}` : x.activityType,
-      date: ddmmyyyy(x.sessionDate), time: hhmm(x.sessionDate), groom: x.assignedToName ?? '—', track: (x.notes ?? '').split(' · Ghi nhận:')[0] || '—',
+      date: ddmmyyyy(x.sessionDate), time: hhmm(x.sessionDate), groom: x.assignedToName ?? '—', track: noteTrack(x.notes) || '—',
       status: SESSION[x.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: x.status?.toUpperCase() === 'CONFIRMED', cancelled: x.status?.toUpperCase() === 'CANCELLED', ...monitor(x), decision: decisionFrom(x),
-      ...(x.late ? { pausedReason: 'Nhân viên chưa xác nhận, buổi tập đã quá giờ' } : {}),
+      ...(x.late ? { pausedReason: 'Trễ: buổi tập đã quá giờ mà chưa hoàn thành' } : {}),
       evaluation: x.evaluationScore ? { score: x.evaluationScore, comment: x.evaluationComment ?? '', by: x.evaluatedBy ?? 'HLV', at: x.evaluatedAt ? stamp(x.evaluatedAt) : '' } : null,
     }));
     return { plan, sessions };

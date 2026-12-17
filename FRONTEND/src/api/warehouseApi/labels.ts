@@ -24,6 +24,7 @@ export const monthsLeft = (expiry: string) => {
   const [, dm, dy] = DEMO_NOW.date.split('/').map(Number);
   return (y - dy) * 12 + (m - dm);
 };
+const expiryKey = (expiry: string) => (/^\d{2}\/\d{4}$/.test(expiry) ? expiry.split('/').reverse().join('') : '999999');
 export const byExpiry = <T extends { expiry: string }>(lots: T[]) =>
-  [...lots].sort((a, b) => a.expiry.split('/').reverse().join('').localeCompare(b.expiry.split('/').reverse().join('')));
+  [...lots].sort((a, b) => expiryKey(a.expiry).localeCompare(expiryKey(b.expiry)));
 export const nearestLot = (i: StockItem) => byExpiry((i.lots ?? []).filter((l) => l.qty > 0))[0];

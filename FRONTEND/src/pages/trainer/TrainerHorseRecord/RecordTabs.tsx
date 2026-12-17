@@ -10,6 +10,7 @@ import { SessionTable } from './SessionTable';
 import { USE_BACKEND } from '../../../api/beClient';
 import { EditGuideButton } from '../../../features/plan-guide';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
+import { newestFirst } from '../../../features/training-admin/newestFirst';
 import { HorseStaffRows } from '../../../features/horse-staff';
 import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 
@@ -30,6 +31,7 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
                   <span style={{ fontSize: 13, color: 'var(--muted)' }}><span className="ht-mono">{plan.startDate}</span>{plan.endDate && <> → <span className="ht-mono">{plan.endDate}</span></>}</span>
                 </div>
                 <dl className="ht-kv">
+                  <dt>HLV trưởng</dt><dd data-testid="current-plan-trainer">{plan.createdBy || '—'}</dd>
                   <dt>Tốc độ mục tiêu</dt><dd>{phaseSpeed(phase)}</dd>
                   <dt>Quãng đường</dt><dd>{phaseDistance(phase)}</dd>
                   <dt>Cường độ</dt><dd>{phaseLoad(phase)}</dd>
@@ -117,7 +119,7 @@ export const TrainingTab: React.FC<{ history: TrainingSession[]; plans: Training
         <table className="ht-table">
           <thead><tr><th>Mã</th><th>Loại · mục tiêu</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead>
           <tbody>
-            {plans.map((p) => (
+            {[...plans].sort(newestFirst).map((p) => (
               <tr key={p.id}>
                 <td className="id">{p.id}</td>
                 <td><span className="strong">{p.name}</span><span className="sub">{p.type} · {p.goal}</span></td>

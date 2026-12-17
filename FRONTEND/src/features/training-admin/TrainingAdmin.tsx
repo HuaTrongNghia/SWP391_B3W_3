@@ -6,6 +6,7 @@ import { useFetch } from '../../hooks/useFetch';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Dialog, PageHeader, Panel, ReasonField, Tabs } from '../../components/ui/Ht';
 import { LoadState } from '../../components/trainer/TrainerParts';
+import { LateBadge } from '../session-late';
 import { type AdminPlan, type AdminSession, trainingAdminApi } from './trainingAdminApi';
 
 type Tab = 'open' | 'all';
@@ -34,13 +35,14 @@ export const TrainingAdmin: React.FC = () => {
       <Panel>
         <div style={{ overflowX: 'auto' }}>
           <table className="ht-table" data-testid="training-admin-table">
-            <thead><tr><th>Giáo án</th><th>Ngựa</th><th>Loại · đường tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
+            <thead><tr><th>Giáo án</th><th>Ngựa</th><th>HLV trưởng</th><th>Loại · đường tập</th><th>Trạng thái</th><th aria-label="Thao tác" /></tr></thead>
             <tbody>
               {list.map((p) => (
                 <React.Fragment key={p.id}>
                   <tr data-testid={`admin-plan-${p.id}`}>
                     <td><span className="strong">{p.name}</span><span className="sub ht-mono">{p.id} · {p.startDate}{p.endDate ? ` → ${p.endDate}` : ''}</span></td>
                     <td className="strong">{p.horseName}</td>
+                    <td data-testid={`admin-plan-trainer-${p.id}`}>{p.trainer}</td>
                     <td>{p.type}<span className="sub" data-testid={`admin-plan-track-${p.id}`}>{p.track ? trackLabel(p.track) : 'Chưa có loại đường'}</span></td>
                     <td><Badge tone={p.tone}>{p.statusLabel}</Badge></td>
                     <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
@@ -61,7 +63,7 @@ export const TrainingAdmin: React.FC = () => {
                     </td>
                   </tr>
                   {expanded === p.id && (
-                    <tr><td colSpan={5} style={{ background: 'var(--surface-2, transparent)' }}>
+                    <tr><td colSpan={6} style={{ background: 'var(--surface-2, transparent)' }}>
                       <PlanSessions key={`${p.id}-${sessionsKey}`} plan={p} onForceClose={(session) => setPending({ kind: 'close', plan: p, session })} />
                     </td></tr>
                   )}
@@ -99,7 +101,7 @@ const PlanSessions: React.FC<{ plan: AdminPlan; onForceClose: (s: AdminSession) 
               <td className="id">{s.id}</td>
               <td className="ht-mono">{s.date} {s.time}</td>
               <td>{s.groom}</td>
-              <td><Badge tone={s.tone} plain>{s.statusLabel}</Badge></td>
+              <td><Badge tone={s.tone} plain>{s.statusLabel}</Badge> <LateBadge text={s.late} /></td>
               <td style={{ textAlign: 'right' }}>
                 {s.canForceClose && (
                   <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-close-${s.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => onForceClose(s)}>

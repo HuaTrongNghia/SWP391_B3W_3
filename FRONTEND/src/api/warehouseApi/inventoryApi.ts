@@ -5,6 +5,12 @@ import type { ShipmentOrder, StockItem, StockTx } from './types';
 import { http } from '../http';
 import { USE_BACKEND, be, beData } from '../beClient';
 
+const two = (n: number) => String(n).padStart(2, '0');
+export const autoReceipt = (at = USE_BACKEND ? new Date() : new Date(2026, 9, 3, 10, 31)) => {
+  const stamp = `${two(at.getFullYear() % 100)}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;
+  return { lot: `LO-${stamp}`, voucher: `Phiếu nhập PN-${stamp}` };
+};
+
 export type MoveKind = 'RECEIVE' | 'ISSUE' | 'ADJUST';
 
 export const inventoryApi = {
@@ -28,10 +34,9 @@ export const inventoryApi = {
     } else qty = posInt(qty, 'Số lượng');
     if (input.kind === 'ISSUE' && qty > available(item)) throw new Error(`Chỉ còn ${available(item)} ${item.unit} khả dụng — phần còn lại đang được giữ cho phác đồ.`);
     if (input.kind === 'RECEIVE' && tracksLots(item)) {
-      if (!input.lot.trim()) throw new Error('Thuốc / vaccine phải nhập số lô.');
-      if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(input.expiry)) throw new Error('Hạn dùng theo dạng mm/yyyy.');
+      if (input.expiry.trim() && !/^(0[1-9]|1[0-2])\/\d{4}$/.test(input.expiry.trim())) throw new Error('Hạn dùng theo dạng mm/yyyy.');
     }
-    const data = await moveStock(item, input.kind, qty, { note, lot: input.lot.trim() || undefined, expiry: input.expiry.trim() || undefined }, actor);
+    const data = await moveStock(item, input.kind, qty, { note, lot: input.lot.trim() || (input.kind === 'RECEIVE' && tracksLots(item) ? autoReceipt().lot : undefined), expiry: input.expiry.trim() || undefined }, actor);
     const label = { RECEIVE: 'Nhập kho', ISSUE: 'Xuất kho', ADJUST: 'Điều chỉnh tồn' }[input.kind];
     await addAudit(actor, { action: `STOCK_${input.kind}`, label, object: `${item.id} · ${item.name}`, area: 'med', from: `${item.onHand} ${item.unit}`, to: `${data.onHand} ${item.unit}`, reason: note });
     return data;

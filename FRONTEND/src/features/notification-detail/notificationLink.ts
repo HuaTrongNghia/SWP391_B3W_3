@@ -21,6 +21,7 @@ export const notificationLink = (n: Pick<AppNotification, 'purpose' | 'link'>) =
   if (!link || !link.startsWith('/') || link.startsWith('//')) return null;
   if (RESULT_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link)) return `${link}?tab=TRAIN`;
   if (MEDICAL_OWNER_PURPOSES.includes(n.purpose) && /^\/owner\/horses\/[^/?#]+$/.test(link)) return `${link}?tab=HEALTH`;
+  if (n.purpose === 'PROTOCOL_STOCK' && link === '/warehouse') return '/warehouse/medical';
   return link;
 };
 

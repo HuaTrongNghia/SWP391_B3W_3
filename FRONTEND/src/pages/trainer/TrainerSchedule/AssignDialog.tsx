@@ -3,6 +3,7 @@ import { planTrack, TRACK_LABEL, TRACK_TYPES, trackLabel, trainerApi, trainingBl
 import { USE_BACKEND } from '../../../api/beClient';
 import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
+import { Icon } from '../../../components/ui/Icon';
 import { Callout, Dialog } from '../../../components/ui/Ht';
 import { DatePicker } from '../../../features/date-picker';
 import { DEMO_NOW } from '../../../api/http';
@@ -14,7 +15,7 @@ const selectStyle: React.CSSProperties = { height: 44 };
 export const AssignDialog: React.FC<{ data: Schedule; initialDate?: string; initialTime?: string; onClose: () => void; onDone: (s: TrainingSession) => void }> = ({ data, initialDate, initialTime, onClose, onDone }) => {
   const actor = useActor();
   const { busy, error, setError, run } = useAction();
-  const [form, setForm] = useState({ zone: '', horseId: '', date: initialDate ?? TODAY, time: initialTime ?? '09:00', groom: '', groomId: '', track: '', metrics: [METRICS[0], METRICS[1]] });
+  const [form, setForm] = useState({ zone: '', horseId: '', date: initialDate ?? TODAY, time: initialTime ?? '09:00', groom: '', groomId: '', track: '', metrics: METRICS });
   const runningPlans = data.plans.filter((p) => p.status === 'PLANNED' || p.status === 'ACTIVE');
   const horseTrack = (horseId: string) => trackLabel(planTrack(runningPlans.find((p) => p.horseId === horseId)));
   const planHasTrack = !!form.horseId && !!horseTrack(form.horseId);
@@ -59,7 +60,6 @@ export const AssignDialog: React.FC<{ data: Schedule; initialDate?: string; init
     if (form.date === TODAY && form.time <= DEMO_NOW.time) { setError(`Hôm nay đã qua ${DEMO_NOW.time} — chọn giờ muộn hơn hoặc ngày khác.`); return; }
     if (!form.groom) { setError('Chọn Mã phu thực hiện.'); return; }
     if (!form.track) { setError('Chọn đường tập.'); return; }
-    if (form.metrics.length === 0) { setError('Chọn ít nhất 1 chỉ số cần ghi nhận.'); return; }
     let created: TrainingSession | null = null;
     const ok = await run(async () => { created = await trainerApi.assignSession(form, actor); });
     if (ok && created) onDone(created);
@@ -122,17 +122,13 @@ export const AssignDialog: React.FC<{ data: Schedule; initialDate?: string; init
             )}
         </div>
       </div>
-      <fieldset className="ht-field" style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="ht-label" style={{ marginBottom: 6 }}>Chỉ số Mã phu cần ghi nhận</legend>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {METRICS.map((m) => (
-            <label key={m} className="ht-check">
-              <input type="checkbox" checked={form.metrics.includes(m)}
-                onChange={(e) => setForm({ ...form, metrics: e.target.checked ? [...form.metrics, m] : form.metrics.filter((x) => x !== m) })} /> {m}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <div className="ht-field" style={{ margin: 0 }} data-testid="assign-metrics">
+        <span className="ht-label">Chỉ số bắt buộc ghi nhận</span>
+        <ul className="ht-must-list">
+          {METRICS.map((m) => <li key={m}><Icon name="check" size={14} />{m}</li>)}
+        </ul>
+        <small style={{ color: 'var(--muted)' }}>Mã phu phải ghi đủ nhịp tim và tốc độ. Thời gian hồi phục do hệ thống tính khi ngựa vượt ngưỡng.</small>
+      </div>
     </Dialog>
   );
 };

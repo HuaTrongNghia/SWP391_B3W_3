@@ -1,0 +1,4 @@
+.ht-nutrition-spot > .ht-panel { border: 2px solid var(--primary-light); background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface) 70%); box-shadow: 0 10px 28px -12px rgba(16, 185, 129, .45); }
+.ht-nutrition-spot > .ht-panel > .ht-panel__head { flex-wrap: wrap; gap: 10px; }
+.ht-nutrition-spot__title { display: inline-flex; align-items: center; gap: 10px; }
+.ht-nutrition-spot__title i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--grad-emerald); color: #ffffff; }

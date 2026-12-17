@@ -120,3 +120,5 @@
 @container (max-width: 360px) {
   .ht-phase__grid { grid-template-columns: 1fr; }
 }
+.ht-must-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ht-must-list li { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 600; }

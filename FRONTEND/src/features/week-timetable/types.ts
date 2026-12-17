@@ -8,5 +8,6 @@ export interface TimetableEntry {
   title: string;
   lines: string[];
   status: { label: string; tone: Tone };
+  late?: string;
   alert?: boolean;
 }
