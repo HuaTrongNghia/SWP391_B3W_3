@@ -53,6 +53,8 @@ public class SessionMonitorService {
     private final SessionVetLink sessionVetLink;
     private final com.horsetrack.equinecare.modules.tournament.service.RaceTrainingGuard raceTrainingGuard;
     private final com.horsetrack.equinecare.modules.medical.repository.VetCaseRepository vetCaseRepository;
+    private final HeartRateSimulationService simulation;
+    private final SimulationView simulationView;
 
     @Transactional
     public TrainingSessionDTO start(Integer sessionId) {
@@ -62,19 +64,18 @@ public class SessionMonitorService {
         if (!TrainingPlanActivator.SESSION_CONFIRMED.equalsIgnoreCase(session.getStatus())) {
             throw new IllegalArgumentException("Chỉ bắt đầu được buổi tập đã xác nhận (hiện tại: " + session.getStatus() + ").");
         }
-        if (session.getSessionDate() != null && !session.getSessionDate().toLocalDate().equals(LocalDate.now())) {
-            throw new IllegalArgumentException("Buổi tập xếp ngày " + session.getSessionDate().toLocalDate() + ", chỉ bắt đầu được đúng ngày tập.");
-        }
+        LocalDateTime now = LocalDateTime.now();
+        SessionStartWindow.assertCanStart(session.getSessionDate(), now);
         checkNotLocked(session, "bắt đầu buổi tập");
         checkNoPendingSessionStopCase(session);
         TrainingPlan plan = session.getTrainingPlan();
-        planActivator.tryActivate(plan, LocalDate.now());
+        planActivator.tryActivate(plan, now.toLocalDate());
         if (plan != null && !TrainingPlanActivator.PLAN_ACTIVE.equalsIgnoreCase(plan.getStatus())) {
             throw new IllegalArgumentException("Giáo án '" + plan.getPlanName() + "' đang ở trạng thái " + plan.getStatus() + ", chưa thể bắt đầu buổi tập.");
         }
         SessionDistanceTracking.initialize(session);
         session.setStatus(TrainingPlanActivator.SESSION_IN_PROGRESS);
-        session.setStartedAt(LocalDateTime.now().withNano(0));
+        session.setStartedAt(now.withNano(0));
         sessionRepository.save(session);
         auditTrail.record("START_SESSION", "training_sessions", "status=CONFIRMED",
                 "status=IN_PROGRESS | buổi tập #" + session.getSessionId() + horseLabel(session));
@@ -86,6 +87,11 @@ public class SessionMonitorService {
         User groom = currentUser();
         TrainingSession session = findSession(sessionId);
         checkAssignedGroom(session, groom);
+        if (HeartRateSimulationService.wantsSimulation(session, request.getSimulated())) {
+            checkNotLocked(session, "nhập chỉ số");
+            simulation.addReading(session, request, reason -> notifyTrainer(session, reason));
+            return toDto(session);
+        }
         if (TrainingPlanActivator.SESSION_PAUSED_PENDING_TRAINER.equalsIgnoreCase(session.getStatus())) {
             throw new IllegalArgumentException("Buổi tập đang tạm dừng chờ HLV quyết định, không nhập thêm chỉ số đoạn đường.");
         }
@@ -101,14 +107,22 @@ public class SessionMonitorService {
             throw new IllegalArgumentException("Phiên cũ nhập theo giờ, không chuyển các lần đo cũ thành đoạn đường.");
         }
         LocalDateTime at = tracked ? LocalDateTime.now().withNano(0) : parseTime(request.getTime(), session);
-        int maxHr = readingView.maxHeartRate(session);
+        HeartRateRange heartRateRange = readingView.heartRateRange(session);
         BigDecimal maxSpeed = readingView.maxSpeedKmh(session);
         List<String> over = new ArrayList<>();
-        if (request.getHeartRate() > maxHr) {
-            over.add("nhịp tim " + request.getHeartRate() + " bpm vượt ngưỡng " + maxHr + " bpm");
+        List<String> codes = new ArrayList<>();
+        String heartRateCode = heartRateRange.alertReason(request.getHeartRate());
+        if (HeartRateRange.HEART_RATE_LOW.equals(heartRateCode)) {
+            over.add("nhịp tim " + request.getHeartRate() + " bpm thấp hơn ngưỡng cảnh báo "
+                    + (heartRateRange.min() - 5) + " bpm");
+            codes.add(heartRateCode);
+        } else if (HeartRateRange.HEART_RATE_HIGH.equals(heartRateCode)) {
+            over.add("nhịp tim " + request.getHeartRate() + " bpm vượt ngưỡng " + heartRateRange.max() + " bpm");
+            codes.add(heartRateCode);
         }
         if (request.getSpeedKmh().compareTo(maxSpeed) > 0) {
             over.add("tốc độ " + plain(request.getSpeedKmh()) + " km/h vượt ngưỡng " + plain(maxSpeed) + " km/h");
+            codes.add("SPEED_HIGH");
         }
         readingRepository.save(SessionReading.builder()
                 .session(session).readingPhase(SessionReading.PHASE_SESSION).recordedAt(at)
@@ -116,6 +130,8 @@ public class SessionMonitorService {
                 .segmentNo(segment == null ? null : segment.segmentNo())
                 .segmentStartM(segment == null ? null : segment.fromM())
                 .segmentEndM(segment == null ? null : segment.toM())
+                .minHeartRate(heartRateRange.min()).maxHeartRate(heartRateRange.max())
+                .alertReasonCodes(String.join(",", codes))
                 .thresholdExceeded(!over.isEmpty()).build());
         if (!over.isEmpty()) {
             String reason = String.join(", ", over);
@@ -137,16 +153,24 @@ public class SessionMonitorService {
         User groom = currentUser();
         TrainingSession session = findSession(sessionId);
         checkAssignedGroom(session, groom);
+        if (HeartRateSimulationService.wantsSimulation(session, request.getSimulated())) {
+            simulation.addRecovery(session, request);
+            return toDto(session);
+        }
         if (!TrainingPlanActivator.SESSION_PAUSED_PENDING_TRAINER.equalsIgnoreCase(session.getStatus())) {
             throw new IllegalArgumentException("Chỉ nhập nhịp tim hồi phục khi buổi tập đang tạm dừng chờ HLV (hiện tại: " + session.getStatus() + ").");
         }
+        HeartRateRange heartRateRange = readingView.heartRateRange(session);
+        String heartRateCode = heartRateRange.alertReason(request.getHeartRate());
         readingRepository.save(SessionReading.builder()
                 .session(session)
                 .readingPhase(SessionReading.PHASE_RECOVERY)
                 .recordedAt(session.getTotalDistanceM() == null ? parseTime(request.getTime(), session) : LocalDateTime.now().withNano(0))
                 .heartRateBpm(request.getHeartRate())
                 .speedKmh(BigDecimal.ZERO)
-                .thresholdExceeded(request.getHeartRate() >= readingView.maxHeartRate(session))
+                .minHeartRate(heartRateRange.min()).maxHeartRate(heartRateRange.max())
+                .alertReasonCodes(heartRateCode != null ? heartRateCode : "")
+                .thresholdExceeded(heartRateCode != null)
                 .build());
         return toDto(session);
     }
@@ -160,32 +184,39 @@ public class SessionMonitorService {
             throw new AccessDeniedException("Chỉ HLV phụ trách ngựa mới được cho buổi tập tiếp tục");
         }
         horseAccessGuard.checkAssigned(horse);
+        SessionStopState.assertTrainerCanDecide(session);
         if (!TrainingPlanActivator.SESSION_PAUSED_PENDING_TRAINER.equalsIgnoreCase(session.getStatus())) {
             throw new IllegalArgumentException("Chỉ cho tập tiếp buổi tập đang tạm dừng chờ HLV (hiện tại: " + session.getStatus() + ").");
         }
         checkNotLocked(session, "tiếp tục buổi tập");
 
         // So với ngưỡng đang áp dụng lúc tạm dừng (không dùng ngưỡng mới để tránh nới ngưỡng cho qua)
-        int maxHr = readingView.maxHeartRate(session);
-        if (request.getMaxHeartRate() != null && request.getMaxHeartRate() > maxHr) {
-            throw new IllegalArgumentException("Ngưỡng nhịp tim mới không được cao hơn ngưỡng lúc tạm dừng (" + maxHr + " bpm).");
+        HeartRateRange oldRange = readingView.heartRateRange(session);
+        int max = request.getMaxHeartRate() != null ? request.getMaxHeartRate() : oldRange.max();
+        if (max > oldRange.max()) {
+            throw new IllegalArgumentException("Ngưỡng nhịp tim mới không được cao hơn ngưỡng lúc tạm dừng (" + oldRange.max() + " bpm).");
         }
+        Integer min = request.getMinHeartRate() != null ? request.getMinHeartRate() : session.getMinHeartRate();
+        HeartRateRange range = HeartRateRange.resolve(min, max);
         if (!StringUtils.hasText(request.getNote())) {
             throw new IllegalArgumentException("Phải ghi nội dung điều chỉnh.");
         }
+        HeartRateSimulationService.validateTrainerReason(session, request.getNote());
+        if (SimulationRules.isSimulated(session)) simulation.settleForTrainerDecision(session);
         // Nâng giai đoạn lên cường độ Cao: không được nếu giai đoạn rơi vào 7 ngày trước giải mà ngựa đã được HLV xác nhận thi
         String newIntensity = TrainingPlanPhases.intensityOf(request.getIntensity());
         TrainingPlan plan = session.getTrainingPlan();
         if (newIntensity != null && plan != null && session.getSessionDate() != null) {
             TrainingPlanPhases.phaseOn(plan, session.getSessionDate().toLocalDate()).ifPresent(ph -> {
-                java.time.LocalDate[] range = TrainingPlanPhases.rangeOf(plan, ph);
-                raceTrainingGuard.assertAllowed(horse, range[0], range[1], newIntensity, "điều chỉnh giai đoạn " + ph.getPhaseNo() + " lên");
+                LocalDate[] dates = TrainingPlanPhases.rangeOf(plan, ph);
+                raceTrainingGuard.assertAllowed(horse, dates[0], dates[1], newIntensity, "điều chỉnh giai đoạn " + ph.getPhaseNo() + " lên");
             });
         }
         if (request.getDistanceM() != null && session.getTotalDistanceM() != null) {
             var savedReadings = readingRepository.findBySession_SessionIdInOrderByRecordedAtAscReadingIdAsc(List.of(sessionId));
             SessionDistanceTracking.adjustDistance(session, savedReadings, BigDecimal.valueOf(request.getDistanceM()));
         }
+        // BR_F2.2_02: Áp dụng điều chỉnh của HLV để tiếp tục phiên đang tạm dừng.
         applyPhaseAdjustment(session, request);
         if (request.getTargetSpeedKmh() != null) session.setTargetSpeedKmh(request.getTargetSpeedKmh());
 
@@ -193,14 +224,19 @@ public class SessionMonitorService {
         if (StringUtils.hasText(request.getIntensity())) parts.add("cường độ " + request.getIntensity().trim());
         if (request.getDistanceM() != null) parts.add("cự ly " + request.getDistanceM() + " m");
         if (request.getTargetSpeedKmh() != null) parts.add("tốc độ mục tiêu " + plain(request.getTargetSpeedKmh()) + " km/h");
-        if (request.getMaxHeartRate() != null) {
-            parts.add("ngưỡng nhịp tim " + maxHr + " -> " + request.getMaxHeartRate() + " bpm");
-            session.setMaxHeartRate(request.getMaxHeartRate());
+        if (request.getMinHeartRate() != null || request.getMaxHeartRate() != null) {
+            parts.add("ngưỡng nhịp tim " + oldRange.min() + "–" + oldRange.max()
+                    + " -> " + range.min() + "–" + range.max() + " bpm");
+            if (request.getMinHeartRate() != null) session.setMinHeartRate(range.min());
+            if (request.getMaxHeartRate() != null) session.setMaxHeartRate(range.max());
         }
         StringBuilder adjust = new StringBuilder("HLV " + user.getFullName() + " cho tập tiếp");
         if (!parts.isEmpty()) adjust.append(" (").append(String.join(", ", parts)).append(")");
         if (StringUtils.hasText(request.getNote())) adjust.append(": ").append(request.getNote().trim());
 
+        if (SimulationRules.isSimulated(session)) {
+            simulation.recordAdjustment(session, user, request.getNote().trim(), parts.isEmpty() ? null : String.join(", ", parts));
+        }
         String pausedReason = session.getPausedReason();
         session.setStatus(TrainingPlanActivator.SESSION_IN_PROGRESS);
         session.setPausedAt(null);
@@ -216,9 +252,33 @@ public class SessionMonitorService {
         return toDto(session);
     }
 
+    @Transactional
+    public TrainingSessionDTO resumeTraining(Integer sessionId) {
+        User groom = currentUser();
+        TrainingSession session = findSession(sessionId);
+        checkAssignedGroom(session, groom);
+        checkNotLocked(session, "tiếp tục buổi tập");
+        simulation.resumeTraining(session);
+        return toDto(session);
+    }
+
+    @Transactional
+    public TrainingSessionDTO acknowledgeAlert(Integer sessionId) {
+        User user = currentUser();
+        TrainingSession session = findSession(sessionId);
+        if (!"Trainer".equalsIgnoreCase(user.getRoleName())) {
+            throw new AccessDeniedException("Chỉ HLV phụ trách ngựa mới được xác nhận cảnh báo");
+        }
+        horseAccessGuard.checkAssigned(session.getTrainingPlan() != null ? session.getTrainingPlan().getHorse() : null);
+        SessionStopState.assertTrainerCanDecide(session);
+        simulation.acknowledge(session, user);
+        return toDto(session);
+    }
+
     public TrainingSessionDTO toDto(TrainingSession s) {
         List<SessionReading> list = readingView.load(List.of(s)).get(s.getSessionId());
-        return TrainingSessionDTO.builder()
+        HeartRateRange heartRateRange = readingView.heartRateRange(s);
+        TrainingSessionDTO dto = TrainingSessionDTO.builder()
                 .sessionId(s.getSessionId())
                 .sessionDate(s.getSessionDate())
                 .activityType(s.getActivityType())
@@ -226,7 +286,8 @@ public class SessionMonitorService {
                 .notes(SessionEvaluationHelper.removeEvaluation(s.getNotes()))
                 .assignedToId(s.getAssignedTo() != null ? s.getAssignedTo().getUserId() : null)
                 .assignedToName(s.getAssignedTo() != null ? s.getAssignedTo().getFullName() : null)
-                .maxHeartRate(readingView.maxHeartRate(s))
+                .minHeartRate(heartRateRange.min())
+                .maxHeartRate(heartRateRange.max())
                 .maxSpeedKmh(readingView.maxSpeedKmh(s))
                 .totalDistanceM(s.getTotalDistanceM())
                 .targetSpeedKmh(s.getTargetSpeedKmh())
@@ -237,11 +298,14 @@ public class SessionMonitorService {
                 .pausedReason(s.getPausedReason())
                 .readings(readingView.phase(list, SessionReading.PHASE_SESSION))
                 .recovery(readingView.phase(list, SessionReading.PHASE_RECOVERY))
+                .canGroomStop(false).stoppedBy(s.getStoppedBy()).stopCaseCode(s.getStopCaseCode())
                 .vetCaseCode(sessionVetLink.caseCodes(List.of(s.getSessionId())).get(s.getSessionId()))
                 .build();
+        if (SimulationRules.isSimulated(s)) simulationView.load(List.of(s)).fill(dto, s, list);
+        return dto;
     }
 
-    private static void applyPhaseAdjustment(TrainingSession session, SessionResumeRequestDTO request) {
+    private void applyPhaseAdjustment(TrainingSession session, SessionResumeRequestDTO request) {
         TrainingPlan plan = session.getTrainingPlan();
         if (plan == null || session.getSessionDate() == null) {
             return;
@@ -254,15 +318,27 @@ public class SessionMonitorService {
             if (request.getDistanceM() != null) {
                 ph.setDistanceM(BigDecimal.valueOf(request.getDistanceM()));
             }
-            if (request.getMaxHeartRate() != null) {
-                ph.setHrLimitBpm(request.getMaxHeartRate());
+            boolean adjustHeartRate = request.getMinHeartRate() != null || request.getMaxHeartRate() != null;
+            if (adjustHeartRate) {
+                Integer min = request.getMinHeartRate() != null ? request.getMinHeartRate() : ph.getMinHeartRate();
+                Integer max = request.getMaxHeartRate() != null ? request.getMaxHeartRate() : ph.getHrLimitBpm();
+                HeartRateRange.resolve(min, max != null ? max : readingView.defaultMaxHeartRate());
+                ph.setMinHeartRate(min);
+                ph.setHrLimitBpm(max);
             }
             if (request.getTargetSpeedKmh() != null) ph.setTargetSpeedKmh(request.getTargetSpeedKmh());
             for (TrainingSession next : plan.getSessions()) {
                 if (next.getSessionDate() == null || next.getStartedAt() != null
+                        || next.getSessionDate().isBefore(session.getSessionDate())
                         || !("PENDING".equalsIgnoreCase(next.getStatus()) || "CONFIRMED".equalsIgnoreCase(next.getStatus()))) continue;
                 if (TrainingPlanPhases.phaseOn(plan, next.getSessionDate().toLocalDate()).orElse(null) != ph) continue;
-                if (request.getMaxHeartRate() != null) next.setMaxHeartRate(request.getMaxHeartRate());
+                if (adjustHeartRate) {
+                    Integer min = request.getMinHeartRate() != null ? request.getMinHeartRate() : next.getMinHeartRate();
+                    int max = request.getMaxHeartRate() != null ? request.getMaxHeartRate() : readingView.maxHeartRate(next);
+                    HeartRateRange.resolve(min, max);
+                    if (request.getMinHeartRate() != null) next.setMinHeartRate(min);
+                    if (request.getMaxHeartRate() != null) next.setMaxHeartRate(max);
+                }
                 if (request.getDistanceM() != null || request.getTargetSpeedKmh() != null) SessionDistanceTracking.initialize(next);
             }
         });
@@ -313,6 +389,7 @@ public class SessionMonitorService {
     }
 
     private static void checkAssignedGroom(TrainingSession session, User user) {
+        // BR_GEN_06: Chỉ nhân viên được giao phiên mới được thao tác với tư cách người chăm ngựa.
         if (session.getAssignedTo() == null || !session.getAssignedTo().getUserId().equals(user.getUserId())) {
             throw new AccessDeniedException("Bạn không được phân công buổi tập này");
         }
@@ -324,7 +401,8 @@ public class SessionMonitorService {
         if (horse == null) {
             return;
         }
-        vetCaseRepository.findFirstByHorse_HorseIdAndSourceAndStatusNotInOrderByCaseIdDesc(horse.getHorseId(), "SESSION_STOP", List.of("CLOSED", "CANCELLED"))
+        // BR_F2.2_07: Chặn bắt đầu buổi mới khi ca khám từ lần dừng tập còn mở.
+        vetCaseRepository.findOpenSessionStops(horse.getHorseId()).stream().findFirst()
                 .ifPresent(c -> {
                     throw new IllegalArgumentException("Ngựa " + horse.getHorseName() + " đang chờ bác sĩ khám (ca "
                             + (c.getCaseCode() != null ? c.getCaseCode() : "#" + c.getCaseId()) + ") sau buổi tập bị dừng, chưa thể bắt đầu buổi tập mới.");
@@ -332,6 +410,7 @@ public class SessionMonitorService {
     }
 
     private static void checkNotLocked(TrainingSession session, String action) {
+        // BR_F2.2_01: Không cho bắt đầu hoặc tiếp tục buổi tập khi ngựa bị khóa y tế.
         Horse horse = session.getTrainingPlan() != null ? session.getTrainingPlan().getHorse() : null;
         if (horse != null && Boolean.TRUE.equals(horse.getIsLocked())) {
             throw new IllegalArgumentException("Ngựa " + horse.getHorseName() + " đang bị khóa huấn luyện (VetLock), không thể " + action + ".");
