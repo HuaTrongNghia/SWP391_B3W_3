@@ -1,27 +1,28 @@
-package com.horsetrack.equinecare.modules.auth.entity;
+package com.horsetrack.equinecare.modules.auth.dto;
 
-import jakarta.persistence.*;
+import com.horsetrack.equinecare.common.validation.StrongPassword;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import lombok.*;
-import java.math.BigDecimal;
 
-@Entity
-@Table(name = "Club_Manager_Profiles")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
-public class ClubManagerProfile {
-    @Id
-    @Column(name = "user_id")
-    private Integer userId;
+public class ChangePasswordRequestDTO {
 
-    @OneToOne
-    @MapsId
-    @JoinColumn(name = "user_id")
-    private User user;
+    @NotBlank(message = "Old password is required")
+    private String oldPassword;
 
-    @Column(name = "department", nullable = false, length = 50)
-    private String department;
+    @NotBlank(message = "Mật khẩu mới là bắt buộc")
+    @StrongPassword
+    private String newPassword;
 
-  
+    @NotBlank(message = "Confirm new password is required")
+    private String confirmNewPassword;
+
+    // Mã OTP gửi tới email qua POST /api/v1/account/change-password/otp
+    @NotBlank(message = "Mã OTP là bắt buộc")
+    @Pattern(regexp = "^\\d{6}$", message = "Mã OTP gồm đúng 6 chữ số")
+    private String otp;
+}
