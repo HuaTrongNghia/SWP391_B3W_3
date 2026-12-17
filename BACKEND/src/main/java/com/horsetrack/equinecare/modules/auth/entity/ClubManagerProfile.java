@@ -24,6 +24,4 @@ public class ClubManagerProfile {
     @Column(name = "department", nullable = false, length = 50)
     private String department;
 
-    @Column(name = "approval_limit", nullable = false)
-    private BigDecimal approvalLimit;
-}
+  
