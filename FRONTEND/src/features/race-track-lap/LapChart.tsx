@@ -2,12 +2,13 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { HR_TOLERANCE, minHrOf } from '../../api/trainerApi/labels';
 import type { TrainingSession } from '../../api/trainerApi/types';
 import { CHECKPOINT_COUNT, type LapPoint } from './lapData';
+import { PLOT_LEFT } from './chartScale';
 import { LapTip } from './LapTip';
 
 const FONT = 12;
 const DOT = 9;
 const HEIGHT = 216;
-const LEFT = 44, RIGHT = 48, TOP = 24, BOTTOM = 42;
+const LEFT = PLOT_LEFT, RIGHT = 48, TOP = 24, BOTTOM = 42;
 const TICKS = [1, 0.75, 0.5, 0.25, 0];
 
 const smooth = (pts: { x: number; y: number }[]) => pts.map((p, i) => {
@@ -17,15 +18,15 @@ const smooth = (pts: { x: number; y: number }[]) => pts.map((p, i) => {
   return `C${middle} ${q.y} ${middle} ${p.y} ${p.x} ${p.y}`;
 }).join('');
 
-export const LapChart: React.FC<{
+const LapChartView: React.FC<{
   thresholds: TrainingSession['thresholds'];
   points: LapPoint[];
   passed: number;
-  fraction: number;
+  revealRef: React.Ref<SVGRectElement>;
   focusNo: number | null;
   showTip: boolean;
   onFocus: (no: number | null) => void;
-}> = ({ thresholds, points, passed, fraction, focusNo, showTip, onFocus }) => {
+}> = ({ thresholds, points, passed, revealRef, focusNo, showTip, onFocus }) => {
   const id = useId().replace(/:/g, '');
   const host = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(640);
@@ -47,7 +48,7 @@ export const LapChart: React.FC<{
   const y = (hr: number) => bottom - ((bottom - TOP) * hr) / hrMax;
   const ySpeed = (speed: number) => y(speed * 2);
   const gap = (right - LEFT) / CHECKPOINT_COUNT;
-  const named = gap > 40;
+  const named = gap > 38;
   const step = gap > 54 ? 1 : gap > 29 ? 2 : 4;
   const shown = measured.filter((p) => p.no <= passed);
   const line = smooth(measured.map((p) => ({ x: x(p.no), y: y(p.hr) })));
@@ -69,7 +70,7 @@ export const LapChart: React.FC<{
           <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#b9d9f4" stopOpacity={0.85} /><stop offset="1" stopColor="#e4f0fb" stopOpacity={0.35} />
           </linearGradient>
-          <clipPath id={`${id}-run`}><rect x={0} y={0} height={HEIGHT} width={fraction >= 1 ? width : LEFT + (right - LEFT) * fraction} /></clipPath>
+          <clipPath id={`${id}-run`}><rect ref={revealRef} x={0} y={0} height={HEIGHT} width={right - LEFT} /></clipPath>
         </defs>
         <rect x={LEFT} y={TOP} width={right - LEFT} height={y(high) - TOP} fill="#fbe1e3" />
         <g clipPath={`url(#${id}-run)`}><path d={`${line}L${end} ${bottom}L${LEFT} ${bottom}Z`} fill={`url(#${id}-fill)`} /></g>
@@ -118,3 +119,5 @@ export const LapChart: React.FC<{
     </div>
   );
 };
+
+export const LapChart = React.memo(LapChartView);
