@@ -6,7 +6,7 @@ import { LapTip } from './LapTip';
 
 const FONT = 12;
 const DOT = 9;
-const HEIGHT = 230;
+const HEIGHT = 216;
 const LEFT = 44, RIGHT = 48, TOP = 24, BOTTOM = 42;
 const TICKS = [1, 0.75, 0.5, 0.25, 0];
 
@@ -47,8 +47,8 @@ export const LapChart: React.FC<{
   const y = (hr: number) => bottom - ((bottom - TOP) * hr) / hrMax;
   const ySpeed = (speed: number) => y(speed * 2);
   const gap = (right - LEFT) / CHECKPOINT_COUNT;
-  const roomy = gap > 56;
-  const step = roomy ? 1 : gap > 29 ? 2 : 4;
+  const named = gap > 40;
+  const step = gap > 54 ? 1 : gap > 29 ? 2 : 4;
   const shown = measured.filter((p) => p.no <= passed);
   const line = smooth(measured.map((p) => ({ x: x(p.no), y: y(p.hr) })));
   const speedLine = smooth(measured.map((p) => ({ x: x(p.no), y: ySpeed(p.speed) })));
@@ -105,7 +105,7 @@ export const LapChart: React.FC<{
         <text x={right + DOT} y={TOP - 11} fill="#7446a8" fontWeight={600}>km/h</text>
         {points.map((p) => (
           <g key={p.no} textAnchor="middle">
-            <text x={x(p.no)} y={bottom + 21} className="ht-lap__pointname">{roomy ? `Điểm ${p.no}` : p.no}</text>
+            <text x={x(p.no)} y={bottom + 21} className="ht-lap__pointname" style={named && gap < 48 ? { fontSize: 10.5 } : undefined}>{named ? `Điểm ${p.no}` : p.no}</text>
             {(CHECKPOINT_COUNT - p.no) % step === 0 && p.no <= passed && (!p.start || step === 1) && <text x={x(p.no)} y={bottom + 37}>{p.start ? 'Xuất phát' : p.reading?.t}</text>}
           </g>
         ))}

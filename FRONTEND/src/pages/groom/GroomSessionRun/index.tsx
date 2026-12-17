@@ -13,7 +13,7 @@ import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/tra
 import { MonitoringBadge, SegmentReadingForm, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
 import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, runStageOf, simulationApi, useRunGate, withHeldReading, type RunStage } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
-import { LapMetricsPanel, RaceTrackLap } from '../../../features/race-track-lap';
+import { LapMetricsPanel, RaceTrackLap, canReplayLap } from '../../../features/race-track-lap';
 
 const LAP_LABEL: Record<Exclude<RunStage, 'closed'>, string> = {
   running: 'Đang chạy trực tiếp', alert: 'Đang dừng', paused: 'Chờ HLV quyết định', confirm: 'Cần xác nhận điều chỉnh', start: 'Bắt đầu vòng chạy',
@@ -25,6 +25,7 @@ export const GroomSessionRun: React.FC = () => {
   const { data, loading, error, reload } = useFetch(() => groomApi.getSession(id, actor), [id, actor]);
   const act = useAction(reload);
   const gate = useRunGate();
+  const [replayRequest, setReplayRequest] = useState(0);
   const [, setClockTick] = useState(0);
   useEffect(() => {
     if (!USE_BACKEND || data?.session.status !== 'SCHEDULED') return undefined;
@@ -109,7 +110,7 @@ export const GroomSessionRun: React.FC = () => {
             />
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
-          <RaceTrackLap session={shown} timeChart={<LiveHrChart session={shown} bare />} control={lapControl} />
+          <RaceTrackLap session={shown} timeChart={<LiveHrChart session={shown} bare />} control={lapControl} replayRequest={replayRequest} />
 
           {running && !simulated && (!segmented || segment) && (
             <Panel title="Nhập chỉ số" sub={USE_BACKEND ? `Vượt ngưỡng trên → báo HLV trưởng. Nhịp tim dưới ${minHr - HR_TOLERANCE} bpm → cảnh báo để bạn báo sự cố` : 'Cao hơn hoặc thấp hơn ngưỡng → hệ thống báo HLV trưởng'}>
@@ -176,6 +177,12 @@ export const GroomSessionRun: React.FC = () => {
               )}
               {stage === 'alert' && <small style={{ color: 'var(--danger)' }}>Ngựa vượt ngưỡng 5 lần liên tiếp. Bấm nút trên để gửi cảnh báo cho HLV trưởng.</small>}
               {paused && <small style={{ color: 'var(--muted)' }}>Đang chờ HLV trưởng quyết định — chỉ HLV mới có quyền cho tiếp tục.</small>}
+              {s.status !== 'SCHEDULED' && (
+                <button type="button" className="ht-btn ht-btn--primary" data-testid="lap-demo-again" disabled={!canReplayLap(shown)} onClick={() => setReplayRequest((n) => n + 1)}>
+                  <Icon name="refresh" size={16} />Demo lại
+                </button>
+              )}
+              {running && <small style={{ color: 'var(--muted)' }}>Demo lại dùng được khi ngựa không còn chạy trực tiếp.</small>}
               <DemoResetButton onDone={reload} />
             </div>
           </Panel>

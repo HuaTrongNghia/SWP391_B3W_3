@@ -70,3 +70,19 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('live-hr-tooltip')).toHaveText(fromFlag, { useInnerText: true });
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-focus', 'true');
 });
+
+test('the groom replays a finished lap from the start with the demo button', async ({ page }) => {
+  test.setTimeout(90000);
+  await signIn(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0020');
+  const progress = page.getByTestId('lap-progress');
+  await expect(progress).toContainText('9/9 điểm');
+  await expect(page.getByTestId('lap-stage').getByTestId('live-hr-chart')).toBeVisible();
+  const again = page.getByTestId('lap-demo-again');
+  await again.click();
+  await expect(progress).toContainText('0/9 điểm');
+  await expect(page.getByTestId('lap-stage')).toBeInViewport();
+  await expect(progress).toContainText('2/9 điểm', { timeout: 20000 });
+  await again.click();
+  await expect(progress).toContainText('0/9 điểm');
+});
