@@ -16,6 +16,8 @@ public class TrainingSessionDTO implements SimulationFields {
     private LocalDateTime sessionDate;
     private String activityType;
     private String status;
+    private Boolean late;
+    private Long lateMinutes;
     private String notes;
     private Integer assignedToId;
     private String assignedToName;

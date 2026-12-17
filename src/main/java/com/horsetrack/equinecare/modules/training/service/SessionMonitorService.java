@@ -304,6 +304,8 @@ public class SessionMonitorService {
                 .sessionDate(s.getSessionDate())
                 .activityType(s.getActivityType())
                 .status(s.getStatus())
+                .late(SessionLateNotifier.lateMinutes(s, LocalDateTime.now()) > 0)
+                .lateMinutes(SessionLateNotifier.lateMinutes(s, LocalDateTime.now()))
                 .notes(SessionEvaluationHelper.removeEvaluation(s.getNotes()))
                 .assignedToId(s.getAssignedTo() != null ? s.getAssignedTo().getUserId() : null)
                 .assignedToName(s.getAssignedTo() != null ? s.getAssignedTo().getFullName() : null)

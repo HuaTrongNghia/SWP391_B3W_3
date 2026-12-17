@@ -111,6 +111,8 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
                             .activityType(s.getActivityType())
                             .trainerName(trainer != null ? trainer.getFullName() : null)
                             .status(s.getStatus())
+                            .late(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()) > 0)
+                            .lateMinutes(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()))
                             .notes(s.getNotes())
                             .build();
                 })
@@ -150,6 +152,8 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
             }
             
             return TrainingPlanSummaryDTO.builder()
+                    .headTrainerId(plan.getHeadTrainer() != null ? plan.getHeadTrainer().getUserId() : null)
+                    .headTrainerName(plan.getHeadTrainer() != null ? plan.getHeadTrainer().getFullName() : null)
                     .planId(plan.getPlanId())
                     .planName(plan.getPlanName())
                     .horseName(plan.getHorse() != null ? plan.getHorse().getHorseName() : null)
@@ -214,6 +218,8 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
                             com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper.extractEvaluation(s.getNotes());
                     var heartRateRange = sessionReadingView.heartRateRange(s);
                     TrainingSessionDTO dto = TrainingSessionDTO.builder()
+                            .late(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()) > 0)
+                            .lateMinutes(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()))
                             .sessionId(s.getSessionId())
                             .sessionDate(s.getSessionDate())
                             .activityType(s.getActivityType())
@@ -248,6 +254,8 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
                 .collect(Collectors.toList());
 
         return TrainingPlanDetailDTO.builder()
+                .headTrainerId(plan.getHeadTrainer() != null ? plan.getHeadTrainer().getUserId() : null)
+                .headTrainerName(plan.getHeadTrainer() != null ? plan.getHeadTrainer().getFullName() : null)
                 .planId(plan.getPlanId())
                 .planName(plan.getPlanName())
                 .horseId(plan.getHorse() != null ? plan.getHorse().getHorseId() : null)

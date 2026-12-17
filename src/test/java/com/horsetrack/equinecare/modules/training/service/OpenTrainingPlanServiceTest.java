@@ -34,6 +34,17 @@ class OpenTrainingPlanServiceTest {
   return TrainingPlanCreateRequestDTO.builder().horseId(3).planName("Plan").startDate(LocalDate.now()).type("Sức bền")
    .phases(List.of(TrainingPlanPhaseDTO.builder().intensity("LOW").trackType("DIRT").targetSpeedKmh(BigDecimal.TEN).distanceM(BigDecimal.TEN).build())).build();
  }
+ @Test void planListIncludesItsHeadTrainer() {
+  var trainer=User.builder().userId(5).fullName("Trainer Name").build();
+  var plan=TrainingPlan.builder().planId(8).planName("Plan").horse(horse).headTrainer(trainer).build();
+  var page=org.springframework.data.domain.PageRequest.of(0,10);
+  when(plans.findAll(page)).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(plan)));
+  when(plans.findByHorse_AssignedTrainer_UserId(anyInt(),eq(page)))
+   .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(plan)));
+  var result=service.getTrainingPlans(null,page).getContent().getFirst();
+  assertThat(result.getHeadTrainerId()).isEqualTo(5);
+  assertThat(result.getHeadTrainerName()).isEqualTo("Trainer Name");
+ }
  @Test void createAcceptsOnlyStartDateAndPersistsNoInventedEndDate() {
   SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("trainer",""));
   try {

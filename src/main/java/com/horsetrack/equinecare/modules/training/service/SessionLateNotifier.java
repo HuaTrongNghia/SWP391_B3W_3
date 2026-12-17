@@ -19,13 +19,20 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Buổi tập đã qua ngày mà nhân viên vẫn chưa xác nhận: báo quản lý và ghi chú cho chủ ngựa. */
+/** Buổi còn mở sau 45 phút từ giờ phân công: báo quản lý và chủ ngựa một lần. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class SessionLateNotifier {
 
     static final String MARK = "Đã báo trễ";
+    private static final List<String> LATE_STATUSES = List.of("PENDING", "CONFIRMED", "IN_PROGRESS", "PAUSED_PENDING_TRAINER");
+
+    public static long lateMinutes(TrainingSession session, LocalDateTime now) {
+        if (session.getSessionDate() == null || !LATE_STATUSES.contains(session.getStatus())) return 0;
+        long seconds = java.time.Duration.between(session.getSessionDate().plusMinutes(45), now).getSeconds();
+        return seconds <= 0 ? 0 : (seconds + 59) / 60;
+    }
 
     private final TrainingSessionRepository sessionRepository;
     private final TrainingPlanRepository planRepository;
@@ -35,9 +42,15 @@ public class SessionLateNotifier {
 
     @Transactional
     public int notify(LocalDate today) {
-        LocalDateTime start = today.atStartOfDay();
+        return notifyAt(today.equals(LocalDate.now()) ? LocalDateTime.now() : today.atTime(23, 59, 59));
+    }
+
+    @Transactional
+    public int notifyAt(LocalDateTime now) {
         int n = 0;
-        for (TrainingSession session : sessionRepository.findByStatusAndSessionDateBefore(TrainingPlanActivator.SESSION_PENDING, start)) {
+        for (TrainingSession candidate : sessionRepository.findByStatusInAndSessionDateBefore(LATE_STATUSES, now.minusMinutes(45))) {
+            TrainingSession session = sessionRepository.findByIdForUpdate(candidate.getSessionId()).orElse(null);
+            if (session == null || lateMinutes(session, now) == 0) continue;
             if (session.getNotes() != null && session.getNotes().contains(MARK)) {
                 continue;
             }
@@ -45,13 +58,13 @@ public class SessionLateNotifier {
             if (plan == null || plan.getHorse() == null) {
                 continue;
             }
-            String note = MARK + ": buổi " + session.getSessionDate() + " chưa được nhân viên xác nhận";
-            String notes = StringUtils.hasText(session.getNotes()) ? session.getNotes() + " | " + note : note;
+            String note = MARK + ": buổi " + session.getSessionDate() + " chưa hoàn thành sau 45 phút từ giờ phân công";
+            String notes = StringUtils.hasText(session.getNotes()) ? note + " | " + session.getNotes() : note;
             session.setNotes(notes.length() > 4000 ? notes.substring(0, 4000) : notes);
             sessionRepository.save(session);
             if (TrainingPlanActivator.PLAN_PENDING.equalsIgnoreCase(plan.getStatus())
                     && (plan.getPausedReason() == null || plan.getPausedReason().startsWith("Trễ:"))) {
-                String reason = "Trễ: nhân viên chưa xác nhận buổi tập " + session.getSessionDate().toLocalDate();
+                String reason = "Trễ: buổi tập " + session.getSessionDate() + " chưa hoàn thành sau 45 phút";
                 plan.setPausedReason(reason.length() > 500 ? reason.substring(0, 500) : reason);
                 planRepository.save(plan);
             }
@@ -65,10 +78,10 @@ public class SessionLateNotifier {
         String horse = plan.getHorse().getHorseName();
         String when = String.valueOf(session.getSessionDate());
         String plain = "Buổi tập " + session.getActivityType() + " của ngựa " + horse + " (giáo án " + plan.getPlanName()
-                + ") lúc " + when + " đã qua mà nhân viên chưa xác nhận và chưa bắt đầu.";
+                + ") lúc " + when + " chưa hoàn thành sau 45 phút từ giờ phân công.";
         String body = "<p>Buổi tập <b>" + HtmlUtils.htmlEscape(session.getActivityType()) + "</b> của ngựa <b>"
                 + HtmlUtils.htmlEscape(horse) + "</b> (giáo án " + HtmlUtils.htmlEscape(plan.getPlanName())
-                + ") lúc " + HtmlUtils.htmlEscape(when) + " đã qua mà nhân viên chưa xác nhận và chưa bắt đầu.</p>"
+                + ") lúc " + HtmlUtils.htmlEscape(when) + " chưa hoàn thành sau 45 phút từ giờ phân công.</p>"
                 + "<p>Chủ ngựa thấy ghi chú trễ trên hồ sơ giáo án.</p>";
         String title = "Buổi tập trễ — " + horse;
         // QLCLB: mail + chuông. Chủ ngựa: chỉ chuông (tránh spam mail).

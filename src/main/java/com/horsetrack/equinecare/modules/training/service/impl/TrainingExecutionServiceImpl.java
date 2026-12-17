@@ -104,6 +104,8 @@ public class TrainingExecutionServiceImpl implements TrainingExecutionService {
                     .sessionDate(session.getSessionDate())
                     .activityType(session.getActivityType())
                     .status(session.getStatus())
+                    .late(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(session, LocalDateTime.now()) > 0)
+                    .lateMinutes(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(session, LocalDateTime.now()))
                     .planName(planName)
                     .planType(planType)
                     .trackType(trackType)

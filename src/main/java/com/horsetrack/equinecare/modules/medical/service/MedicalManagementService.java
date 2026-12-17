@@ -61,6 +61,7 @@ public class MedicalManagementService {
     private final EntityManager entityManager;
     private final com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling phaseBilling;
     private final com.horsetrack.equinecare.modules.audit.service.AuditTrail auditTrail;
+    private final com.horsetrack.equinecare.modules.notification.service.AppNotificationService notifications;
 
     // ==========================================
     // DANH MỤC THUỐC (chỉ đọc)
@@ -94,7 +95,9 @@ public class MedicalManagementService {
     public TreatmentProtocolDTO createProtocol(ProtocolCreateRequestDTO request) {
         markEmergency(request, null);
         TreatmentProtocol protocol = buildProtocol(request, null);
-        return mapper.toDTO(saveAndReload(protocol), true);
+        TreatmentProtocol saved = saveAndReload(protocol);
+        notifyWarehouse(saved);
+        return mapper.toDTO(saved, true);
     }
 
     @Transactional
@@ -173,7 +176,9 @@ public class MedicalManagementService {
 
         markEmergency(request, old);
         TreatmentProtocol next = buildProtocol(request, old);
-        return mapper.toDTO(saveAndReload(next), true);
+        TreatmentProtocol saved = saveAndReload(next);
+        notifyWarehouse(saved);
+        return mapper.toDTO(saved, true);
     }
 
     // Phác đồ tạm dừng vì chưa thanh toán nhưng đã cấp thuốc thì không còn sửa / hủy được
@@ -619,6 +624,16 @@ public class MedicalManagementService {
         // Đọc lại để lấy protocol_code và line_total do DB tự sinh
         entityManager.refresh(saved);
         return saved;
+    }
+
+    private void notifyWarehouse(TreatmentProtocol protocol) {
+        String code = protocol.getProtocolCode() != null ? protocol.getProtocolCode() : "#" + protocol.getProtocolId();
+        notifications.pushAll(userRepository.findByRoleNameInAndIsActiveTrue(List.of("Warehouse Manager")),
+                "PROTOCOL_STOCK", "Cần kiểm thuốc phác đồ " + code,
+                "Bác sĩ " + protocol.getVet().getFullName() + " gửi phác đồ " + code
+                        + " cho ngựa " + protocol.getHorse().getHorseName()
+                        + ". Chẩn đoán: " + protocol.getDiagnosis() + ". Vui lòng kiểm kho và phản hồi.",
+                "/warehouse");
     }
 
     /**

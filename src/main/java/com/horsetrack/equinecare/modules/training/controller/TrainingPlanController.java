@@ -57,7 +57,10 @@ public class TrainingPlanController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(page, size,
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Order.desc("startDate"),
+                        org.springframework.data.domain.Sort.Order.desc("planId")));
         Page<TrainingPlanSummaryDTO> plansPage = trainingPlanService.getTrainingPlans(status, pageable);
         return ResponseEntity.ok(ApiResponse.ok("Fetched training plans successfully", plansPage));
     }

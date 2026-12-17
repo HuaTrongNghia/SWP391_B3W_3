@@ -15,6 +15,8 @@ import java.util.List;
 public class TrainingPlanDetailDTO {
     private Integer planId;
     private String planName;
+    private Integer headTrainerId;
+    private String headTrainerName;
     private Integer horseId;
     private String horseName;
     private LocalDate startDate;

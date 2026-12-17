@@ -19,5 +19,7 @@ public class ManagerTodaySessionDTO {
     private String activityType;
     private String trainerName;
     private String status;
+    private Boolean late;
+    private Long lateMinutes;
     private String notes;
 }
