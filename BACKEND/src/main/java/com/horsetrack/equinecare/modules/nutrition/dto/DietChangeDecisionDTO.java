@@ -10,7 +10,7 @@ import lombok.*;
 @AllArgsConstructor
 public class DietChangeDecisionDTO {
 
-    @NotNull(message = "Quyết định phê duyệt (approve) không được để trống")
+    @NotNull(message = "Quyết định phê duyệt (approve) không được để rtrống")
     private Boolean approve;
 
     private String note;
