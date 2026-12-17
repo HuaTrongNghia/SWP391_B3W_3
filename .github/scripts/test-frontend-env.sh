@@ -23,8 +23,15 @@ script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
   [[ "$CORS_ALLOWED_ORIGINS" == 'http://localhost:5173,https://horsetrack-b3w.vercel.app,https://horsetrack-swp391.vercel.app' ]]
   [[ "$STAFF_CONFIRM_URL" == 'https://horsetrack-swp391.vercel.app/confirm-account' ]]
   [[ "$STAFF_LOGIN_URL" == 'https://horsetrack-swp391.vercel.app/login' ]]
-  [[ "$VNPAY_RETURN_URL" == 'https://horsetrack-swp391.vercel.app/api/v1/payments/vnpay/return?via=frontend' ]]
+  [[ "$VNPAY_RETURN_URL" == 'https://horsetrack-swp391.vercel.app/api/v1/payments/vnpay/return' ]]
 )
+for callback in '' 'http://localhost:8080/api/v1/payments/vnpay/return' 'http://127.0.0.1:8080/api/v1/payments/vnpay/return' 'http://[::1]:8080/api/v1/payments/vnpay/return'; do
+  (
+    export VNPAY_RETURN_URL="$callback"
+    source "$script_directory/configure-frontend-env.sh"
+    [[ "$VNPAY_RETURN_URL" == 'https://horsetrack-swp391.vercel.app/api/v1/payments/vnpay/return' ]]
+  )
+done
 (
   export STAFF_CONFIRM_URL='not-a-url'
   if source "$script_directory/configure-frontend-env.sh" 2>/dev/null; then
