@@ -120,7 +120,7 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
             {paused && overdue && stopAllowed === null && !trainerSawAlert && (
               <Link className="ht-btn ht-btn--primary" data-testid="sim-report-vet" to={`${PATH.groom.incidents}?horse=${s.horseId}`}><Icon name="alert" size={16} />Báo sự cố cho bác sĩ</Link>
             )}
-            <button type="button" className="ht-btn ht-btn--ghost" data-testid="sim-end" disabled={act.busy || !!endBlock} title={endBlock || undefined}
+            <button type="button" className="ht-btn ht-btn--primary" data-testid="sim-end" disabled={act.busy || !!endBlock} title={endBlock || undefined}
               onClick={() => act.run(() => simulationApi.finish(s, actor), `Đã kết thúc phiên ${s.id}.`)}>
               <Icon name="check" size={16} />Kết thúc phiên
             </button>

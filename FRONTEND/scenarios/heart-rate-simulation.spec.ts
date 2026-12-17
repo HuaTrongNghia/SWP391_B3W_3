@@ -98,6 +98,8 @@ test('the groom reports an exceeding horse, confirms the trainer adjustment and 
   await expect(page.getByTestId('lap-start')).toHaveText('Đang chạy trực tiếp');
   await expect(page.getByTestId('sim-distance')).not.toHaveText(frozen, { timeout: 10_000 });
   await expect(page.getByTestId('sim-distance-done')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('segment-track')).toHaveCount(0);
+  await expect(page.getByTestId('readings-table')).toBeVisible();
   await page.getByTestId('sim-end').click();
   const summary = page.getByTestId('session-summary-S-0024');
   await expect(summary).toContainText('Mô phỏng');

@@ -10,7 +10,7 @@ import { PATH } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel } from '../../../components/ui/Ht';
 import { HorseBadges, LoadState, StaffGuidePanel } from '../../../components/trainer/TrainerParts';
-import { MonitoringBadge, SegmentReadingForm, SegmentTrack, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
+import { MonitoringBadge, SegmentReadingForm, allSegmentsRecorded, isSegmented, nextSegment, segmentLabel } from '../../../features/session-segments';
 import { DemoResetButton, LiveHrChart, SessionSummary, SimulationPanel, isSimulated, runStageOf, simulationApi, useRunGate, withHeldReading, type RunStage } from '../../../features/heart-rate-simulation';
 import { ReadingForm } from './ReadingForm';
 import { LapMetricsPanel, RaceTrackLap } from '../../../features/race-track-lap';
@@ -109,7 +109,6 @@ export const GroomSessionRun: React.FC = () => {
             />
           )}
           {simulated && (s.status === 'COMPLETED' || s.status === 'STOPPED') && <Panel title="Kết quả mô phỏng"><div className="ht-panel__body"><SessionSummary session={s} /></div></Panel>}
-          <SegmentTrack session={shown} />
           <RaceTrackLap session={shown} chart={(position) => <LiveHrChart session={shown} position={position} bare />} control={lapControl} />
 
           {running && !simulated && (!segmented || segment) && (
@@ -162,7 +161,7 @@ export const GroomSessionRun: React.FC = () => {
                 </>
               )}
               {running && !simulated && (
-                <button type="button" className="ht-btn ht-btn--secondary" data-testid="complete-session-btn" disabled={act.busy || !complete} onClick={() => act.run(() => groomApi.complete(s, actor), `Đã kết thúc phiên ${s.id}.`)}>
+                <button type="button" className="ht-btn ht-btn--primary" data-testid="complete-session-btn" disabled={act.busy || !complete} onClick={() => act.run(() => groomApi.complete(s, actor), `Đã kết thúc phiên ${s.id}.`)}>
                   <Icon name="check" size={16} />Kết thúc phiên
                 </button>
               )}
