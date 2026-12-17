@@ -42,6 +42,7 @@ test('a groom sees training sessions and care tasks in one weekly timetable and 
   await expect(page.getByTestId('week-timetable')).toBeVisible();
   await expect(page.getByTestId('tt-entry-t-TK-0311')).toBeVisible();
   await expect(page.getByTestId('tt-entry-s-S-0020')).toBeVisible();
+  await expect(page.getByTestId('tt-entry-s-S-0020')).not.toContainText('S-0020');
 
   await page.getByTestId('tt-entry-s-S-0024').click();
   const sheet = page.getByTestId('tt-detail-dialog');

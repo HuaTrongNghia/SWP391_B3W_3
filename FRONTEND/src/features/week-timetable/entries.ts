@@ -10,7 +10,7 @@ export const sessionEntry = (s: TrainingSession, who: 'groom' | 'trainer'): Time
   time: s.time,
   kind: 'session',
   title: s.horseName,
-  lines: [s.label, s.track, who === 'trainer' ? `Mã phu ${s.groom || '—'}` : s.id].filter(Boolean),
+  lines: [s.label, s.track, who === 'trainer' ? `Mã phu ${s.groom || '—'}` : ''].filter(Boolean),
   status: { label: SESSION_LABEL[s.status][0], tone: SESSION_LABEL[s.status][1] },
   alert: s.status === 'PAUSED_PENDING_TRAINER',
 });
