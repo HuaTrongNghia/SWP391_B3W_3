@@ -2,7 +2,7 @@ import { readingIssue } from '../../api/trainerApi';
 import type { Reading, TrainingSession } from '../../api/trainerApi/types';
 
 export const CHECKPOINT_COUNT = 9;
-export const LAP_SECONDS = 20;
+export const LAP_SECONDS = 26;
 
 export interface Checkpoint {
   no: number;
@@ -12,6 +12,9 @@ export interface Checkpoint {
   reading: Reading | null;
   issue: string;
 }
+
+export interface LapPoint { no: number; label: string; fromM: number; toM: number; hr: number; speed: number; issue: string; reading: Reading | null; start?: boolean }
+export interface LapMetric { hr: number; speed: number; issue: boolean }
 
 export interface LapSummary {
   points: number;
@@ -88,3 +91,20 @@ export const summarizeLap = (checkpoints: Checkpoint[]): LapSummary => {
 export const lapComplete = (checkpoints: Checkpoint[]) => checkpoints.every((c) => c.reading);
 export const metresText = (v: number) => `${Math.round(v).toLocaleString('vi-VN')} m`;
 export const isRunning = (s: TrainingSession) => s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
+
+const START_POINT: LapPoint = { no: 0, label: 'Điểm 0', fromM: 0, toM: 0, hr: 0, speed: 0, issue: '', reading: null, start: true };
+
+export const lapPoints = (checkpoints: Checkpoint[]): LapPoint[] => [
+  START_POINT,
+  ...checkpoints.map((c) => ({ no: c.no, label: `Điểm ${c.no}`, fromM: c.fromM, toM: c.toM, hr: c.reading?.hr ?? 0, speed: c.reading?.speed ?? 0, issue: c.issue, reading: c.reading })),
+];
+
+export const measuredByTimeOnly = (s: TrainingSession) => {
+  const rs = trainingReadings(s);
+  return !finished(s) && rs.length > 0 && rs.every((r) => r.distanceM == null && r.segmentEndM == null && !r.segmentNo);
+};
+
+export const latestMetric = (s: TrainingSession): LapMetric | null => {
+  const last = s.readings[s.readings.length - 1];
+  return last && !finished(s) ? { hr: last.hr, speed: last.speed, issue: !last.recovery && !!readingIssue(last, s.thresholds) } : null;
+};

@@ -69,7 +69,7 @@ export const TrainerSessionDetail: React.FC = () => {
             </Panel>
           )}
           <SegmentTrack session={s} />
-          <RaceTrackLap session={s} chart={(position) => <LiveHrChart session={s} position={position} bare />} />
+          <RaceTrackLap session={s} timeChart={<LiveHrChart session={s} bare />} />
           <MetricsPanel session={s} />
           {!pending && s.decision ? <DecisionRecord decision={s.decision} /> : null}
         </div>
