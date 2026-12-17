@@ -26,7 +26,7 @@ public class NutritionPlanCreateRequestDTO {
 
     private String notes;
 
-    @NotEmpty(message = "Danh sách chi tiết thực đơn (details) không được để trống")
+    @NotEmpty(message = "Danh sách chi tiết thực đơn (detaills) không được để trống")
     @Valid
     private List<NutritionPlanDetailCreateDTO> details;
 }
