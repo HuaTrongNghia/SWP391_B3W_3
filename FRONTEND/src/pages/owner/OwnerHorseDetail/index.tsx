@@ -10,11 +10,12 @@ import { HorseBadges, LoadState } from '../../../components/trainer/TrainerParts
 import { HorsePhotoEditor } from '../../../features/horse-photo';
 import { TrainingResults } from '../../../features/owner-training-results';
 import { HorseStaffRows } from '../../../features/horse-staff';
+import { RegistrationTab } from '../../../features/registration-detail';
 import { RequestDeletionButton } from '../../../features/horse-deletion';
 import { HealthTab } from './HealthTab';
 import { PerformanceTab } from './PerformanceTab';
 
-const TABS = ['INFO', 'TRAIN', 'HEALTH', 'PERF', 'COST'];
+const TABS = ['INFO', 'TRAIN', 'HEALTH', 'PERF', 'COST', 'REG'];
 
 export const OwnerHorseDetail: React.FC = () => {
   const { id = '' } = useParams();
@@ -42,6 +43,7 @@ export const OwnerHorseDetail: React.FC = () => {
         <Tabs.Tab value="HEALTH" count={data.protocols.length || undefined}>Sức khỏe & điều trị</Tabs.Tab>
         <Tabs.Tab value="PERF" count={data.stats.starts || undefined}>Phong độ & thi đấu</Tabs.Tab>
         <Tabs.Tab value="COST">Chi phí y tế</Tabs.Tab>
+        <Tabs.Tab value="REG">Hồ sơ đăng ký</Tabs.Tab>
       </Tabs.List>
 
       <Tabs.Panel value="INFO">
@@ -132,6 +134,8 @@ export const OwnerHorseDetail: React.FC = () => {
           </div>
         </div>
       </Tabs.Panel>
+
+      <Tabs.Panel value="REG"><RegistrationTab horseId={h.id} /></Tabs.Panel>
       </Tabs.Group>
     </div>
   );

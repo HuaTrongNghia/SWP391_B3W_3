@@ -70,6 +70,7 @@ export const PATH = {
     payments: '/owner/payments',
     registrations: '/owner/registrations',
     registrationCreate: '/owner/registrations/new',
+    registration: '/owner/registrations/:id',
   },
   vnpay: '/payment/vnpay/:id',
   warehouse: {
