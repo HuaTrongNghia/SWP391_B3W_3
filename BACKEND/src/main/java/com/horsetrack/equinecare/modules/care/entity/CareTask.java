@@ -1,93 +1,82 @@
-package com.horsetrack.equinecare.modules.care.entity;
+package com.horsetrack.equinecare.modules.care.repository;
 
-import com.horsetrack.equinecare.modules.auth.entity.User;
-import com.horsetrack.equinecare.modules.horse.entity.Horse;
-import com.horsetrack.equinecare.modules.horse.entity.Stall;
-import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import com.horsetrack.equinecare.modules.care.entity.CareTask;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
 
-/**
- * Công việc chăm sóc hằng ngày của Groom, lưu trong bảng Daily_Tasks.
- * Các cột service_fee, is_medical_diet... không map ở đây để DB tự lấy giá trị mặc định.
- */
-@Entity
-@Table(name = "Daily_Tasks")
-// Cập nhật cảnh báo hoặc khẩu phần không ghi đè người và chuồng vừa được bàn giao.
-@DynamicUpdate
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class CareTask {
+@Repository
+public interface CareTaskRepository extends JpaRepository<CareTask, Integer> {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "task_id")
-    private Integer taskId;
+    boolean existsByStall_StallIdAndStatusIn(Integer stallId, List<String> statuses);
 
-    // Cột tính toán do DB tự sinh (TK-0001), chỉ đọc
-    @Column(name = "task_code", insertable = false, updatable = false)
-    private String taskCode;
+    @Query("SELECT t.horse.horseId FROM CareTask t WHERE t.taskId = :id")
+    Optional<Integer> findHorseIdByTaskId(@Param("id") Integer id);
 
-    @Column(name = "task_type", nullable = false, length = 100)
-    private String taskType; // FEED, CLEAN, GROOM, WALK, COOL, HOOF, MEDICATION, OTHER
+    @Query("SELECT t.stall.stallId FROM CareTask t WHERE t.taskId = :id")
+    Optional<Integer> findStallIdByTaskId(@Param("id") Integer id);
 
-    @Column(name = "title", length = 300)
-    private String title;
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.stall.stallId = :stallId AND t.taskType = 'CLEAN' "
+            + "AND t.horse IS NULL AND t.status IN ('TODO', 'IN_PROGRESS') ORDER BY t.taskId")
+    List<CareTask> findOpenStallCleaningForUpdate(@Param("stallId") Integer stallId);
 
-    @Column(name = "task_date", nullable = false)
-    private LocalDate taskDate;
+    @Query("SELECT t FROM CareTask t WHERE t.groom.userId = :groomId AND t.taskType = 'CLEAN' "
+            + "AND t.horse IS NULL AND t.status IN ('TODO', 'IN_PROGRESS') AND t.taskDate < :date "
+            + "ORDER BY t.taskDate, t.scheduledTime, t.taskId")
+    List<CareTask> findUnfinishedStallCleaningBefore(@Param("groomId") Integer groomId, @Param("date") LocalDate date);
 
-    @Column(name = "scheduled_time", nullable = false)
-    // Đọc SQL Server TIME trực tiếp, tránh java.sql.Time làm âm phần nano của giờ lẻ.
-    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
-    private LocalTime scheduledTime;
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.taskId = :id")
+    Optional<CareTask> findByIdForUpdate(@Param("id") Integer id);
 
-    @Column(name = "status", nullable = false, length = 20)
-    private String status; // TODO, IN_PROGRESS, DONE, SKIPPED
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM CareTask t WHERE t.horse.horseId = :horseId "
+            + "AND t.status IN ('TODO', 'IN_PROGRESS') ORDER BY t.taskId")
+    List<CareTask> findOpenForUpdate(@Param("horseId") Integer horseId);
 
-    @Column(name = "instructions", columnDefinition = "NVARCHAR(MAX)")
-    private String instructions;
+    @Query("SELECT t FROM CareTask t WHERE t.horse.horseId = :horseId AND t.status IN ('DONE', 'SKIPPED') "
+            + "ORDER BY t.taskDate DESC, t.scheduledTime DESC, t.taskId DESC")
+    Page<CareTask> findHistory(@Param("horseId") Integer horseId, Pageable pageable);
 
-    @Column(name = "notes", length = 2000)
-    private String notes;
+    List<CareTask> findByGroom_UserIdAndTaskDateOrderByScheduledTimeAsc(Integer groomId, LocalDate taskDate);
 
-    // Cảnh báo trễ hạn (BR_05 / F4-04): hệ thống ghi khi quá 45 phút sau giờ hẹn mà chưa xong; khác null thì không cảnh báo lặp
-    // Lưu ý đặc biệt của khẩu phần (ví dụ thức ăn bác sĩ duyệt thêm) hiển thị cho Groom
-    @Column(name = "diet_note", length = 255)
-    private String dietNote;
+    // Việc chăm sóc của các ngựa HLV phụ trách trong một ngày (HLV theo dõi việc đã giao)
+    List<CareTask> findByHorse_AssignedTrainer_UserIdAndTaskDateOrderByScheduledTimeAsc(Integer trainerId, LocalDate taskDate);
 
-    // Việc cho ăn theo khẩu phần y tế của bác sĩ
-    @Column(name = "is_medical_diet")
-    private Boolean isMedicalDiet;
+    List<CareTask> findByTaskDateOrderByScheduledTimeAsc(LocalDate taskDate);
 
-    @Column(name = "warning_note", length = 500)
-    private String warningNote;
+    // Việc chăm sóc của một ngựa trong ngày (kiểm tra trùng giờ với buổi tập)
+    List<CareTask> findByHorse_HorseIdAndTaskDate(Integer horseId, LocalDate taskDate);
 
-    @Column(name = "completed_at")
-    private LocalDateTime completedAt;
+    // Việc trễ SLA trong một ngày (đang mở hoặc đã hoàn thành trễ), trừ việc đã hủy
+    List<CareTask> findByTaskDateAndWarningNoteIsNotNullAndStatusNotOrderByScheduledTimeAsc(LocalDate taskDate, String status);
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    long countByGroom_UserIdAndStatusNot(Integer groomId, String status);
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    // Việc dọn chuồng trống gắn với stall, không gắn với ngựa đã chuyển đi.
-    @JoinColumn(name = "horse_id")
-    private Horse horse;
+    // Việc cho ăn sinh từ khẩu phần (ghi chú bắt đầu bằng KP-planId-MEAL:)
+    List<CareTask> findByHorse_HorseIdAndTaskDateAndTaskType(Integer horseId, LocalDate taskDate, String taskType);
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "groom_id", nullable = false)
-    private User groom;
+    List<CareTask> findByNotesStartingWithAndStatusAndTaskDateGreaterThanEqual(String notesPrefix, String status, LocalDate fromDate);
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "stall_id")
-    private Stall stall;
+    // Việc cho ăn chưa làm từ hôm nay trở về trước (lọc trễ quá hạn ở service)
+    List<CareTask> findByTaskTypeAndStatusInAndTaskDateLessThanEqual(String taskType, java.util.Collection<String> statuses, LocalDate taskDate);
+
+    // Việc chăm sóc chưa xong từ hôm nay trở đi của một Groom (chặn đổi / bỏ khu khi còn việc dở)
+    long countByGroom_UserIdAndStatusInAndTaskDateGreaterThanEqual(Integer groomId, java.util.Collection<String> statuses, LocalDate fromDate);
+
+    // Việc chưa xong, chưa bị cảnh báo, có ngày làm từ hôm nay trở về trước (lọc giờ trễ ở service)
+    List<CareTask> findByStatusInAndWarningNoteIsNullAndTaskDateLessThanEqual(java.util.Collection<String> statuses, LocalDate taskDate);
+
+    // Việc đã bị cảnh báo trễ và vẫn chưa xong
+    List<CareTask> findByWarningNoteIsNotNullAndStatusInOrderByTaskDateAscScheduledTimeAsc(java.util.Collection<String> statuses);
 }
