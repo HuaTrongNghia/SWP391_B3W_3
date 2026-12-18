@@ -3,6 +3,7 @@ import { useActor } from '../../auth/AuthContext';
 import { useAction } from '../../hooks/useAction';
 import { Callout, Dialog, useToast } from '../../components/ui/Ht';
 import { NOTE_MAX, eligibleGrooms, freeStalls, transferApi, transferProblem, type StallRow, type TransferInput, type ZoneGroom } from './transferApi';
+import { zoneLabel } from '../zone-label';
 
 const selectStyle: React.CSSProperties = { height: 44, width: '100%', fontSize: 14 };
 
@@ -37,7 +38,7 @@ export const TransferDialog: React.FC<{ current: StallRow; stalls: StallRow[]; g
           <label className="ht-label" htmlFor="st-target">Chuồng đích<span className="ht-req">*</span></label>
           <select id="st-target" data-testid="stall-transfer-target" className="ht-select" style={selectStyle} value={input.stallId} onChange={(e) => { setError(''); setInput({ ...input, stallId: e.target.value, groomId: '' }); }}>
             <option value="">{options.length ? '— Chọn chuồng trống và sạch —' : 'Không còn chuồng trống và sạch'}</option>
-            {options.map((s) => <option key={s.id} value={s.id}>{s.id} · {s.zone}</option>)}
+            {options.map((s) => <option key={s.id} value={s.id}>{s.id} · {zoneLabel(s.zone)}</option>)}
           </select>
         </div>
         {target && eligible.length > 1 && (
