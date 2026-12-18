@@ -2,16 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Badge } from '../../components/ui/Ht';
 import type { InjuryMapProps } from '../../components/vet/InjuryMap';
 import { CLICK_TOLERANCE_PX, HORSE_MODEL_AUTHOR, HORSE_MODEL_LICENSE, HORSE_MODEL_SOURCE, HORSE_MODEL_TITLE, HORSE_MODEL_URL, mapToModel, severityKey, severityTone } from './logic';
+import { directionOfPart, sideOf, VIEW_DIRECTIONS, type InjuryDirection } from './direction';
 import type { InjuryScene, Marker, ScreenSpot } from './scene';
 
 const PENDING_KEY = 'pending';
 const markerKey = (id: string | undefined, part: string) => `m-${id ?? part}`;
 
-export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, selectedId, onSelect, pending, onPick }) => {
+export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, selectedId, onSelect, pending, onPick, side = 'left', onSide }) => {
   const stage = useRef<HTMLDivElement | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<InjuryScene | null>(null);
   const pressAt = useRef<{ x: number; y: number } | null>(null);
+  const shownSide = useRef(side);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [running, setRunning] = useState(false);
@@ -40,6 +42,7 @@ export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, se
       sceneRef.current = createInjuryScene({
         host: host.current,
         modelUrl: HORSE_MODEL_URL,
+        view: shownSide.current,
         onReady: (info) => { if (!alive) return; setAnimated(info.animated); setReady(true); },
         onError: () => alive && setFailed(true),
         onFrame: placeMarkers,
@@ -53,10 +56,24 @@ export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, se
   }, []);
 
   useEffect(() => {
-    const markers: Marker[] = injuries.map((i) => ({ key: markerKey(i.id, i.part), ...mapToModel(i.x, i.y) }));
-    if (pending) markers.push({ key: PENDING_KEY, ...mapToModel(pending.x, pending.y) });
+    const markers: Marker[] = injuries.map((i) => ({ key: markerKey(i.id, i.part), ...mapToModel(i.x, i.y), direction: directionOfPart(i.part) }));
+    if (pending) markers.push({ key: PENDING_KEY, ...mapToModel(pending.x, pending.y), direction: pending.direction });
     sceneRef.current?.setMarkers(markers);
   }, [injuries, pending, ready]);
+
+  useEffect(() => {
+    if (shownSide.current === side) return;
+    shownSide.current = side;
+    sceneRef.current?.look(side);
+  }, [side]);
+
+  const lookFrom = (direction: InjuryDirection) => {
+    sceneRef.current?.look(direction);
+    const next = sideOf(direction);
+    if (!next) return;
+    shownSide.current = next;
+    onSide?.(next);
+  };
 
   const toggleRun = () => {
     sceneRef.current?.setRunning(!running);
@@ -68,11 +85,19 @@ export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, se
     pressAt.current = null;
     if (!editable || !start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_TOLERANCE_PX) return;
     const spot = sceneRef.current?.pick(e.clientX, e.clientY);
-    if (spot) onPick?.(spot.x, spot.y);
+    if (!spot) return;
+    shownSide.current = sideOf(spot.direction) ?? shownSide.current;
+    onPick?.(spot);
   };
 
   return (
     <div className="ht-injury3d" data-testid="injury-3d">
+      <div className="ht-injury3d__views" role="group" aria-label="Hướng nhìn ngựa 3D">
+        {VIEW_DIRECTIONS.map((v) => (
+          <button key={v.direction} type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`injury-look-${v.direction}`} disabled={!ready}
+            onClick={() => lookFrom(v.direction)}>{v.label}</button>
+        ))}
+      </div>
       <div ref={stage} className={`ht-injury3d__stage${editable ? ' is-editable' : ''}`}>
         <div ref={host} className="ht-injury3d__canvas" data-testid="injury-3d-viewer" data-loaded={ready} role="img"
           aria-label={`Mô hình 3D trong suốt của ngựa ${horseName}`}
@@ -103,7 +128,7 @@ export const HorseModel3D: React.FC<InjuryMapProps> = ({ injuries, horseName, se
       )}
       <p className="ht-injury3d__hint">
         {onPick
-          ? running ? 'Dừng chuyển động để đặt vị trí chấn thương.' : 'Kéo để xoay, cuộn để phóng to. Bấm lên thân ngựa để đặt vị trí chấn thương; vị trí hiện cùng chỗ ở chế độ 2D.'
+          ? running ? 'Dừng chuyển động để đặt vị trí chấn thương.' : 'Bấm nút hướng hoặc kéo để xoay, cuộn để phóng to. Bấm lên thân ngựa ở bất kỳ phía nào để đặt vị trí chấn thương.'
           : 'Kéo để xoay, cuộn hoặc chụm hai ngón để phóng to. Bấm vào chấm màu để xem chấn thương.'}
       </p>
       {injuries.length > 0 && (

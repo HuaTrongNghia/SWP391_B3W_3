@@ -8,6 +8,8 @@ import { get, nextId, now, min, addHistory } from './shared';
 import { USE_BACKEND, be } from '../beClient';
 import { invalidate } from '../hybridAdapter';
 
+const mapPercent = (v: number) => Math.round(Math.min(98, Math.max(2, v)) * 10) / 10;
+
 const freshHorse = async (id: string) => {
   invalidate('horses');
   return get<VetHorse>(`/horses/${id}`);
@@ -42,7 +44,7 @@ export const healthApi = {
     if (USE_BACKEND) {
       await be.post(`/horses/${horse.id}/injuries`, {
         part: input.part.trim(), severity: input.severity, note, caseId: input.caseId || undefined,
-        x: Math.round(Math.min(98, Math.max(2, input.x))), y: Math.round(Math.min(98, Math.max(2, input.y))),
+        x: mapPercent(input.x), y: mapPercent(input.y),
       });
       return freshHorse(horse.id);
     }
@@ -50,7 +52,7 @@ export const healthApi = {
     const injury: Injury & { id: string; caseId?: string } = {
       id: nextId(all.map((i) => (i as { id?: string }).id ?? ''), 'INJ-', 2) + '-' + horse.id.slice(2, 5),
       part: input.part.trim(), severity: input.severity, note, date: DEMO_NOW.date, vet: actor.name,
-      x: Math.round(Math.min(98, Math.max(2, input.x))), y: Math.round(Math.min(98, Math.max(2, input.y))), caseId: input.caseId || undefined,
+      x: mapPercent(input.x), y: mapPercent(input.y), caseId: input.caseId || undefined,
     };
     const { data } = await http.patch<VetHorse>(`/horses/${horse.id}`, { injuries: [injury, ...all] });
     await addAudit(actor, { action: 'MARK_INJURY', label: 'Đánh dấu chấn thương 2D', object: `${horse.name} · ${injury.part}`, area: 'med', to: input.severity, reason: note });
