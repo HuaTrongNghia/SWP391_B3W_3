@@ -26,6 +26,25 @@ public class TrainingExecutionController {
     private final com.horsetrack.equinecare.modules.training.service.SessionMonitorService sessionMonitorService;
     private final com.horsetrack.equinecare.modules.training.service.TrainingAdminService trainingAdminService;
 
+    private final com.horsetrack.equinecare.modules.training.service.GroomSessionStopService groomSessionStopService;
+
+    @PutMapping("/{sessionId}/demo-trainer-timeout")
+    @PreAuthorize("hasAuthority('Groom')")
+    @Operation(summary = "Demo HLV chưa xác nhận quá hạn", description = "Cần bật app.training.demo-enabled. Chỉ phiên mô phỏng của Groom đang chờ cảnh báo chưa xác nhận.")
+    public ResponseEntity<ApiResponse<Void>> demoTrainerTimeout(@PathVariable Integer sessionId) {
+        sessionMonitorService.demoTrainerTimeout(sessionId);
+        return ResponseEntity.ok(ApiResponse.ok("Đã mô phỏng HLV quá hạn. Tải lại phiên để xem quyền gửi bác sĩ.", null));
+    }
+
+    @PutMapping("/{sessionId}/groom-stop")
+    @PreAuthorize("hasAuthority('Groom')")
+    @Operation(summary = "Mã phu dừng phiên khi HLV chưa phản hồi quá hạn")
+    public ResponseEntity<ApiResponse<com.horsetrack.equinecare.modules.training.dto.SessionStopResultDTO>> groomStop(
+            @PathVariable Integer sessionId,
+            @Valid @RequestBody com.horsetrack.equinecare.modules.training.dto.GroomSessionStopRequestDTO request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã dừng phiên và gửi bác sĩ", groomSessionStopService.stop(sessionId, request)));
+    }
+
     @PutMapping("/{sessionId}/force-close")
     @PreAuthorize("hasAuthority('Club Manager')")
     @io.swagger.v3.oas.annotations.Operation(summary = "Đóng cưỡng chế buổi tập (Quản lý CLB)",
@@ -57,10 +76,10 @@ public class TrainingExecutionController {
         return ResponseEntity.ok(ApiResponse.ok(message, planStatus));
     }
 
-    // F22-02: Groom bắt đầu buổi tập đã xác nhận, đúng ngày tập (CONFIRMED -> IN_PROGRESS)
+    // F22-02: Groom bắt đầu đúng ngày, sớm tối đa 30 phút (CONFIRMED -> IN_PROGRESS).
     @PutMapping("/{sessionId}/start")
     @PreAuthorize("hasAuthority('Groom')")
-    @Operation(summary = "Bắt đầu buổi tập", description = "Buổi đã xác nhận, đúng ngày tập: CONFIRMED sang IN_PROGRESS.")
+    @Operation(summary = "Bắt đầu buổi tập", description = "Buổi đã xác nhận, đúng ngày tập, chỉ bắt đầu từ 30 phút trước giờ được giao. CONFIRMED sang IN_PROGRESS; quá sớm trả HTTP 400 kèm giờ được phép bắt đầu.")
     public ResponseEntity<ApiResponse<com.horsetrack.equinecare.modules.training.dto.TrainingSessionDTO>> startSession(@PathVariable Integer sessionId) {
         return ResponseEntity.ok(ApiResponse.ok("Đã bắt đầu buổi tập", sessionMonitorService.start(sessionId)));
     }
@@ -87,6 +106,22 @@ public class TrainingExecutionController {
             @PathVariable Integer sessionId,
             @Valid @RequestBody com.horsetrack.equinecare.modules.training.dto.SessionRecoveryRequestDTO request) {
         return ResponseEntity.ok(ApiResponse.ok("Đã ghi nhận nhịp tim hồi phục", sessionMonitorService.addRecovery(sessionId, request)));
+    }
+
+    // Phiên mô phỏng: ngựa hồi phục trước lần vượt ngưỡng thứ 5 (chưa báo HLV) thì Groom cho tập tiếp
+    @PutMapping("/{sessionId}/resume-training")
+    @PreAuthorize("hasAuthority('Groom')")
+    @Operation(summary = "Groom cho phiên mô phỏng tập tiếp sau hồi phục", description = "Chỉ khi ngựa đã hồi phục (recoveryState RECOVERED) và chưa có cảnh báo nào gửi HLV; còn cảnh báo thì 409.")
+    public ResponseEntity<ApiResponse<com.horsetrack.equinecare.modules.training.dto.TrainingSessionDTO>> resumeTraining(@PathVariable Integer sessionId) {
+        return ResponseEntity.ok(ApiResponse.ok("Tiếp tục tập sau hồi phục", sessionMonitorService.resumeTraining(sessionId)));
+    }
+
+    // HLV xác nhận đã nhận cảnh báo (UNSEEN sang ACKNOWLEDGED) trước khi dừng hoặc điều chỉnh
+    @PutMapping("/{sessionId}/acknowledge-alert")
+    @PreAuthorize("hasAuthority('Trainer')")
+    @Operation(summary = "HLV xác nhận cảnh báo", description = "Chuyển các cảnh báo Chưa xem sang Đã nhận. Không còn cảnh báo mới thì 400.")
+    public ResponseEntity<ApiResponse<com.horsetrack.equinecare.modules.training.dto.TrainingSessionDTO>> acknowledgeAlert(@PathVariable Integer sessionId) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã nhận cảnh báo", sessionMonitorService.acknowledgeAlert(sessionId)));
     }
 
     // HLV điều chỉnh và cho tập tiếp ngay; khóa huấn luyện y tế vẫn có hiệu lực.
