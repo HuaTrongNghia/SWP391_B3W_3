@@ -2,7 +2,7 @@ import type { Actor } from '../../api/managerApi';
 import { hrAlert, minHrOf } from '../../api/trainerApi/labels';
 import type { Reading, TrainingAlert, TrainingSession } from '../../api/trainerApi/types';
 import {
-  ALERT_EVERY, TICK_SECONDS, alertWasSent, clearRunGate, clockLabel, exceedsLimit, heldReadingOf, isRecoveredHr, reasonsOf, segmentBounds, segmentNoAt, simSegments, summarize,
+  ALERT_EVERY, TICK_SECONDS, alertWasSent, lapUnfinished, lapUnfinishedText, clearRunGate, clockLabel, exceedsLimit, heldReadingOf, isRecoveredHr, reasonsOf, segmentBounds, segmentNoAt, simSegments, summarize,
   type SimApi, type SimSample,
 } from '../heart-rate-simulation';
 
@@ -102,6 +102,7 @@ export const makeDemoApi = (commit: (s: TrainingSession) => void): SimApi => {
       if (s.status === 'PAUSED_PENDING_TRAINER' || s.recoveryState === 'RECOVERING') throw new Error('Phiên đang chờ HLV hoặc đang hồi phục, chưa kết thúc được.');
       if (!isRunning(s)) throw new Error('Phiên demo không ở trạng thái đang diễn ra.');
       if (!s.readings.some((r) => !r.recovery)) throw new Error('Chưa có số đo nào, chưa kết thúc được phiên.');
+      if (lapUnfinished(s)) throw new Error(`${lapUnfinishedText(s)} Chạy đủ 1 vòng mới kết thúc được phiên.`);
       return done({ ...s, status: 'COMPLETED', recoveryState: null, summary: summarize(s) });
     },
   };
