@@ -6,6 +6,7 @@ import { Callout, Dialog, ReasonField, useToast } from '../../../components/ui/H
 import { ROLE_LABEL } from '../../../components/layout/nav';
 import { USE_BACKEND } from '../../../api/beClient';
 import { TrainerHorsesDialog } from './TrainerHorsesDialog';
+import { zoneLabel } from '../../../features/zone-label';
 
 const useReason = () => {
   const [reason, setReason] = useState('');
@@ -22,8 +23,10 @@ const GroomZoneDialog: React.FC<{ user: ManagedUser; data: { grooms: GroomAssign
   const actor = useActor();
   const { busy, error, run } = useAction();
   const current = data.grooms.find((g) => g.id === user.id || g.name === user.fullName);
-  const currentZone = current?.zones[0] ?? '';
-  const occupied = new Set(data.grooms.filter((g) => g.id !== user.id && g.role === 'Groom').flatMap((g) => g.zones));
+  const currentZone = current?.zones[0] ? zoneLabel(current.zones[0]) : '';
+  const occupied = new Set(data.grooms.filter((g) => g.id !== user.id && g.role === 'Groom').flatMap((g) => g.zones.map(zoneLabel)));
+  const stallZones = [...new Set(data.stalls.map((s) => zoneLabel(s.zone)))].sort();
+  const zoneChoices = stallZones.length ? stallZones : ['Khu A', 'Khu B', 'Khu C'];
   const [zone, setZone] = useState(currentZone);
   const save = async () => {
     const done = USE_BACKEND
@@ -35,7 +38,7 @@ const GroomZoneDialog: React.FC<{ user: ManagedUser; data: { grooms: GroomAssign
     <Dialog open onClose={onClose} icon="stable" tone="brand" width={700} busy={busy} busyLabel="Đang lưu…" testId="groom-zone-dialog" title={`Phân công chăm sóc · ${user.fullName}`} sub="Chọn một khu làm việc; người chăm phụ trách mọi chuồng trong khu đó." confirmLabel="Lưu phân công" onConfirm={save}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div className="ht-label" style={{ marginBottom: 8 }}>Khu chăm sóc</div>
-      <div className="ht-roles">{['Khu A', 'Khu B', 'Khu C'].map((z) => {
+      <div className="ht-roles">{zoneChoices.map((z) => {
         const disabled = occupied.has(z) && z !== currentZone;
         return <label key={z} className="ht-role" style={disabled ? { opacity: 0.5 } : undefined}><input type="radio" name={`zone-${user.id}`} data-testid={`groom-zone-${z}`} checked={zone === z} disabled={disabled} onChange={() => setZone(z)} />{z}{disabled && <small className="sub"> · đã có người chăm</small>}</label>;
       })}
