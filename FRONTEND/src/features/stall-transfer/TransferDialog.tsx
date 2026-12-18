@@ -30,7 +30,7 @@ export const TransferDialog: React.FC<{ current: StallRow; stalls: StallRow[]; g
 
   return (
     <Dialog open onClose={onClose} icon="stable" tone="brand" width={560} busy={busy} busyLabel="Đang chuyển…" testId="stall-transfer-dialog"
-      title={`Chuyển chuồng · ${current.horse}`} sub={`Đang ở ${current.id} (${current.zone}). Chuồng cũ chuyển sang “Cần dọn” và Mã phu khu cũ được giao việc dọn. Việc chăm sóc chưa xong được giao cho Mã phu tiếp nhận.`}
+      title={`Chuyển chuồng · ${current.horse}`} sub={`Đang ở ${current.id} (${zoneLabel(current.zone)}). Chuồng cũ chuyển sang “Cần dọn” và Mã phu khu cũ được giao việc dọn. Việc chăm sóc chưa xong được giao cho Mã phu tiếp nhận.`}
       confirmLabel="Chuyển chuồng" onConfirm={confirm}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <div style={{ display: 'grid', gap: 12 }}>
@@ -50,7 +50,7 @@ export const TransferDialog: React.FC<{ current: StallRow; stalls: StallRow[]; g
             </select>
           </div>
         )}
-        {target && eligible.length === 1 && <Callout tone="info" testId="stall-transfer-auto-groom">Mã phu tiếp nhận: {eligible[0].name} (người duy nhất phụ trách {target.zone}).</Callout>}
+        {target && eligible.length === 1 && <Callout tone="info" testId="stall-transfer-auto-groom">Mã phu tiếp nhận: {eligible[0].name} (người duy nhất phụ trách {zoneLabel(target.zone)}).</Callout>}
         {target && eligible.length === 0 && <Callout tone="danger" testId="stall-transfer-no-groom">{problem}</Callout>}
         <div className="ht-field" style={{ margin: 0 }}>
           <label className="ht-label" htmlFor="st-note">Ghi chú</label>
