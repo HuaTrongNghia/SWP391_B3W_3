@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { useAction } from '../../hooks/useAction';
 import { MEALS, type MealType, type PlanDraft, newLine, plusDaysIso, startMin, toMealType, todayIso } from './logic';
 import { type FeedItem, type NutritionPlan, nutritionApi } from './nutritionApi';
+import './nutritionSpot.css';
 
 const fromPlan = (p: NutritionPlan): PlanDraft => ({
   startDate: p.startDate.slice(0, 10), endDate: p.endDate.slice(0, 10), notes: p.notes ?? '',
@@ -22,7 +23,7 @@ export const NutritionPlanDialog: React.FC<{ horseId: number; horseName: string;
   const setLine = (key: string, patch: Partial<PlanDraft['lines'][number]>) => setDraft((d) => ({ ...d, lines: d.lines.map((l) => (l.key === key ? { ...l, ...patch } : l)) }));
   const removeLine = (key: string) => setDraft((d) => ({ ...d, lines: d.lines.filter((l) => l.key !== key) }));
   const addLine = () => setDraft((d) => ({ ...d, lines: [...d.lines, newLine()] }));
-  const unitOf = (itemId: string) => items.find((i) => String(i.itemId) === itemId)?.unit ?? '';
+  const unitOf = (itemId: string) => (items.find((i) => String(i.itemId) === itemId)?.unit ?? '').replace(/_/g, ' ').trim();
 
   const save = async () => {
     const ok = await run(
@@ -52,7 +53,7 @@ export const NutritionPlanDialog: React.FC<{ horseId: number; horseName: string;
         <div style={{ display: 'grid', gap: 8 }}>
           <span className="ht-label" style={{ margin: 0 }}>Món theo bữa<span className="ht-req">*</span></span>
           {draft.lines.map((l, i) => (
-            <div key={l.key} style={{ display: 'grid', gridTemplateColumns: '96px 1fr 120px 36px', gap: 8, alignItems: 'center' }}>
+            <div key={l.key} style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr) 150px 36px', gap: 8, alignItems: 'center' }}>
               <select className="ht-select" data-testid={`nutrition-meal-select-${i}`} aria-label={`Bữa dòng ${i + 1}`} value={l.mealType} onChange={(e) => setLine(l.key, { mealType: e.target.value as MealType })}>
                 {MEALS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
@@ -60,9 +61,9 @@ export const NutritionPlanDialog: React.FC<{ horseId: number; horseName: string;
                 <option value="">{items.length ? 'Chọn thức ăn / phụ gia…' : 'Đang tải danh mục…'}</option>
                 {items.map((it) => <option key={it.itemId} value={it.itemId}>{it.itemName} · còn {it.availableStock} {it.unit}</option>)}
               </select>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="ht-nutri-qty" data-unit={unitOf(l.itemId) ? 'yes' : undefined}>
                 <input className="ht-input" data-testid={`nutrition-qty-input-${i}`} aria-label={`Định lượng dòng ${i + 1}`} inputMode="decimal" placeholder="SL" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value.replace(/[^\d.,]/g, '') })} />
-                <span style={{ fontSize: 12, color: 'var(--muted)', minWidth: 24 }}>{unitOf(l.itemId)}</span>
+                {unitOf(l.itemId) && <span className="ht-nutri-qty__unit" data-testid={`nutrition-qty-unit-${i}`} title={unitOf(l.itemId)}>{unitOf(l.itemId)}</span>}
               </span>
               <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`nutrition-remove-line-${i}`} aria-label={`Xóa dòng ${i + 1}`} onClick={() => removeLine(l.key)}><Icon name="x" size={14} /></button>
             </div>
