@@ -5,12 +5,15 @@ import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { Badge, Callout, PageHeader, Panel, Tabs, useToast } from '../../../components/ui/Ht';
 import { DatePicker } from '../../../features/date-picker';
+import { PrepareRequestDialog } from '../../../features/feed-request-prepare';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 
 type UiTab = 'pending' | 'issued' | 'cancelled';
 const STATUS_TONE: Record<string, 'info' | 'success' | 'neutral' | 'danger' | 'warning'> = {
   PENDING: 'info', ISSUED: 'success', CANCELLED: 'neutral',
 };
+
+const STATUS_LABEL: Record<string, string> = { PENDING: 'Chờ cấp phát', ISSUED: 'Đã cấp phát', CANCELLED: 'Đã hủy / đổi' };
 
 const dmy = (iso?: string | null) => {
   if (!iso) return '—';
@@ -29,18 +32,22 @@ export const WarehouseNutrition: React.FC = () => {
   const [tab, setTab] = useState<UiTab>('pending');
   const [date, setDate] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
   const { data, loading, error, reload } = useFetch(
-    () => nutritionStockApi.list('all', date || undefined),
+    async () => {
+      const [live, cancelled] = await Promise.all([nutritionStockApi.list('all', date || undefined), nutritionStockApi.list('cancelled', date || undefined)]);
+      return { live, cancelled };
+    },
     [date],
   );
 
   const grouped = useMemo(() => {
-    const all = data ?? [];
+    const all = data?.live ?? [];
     return {
       pending: all.filter((r) => r.status === 'PENDING'),
       issued: all.filter((r) => r.status === 'ISSUED'),
-      cancelled: all.filter((r) => r.status === 'CANCELLED'),
+      cancelled: data?.cancelled ?? [],
     };
   }, [data]);
 
@@ -72,10 +79,13 @@ export const WarehouseNutrition: React.FC = () => {
         title="Thực đơn dinh dưỡng"
         sub="Phiếu cấp thức ăn theo thực đơn dinh dưỡng. Sau khi cấp, mã phu nhận việc cho ăn."
         actions={
-          <div className="ht-field" style={{ margin: 0, minWidth: 160 }}>
-            <span className="ht-label">Lọc ngày</span>
-            <DatePicker data-testid="warehouse-nutrition-date" value={date} onChange={setDate} aria-label="Lọc theo ngày cấp" />
-          </div>
+          <span style={{ display: 'inline-flex', gap: 12, alignItems: 'flex-end' }}>
+            <span className="ht-field" style={{ margin: 0, minWidth: 160 }}>
+              <span className="ht-label">Lọc ngày</span>
+              <DatePicker data-testid="warehouse-nutrition-date" value={date} onChange={setDate} aria-label="Lọc theo ngày sử dụng" />
+            </span>
+            <button type="button" className="ht-btn ht-btn--primary" data-testid="feed-prepare-btn" onClick={() => setPreparing(true)}><Icon name="receipt" />Lập phiếu còn thiếu</button>
+          </span>
         }
       />
 
@@ -92,7 +102,7 @@ export const WarehouseNutrition: React.FC = () => {
           <table className="ht-table" data-testid="warehouse-nutrition-table">
             <thead>
               <tr>
-                <th>Ngày cấp</th>
+                <th>Ngày sử dụng</th>
                 <th>Ngựa · chuồng</th>
                 <th>Thực đơn</th>
                 <th>Người lập</th>
@@ -135,7 +145,7 @@ export const WarehouseNutrition: React.FC = () => {
                       {!r.lines?.length && '—'}
                     </td>
                     <td>
-                      <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>{r.status}</Badge>
+                      <Badge tone={tab === 'cancelled' ? 'neutral' : STATUS_TONE[r.status] ?? 'neutral'}>{tab === 'cancelled' ? STATUS_LABEL.CANCELLED : STATUS_LABEL[r.status] ?? r.status}</Badge>
                       {short && tab === 'pending' && <span className="sub" style={{ color: 'var(--danger-ink)' }}>Thiếu tồn</span>}
                     </td>
                     <td className="num">
@@ -166,6 +176,15 @@ export const WarehouseNutrition: React.FC = () => {
           {!loading && rows.length === 0 && <div className="ht-empty">Không có phiếu ở mục này.</div>}
         </div>
       </Panel>
+
+      {preparing && (
+        <PrepareRequestDialog onClose={() => setPreparing(false)} onDone={(row) => {
+          setPreparing(false);
+          setTab(row.status === 'ISSUED' ? 'issued' : 'pending');
+          if (date && date !== row.date) setDate(row.date);
+          else reload();
+        }} />
+      )}
     </div>
   );
 };

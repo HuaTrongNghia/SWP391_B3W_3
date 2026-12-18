@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DEMO_NOW } from '../../../api/http';
 import { CareTask, groomApi, isFutureDay, TaskType } from '../../../api/groomApi';
@@ -22,10 +22,12 @@ const weekday = (ddmmyyyy: string) => {
 };
 import { CompleteTaskDialog } from './CompleteTaskDialog';
 import { TodayFeedingSummary } from './TodayFeedingSummary';
-import { usePendingFeedTasks } from './usePendingFeedTasks';
+import { PlannedMeals } from './PlannedMeals';
+import { usePlannedMeals } from './usePlannedMeals';
 import { PendingAssignments } from '../../../features/assignment-confirm/PendingAssignments';
 
 type Tab = 'ALL' | TaskType;
+const SUPPLY_REFRESH_MS = 30_000;
 const TYPE_LABEL: Record<TaskType, string> = { FEED: 'Cho ăn', CLEAN: 'Dọn chuồng', GROOM: 'Chải lông', COOL: 'Chườm lạnh', OTHER: 'Khác' };
 
 export const GroomTodayTasks: React.FC = () => {
@@ -34,11 +36,16 @@ export const GroomTodayTasks: React.FC = () => {
   const { data, loading, error, reload } = useFetch(() => groomApi.getToday(actor, day), [actor, day]);
   const [tab, setTab] = useState<Tab>('ALL');
   const [doneFor, setDoneFor] = useState<CareTask | null>(null);
-  const pendingFeeds = usePendingFeedTasks(actor, day, data?.tasks ?? [], !!data);
+  const planned = usePlannedMeals(actor, day, data?.tasks);
+  const waitingSupply = planned.some((m) => m.status === 'WAITING');
+  useEffect(() => {
+    if (!waitingSupply) return;
+    const timer = window.setInterval(() => { if (!document.hidden) reload(); }, SUPPLY_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [waitingSupply, reload]);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
-  const { tasks: rawTasks, alerts, groom, horses } = data;
-  const tasks = [...rawTasks, ...pendingFeeds];
+  const { tasks, alerts, groom, horses } = data;
   const order = { late: 0, soon: 1, todo: 2, upcoming: 2, done: 3 } as const;
   const isToday = day === DEMO_NOW.date;
   const future = isFutureDay(day);
@@ -77,7 +84,9 @@ export const GroomTodayTasks: React.FC = () => {
         {list.length === 0 && <div className="ht-empty">Không có công việc.</div>}
       </div>
 
-      {isToday && <TodayFeedingSummary tasks={tasks} zones={groom.zones} />}
+      <PlannedMeals rows={planned} day={day} />
+
+      {isToday && <TodayFeedingSummary tasks={tasks} planned={planned} zones={groom.zones} onOpenDay={(iso) => setDay(fromIso(iso))} />}
 
       <div className="ht-overline" style={{ textAlign: 'center', margin: '28px 0 12px' }}>Thao tác nhanh</div>
       <div className="ht-quick">
