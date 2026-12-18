@@ -97,6 +97,8 @@ test('the groom reports an exceeding horse, confirms the trainer adjustment and 
   await page.getByTestId('lap-start').click();
   await expect(page.getByTestId('lap-start')).toHaveText('Đang chạy trực tiếp');
   await expect(page.getByTestId('sim-distance')).not.toHaveText(frozen, { timeout: 10_000 });
+  await expect(page.getByTestId('sim-end')).toBeDisabled();
+  await expect(page.getByTestId('sim-end-blocked')).toContainText('chưa chạy xong 1 vòng');
   await expect(page.getByTestId('sim-distance-done')).toBeVisible({ timeout: 90_000 });
   await expect(page.getByTestId('segment-track')).toHaveCount(0);
   await expect(page.getByTestId('readings-table')).toBeVisible();
@@ -123,7 +125,8 @@ test('a horse that recovers before the fifth exceeded reading continues without 
   await page.getByTestId('sim-resume').click();
   await expect(page.getByTestId('sim-recovered')).toHaveCount(0);
   await expect(page.getByText('Tạm dừng — chờ HLV')).toHaveCount(0);
-  await expect(page.getByTestId('sim-end')).toBeEnabled();
+  await expect(page.getByTestId('sim-end')).toBeDisabled();
+  await expect(page.getByTestId('sim-end-blocked')).toContainText('chưa chạy xong 1 vòng');
   await page.getByTestId('demo-reset-btn').click();
   await page.getByTestId('demo-reset-dialog').getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('start-session-btn')).toBeVisible();

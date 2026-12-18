@@ -58,6 +58,12 @@ export const clockLabel = (ms: number) => {
 };
 
 export const unseenAlerts = (s: Pick<TrainingSession, 'trainingAlerts'>) => (s.trainingAlerts ?? []).filter((a) => a.status === 'UNSEEN');
+export const lapUnfinished = (s: Pick<TrainingSession, 'totalDistanceM' | 'distanceCoveredM'>) => {
+  const total = s.totalDistanceM ?? 0;
+  return total > 0 && (s.distanceCoveredM ?? 0) < total;
+};
+export const lapUnfinishedText = (s: Pick<TrainingSession, 'totalDistanceM' | 'distanceCoveredM'>) =>
+  `Ngựa chưa chạy xong 1 vòng (${Math.round(s.distanceCoveredM ?? 0).toLocaleString('vi-VN')} / ${Math.round(s.totalDistanceM ?? 0).toLocaleString('vi-VN')} m).`;
 export const alertWasSent = (s: Pick<TrainingSession, 'trainingAlerts'>) => (s.trainingAlerts ?? []).some((a) => a.status !== 'RESOLVED');
 export const resolveAlerts = (alerts: TrainingAlert[] = []) => alerts.map((a) => ({ ...a, status: 'RESOLVED' as const }));
 

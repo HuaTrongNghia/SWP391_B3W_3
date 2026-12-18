@@ -8,7 +8,7 @@ import { useAction } from '../../hooks/useAction';
 import { PATH } from '../../routers/routerPath';
 import { Icon } from '../../components/ui/Icon';
 import { Badge, Callout, Panel, StatCard } from '../../components/ui/Ht';
-import { ALERT_EVERY, TRAINER_RESPONSE_MINUTES, alertWasSent, countdownText, groomMayStop, summarize, trainerDeadlineMs, trainingReadings, unseenAlerts } from './engine';
+import { ALERT_EVERY, TRAINER_RESPONSE_MINUTES, alertWasSent, lapUnfinished, lapUnfinishedText, countdownText, groomMayStop, summarize, trainerDeadlineMs, trainingReadings, unseenAlerts } from './engine';
 import { GroomStopDialog } from './GroomStopDialog';
 import { withHeldReading } from './heldReading';
 import { isStandingStill, runStageOf } from './runGate';
@@ -42,7 +42,7 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
   const [stopping, setStopping] = useState(false);
   const stopAllowed = typeof s.canGroomStop === 'boolean' ? s.canGroomStop : USE_BACKEND ? null : groomMayStop(s, now);
   const trainerSawAlert = paused && overdue && unseenAlerts(s).length === 0;
-  const endBlock = stage === 'alert' ? 'Ngựa đang vượt ngưỡng, hãy báo HLV trưởng.' : stage === 'confirm' ? 'Hãy xác nhận điều chỉnh của HLV trưởng.' : paused ? 'Phiên đang chờ HLV quyết định.' : recovering ? 'Ngựa đang hồi phục.' : !rs.length ? 'Chưa có số đo.' : '';
+  const endBlock = stage === 'alert' ? 'Ngựa đang vượt ngưỡng, hãy báo HLV trưởng.' : stage === 'confirm' ? 'Hãy xác nhận điều chỉnh của HLV trưởng.' : paused ? 'Phiên đang chờ HLV quyết định.' : recovering ? 'Ngựa đang hồi phục.' : !rs.length ? 'Chưa có số đo.' : lapUnfinished(s) ? lapUnfinishedText(s) : '';
 
   return (
     <Panel title={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>Theo dõi nhịp tim trực tiếp <Badge tone="demo">MÔ PHỎNG</Badge></span>}

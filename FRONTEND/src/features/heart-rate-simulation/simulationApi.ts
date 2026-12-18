@@ -8,7 +8,7 @@ import { nextId } from '../../api/groomApi/shared';
 import { hrAlert, minHrOf } from '../../api/trainerApi/labels';
 import type { Reading, TrainingAlert, TrainingPlan, TrainingSession } from '../../api/trainerApi/types';
 import {
-  ALERT_EVERY, TICK_SECONDS, alertWasSent, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, reasonsOf, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
+  ALERT_EVERY, TICK_SECONDS, alertWasSent, lapUnfinished, lapUnfinishedText, generateSample, clockLabel, exceedsLimit, groomMayStop, isRecoveredHr, reasonsOf, resolveAlerts, segmentBounds, segmentNoAt, simSegments, summarize, unseenAlerts, type SimSample,
 } from './engine';
 import { heldReadingOf } from './heldReading';
 import { clearRunGate } from './runGate';
@@ -156,6 +156,7 @@ export const simulationApi = {
     if (s.status === 'PAUSED_PENDING_TRAINER' || s.recoveryState === 'RECOVERING') throw new Error('Phiên đang chờ HLV hoặc đang hồi phục, chưa kết thúc được.');
     if (!running(s)) throw new Error('Phiên không ở trạng thái đang diễn ra.');
     if (!s.readings.some((r) => !r.recovery)) throw new Error('Chưa có số đo nào, chưa kết thúc được phiên.');
+    if (lapUnfinished(s)) throw new Error(`${lapUnfinishedText(s)} Chạy đủ 1 vòng mới kết thúc được phiên.`);
     if (USE_BACKEND) {
       await http.patch(`/trainingSessions/${s.id}`, { status: 'COMPLETED', completedAt: DEMO_NOW.time });
       return fresh(s.id);

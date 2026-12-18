@@ -1,5 +1,5 @@
 export { simulationApi, type SimApi } from './simulationApi';
-export { ALERT_EVERY, TICK_SECONDS, alertWasSent, clockLabel, exceedsLimit, isRecoveredHr, reasonsOf, segmentBounds, segmentNoAt, simSegments, type SimSample } from './engine';
+export { ALERT_EVERY, TICK_SECONDS, alertWasSent, lapUnfinished, lapUnfinishedText, clockLabel, exceedsLimit, isRecoveredHr, reasonsOf, segmentBounds, segmentNoAt, simSegments, type SimSample } from './engine';
 export { heldReadingOf } from './heldReading';
 export { clearRunGate } from './runGate';
 export { assertAlertsSeen, decisionPatch, isSimulated, isTrainerOverdue, summarize, unseenAlerts } from './engine';
