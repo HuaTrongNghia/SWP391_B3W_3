@@ -67,11 +67,13 @@ public final class ItemCategories {
 
     /** Thuốc, vaccine, vật tư y tế: chỉ đi theo phác đồ của bác sĩ, Groom không được yêu cầu */
     public static boolean isMedical(String category) {
-        return MEDICAL_CODES.contains(code(category));
+        String code = code(category);
+        return code != null && MEDICAL_CODES.contains(code);
     }
 
     public static boolean isFeedCategory(String category) {
-        return FEED_CODES.contains(code(category));
+        String code = code(category);
+        return code != null && FEED_CODES.contains(code);
     }
 
     /**
