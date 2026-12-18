@@ -47,20 +47,22 @@ export const TrainingAdmin: React.FC = () => {
                     <td>{p.type}<span className="sub" data-testid={`admin-plan-track-${p.id}`}>{p.track ? trackLabel(p.track) : 'Chưa có loại đường'}</span></td>
                     <td><Badge tone={p.tone}>{p.statusLabel}</Badge></td>
                     <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
-                      <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`admin-plan-sessions-${p.id}`} aria-expanded={expanded === p.id}
-                        onClick={() => setExpanded(expanded === p.id ? '' : p.id)}>
-                        <Icon name="calendar" size={14} />Buổi tập
-                      </button>
-                      {p.open && !p.track && (
-                        <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`set-track-${p.id}`} onClick={() => setPending({ kind: 'track', plan: p })}>
-                          Gán đường
+                      <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end' }} data-testid={`admin-plan-actions-${p.id}`}>
+                        <button type="button" className="ht-btn ht-btn--primary ht-btn--sm" data-testid={`admin-plan-sessions-${p.id}`} aria-expanded={expanded === p.id}
+                          onClick={() => setExpanded(expanded === p.id ? '' : p.id)}>
+                          <Icon name="calendar" size={14} />Buổi tập
                         </button>
-                      )}
-                      {p.canForceCancel && (
-                        <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-cancel-${p.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => setPending({ kind: 'cancel', plan: p })}>
-                          <Icon name="ban" size={14} />Hủy cưỡng chế
-                        </button>
-                      )}
+                        {p.open && !p.track && (
+                          <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid={`set-track-${p.id}`} onClick={() => setPending({ kind: 'track', plan: p })}>
+                            Gán đường
+                          </button>
+                        )}
+                        {p.canForceCancel && (
+                          <button type="button" className="ht-btn ht-btn--danger ht-btn--sm" data-testid={`force-cancel-${p.id}`} onClick={() => setPending({ kind: 'cancel', plan: p })}>
+                            <Icon name="ban" size={14} />Hủy cưỡng chế
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                   {expanded === p.id && (
@@ -106,7 +108,7 @@ const PlanSessions: React.FC<{ plan: AdminPlan; onForceClose: (s: AdminSession) 
               <td style={{ textAlign: 'right' }}>
                 <TrainingReplayButton session={s.detail} />
                 {s.canForceClose && (
-                  <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`force-close-${s.id}`} style={{ color: 'var(--danger-ink)' }} onClick={() => onForceClose(s)}>
+                  <button type="button" className="ht-btn ht-btn--danger ht-btn--sm" data-testid={`force-close-${s.id}`} onClick={() => onForceClose(s)}>
                     <Icon name="x" size={14} />Đóng cưỡng chế
                   </button>
                 )}
