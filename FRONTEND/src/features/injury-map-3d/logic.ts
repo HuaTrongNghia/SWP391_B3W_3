@@ -44,7 +44,7 @@ const blend = <T extends Record<string, number>>(distances: number[], values: T[
   return Object.fromEntries(keys.map((k) => [k, values.reduce((acc, v, i) => acc + (v[k] as number) * weights[i], 0) / total])) as T;
 };
 
-export const mapToModel = (x: number, y: number): SidePoint => {
+const approximateModel = (x: number, y: number): SidePoint => {
   const base = linearToModel({ x, y });
   const offset = blend(
     ANCHORS.map((a) => Math.hypot(a.map.x - x, a.map.y - y)),
@@ -60,6 +60,17 @@ export const modelToMap = (p: SidePoint): MapPoint => {
     ANCHORS.map((a) => { const l = linearToMap(a.model); return { x: a.map.x - l.x, y: a.map.y - l.y }; }),
   );
   return { x: clampPercent(base.x + offset.x), y: clampPercent(base.y + offset.y) };
+};
+
+const REFINE_STEPS = 12;
+export const mapToModel = (x: number, y: number): SidePoint => {
+  const guess = { x, y };
+  for (let i = 0; i < REFINE_STEPS; i += 1) {
+    const back = modelToMap(approximateModel(guess.x, guess.y));
+    guess.x += x - back.x;
+    guess.y += y - back.y;
+  }
+  return approximateModel(guess.x, guess.y);
 };
 
 export const severityKey = (severity: string) => (severity === 'Nặng' ? 'high' : severity === 'Trung bình' ? 'mid' : 'low');

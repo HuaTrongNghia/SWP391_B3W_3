@@ -1,6 +1,7 @@
 .ht-injury-switch { display: grid; gap: var(--space-3); }
 .ht-injury-switch > .ht-seg { justify-self: start; }
 .ht-injury3d { display: grid; gap: var(--space-3); }
+.ht-injury3d__views { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .ht-injury3d__stage { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 1280 / 896; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--glass-border); box-shadow: inset 0 1px 0 #ffffff, var(--shadow-card); overflow: hidden; display: grid; place-items: center; }
 .ht-injury3d__canvas { position: absolute; inset: 0; touch-action: none; }
 .ht-injury3d__canvas canvas { display: block; width: 100%; height: 100%; }
