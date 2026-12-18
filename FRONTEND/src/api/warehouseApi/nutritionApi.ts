@@ -96,6 +96,13 @@ export const nutritionStockApi = {
     return (rows ?? []).map(mapRow);
   },
 
+  async prepare(planId: number, date: string): Promise<NutritionStockRequest> {
+    if (!USE_BACKEND) throw new Error('Chỉ dùng khi kết nối backend.');
+    const row = await beData(be.post<ApiResponse<Record<string, unknown>>>(`/inventory/nutrition-requests/${planId}/${date}/prepare`));
+    invalidate('requisitions');
+    return mapRow(row);
+  },
+
   async issue(planId: number, date: string): Promise<NutritionStockRequest | null> {
     if (!USE_BACKEND) throw new Error('Chỉ dùng khi kết nối backend.');
     const day = asDate(date);

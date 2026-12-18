@@ -53,11 +53,7 @@ export const TaskCard: React.FC<{ task: CareTask; horse?: VetHorse; onDone: (t: 
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
         <Badge tone={CHIP[state][1]}>{CHIP[state][0]}</Badge>
-        {t.type === 'FEED' && (
-          t.supplyStatus === 'PENDING_STOCK'
-            ? <Badge tone="warning" plain data-testid={`task-supply-pending-${t.id}`}>Chờ kho cấp thức ăn</Badge>
-            : <Badge tone="success" plain data-testid={`task-supply-issued-${t.id}`}>Kho đã cấp thức ăn</Badge>
-        )}
+        {t.type === 'FEED' && <span data-testid={`task-supply-issued-${t.id}`}><Badge tone="success" plain>Kho đã cấp thức ăn</Badge></span>}
       </div>
     </article>
   );
