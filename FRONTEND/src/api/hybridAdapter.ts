@@ -184,7 +184,7 @@ const noteTrack = (notes?: string | null) => withoutLateNote(notes).split(' · G
 interface BePlanDetail { planId: number; headTrainerName?: string | null; planName: string; horseId: number | null; horseName: string; startDate: string; endDate?: string | null; status: string; type?: string | null; trackType?: string | null; phases?: BePhase[] | null; staffGuide?: { summary: string; steps: string[] } | null; sessions: (BeMonitor & { sessionId: number; canForceClose?: boolean | null; phaseNo?: number | null; sessionDate: string; activityType: string; status: string; notes: string | null; assignedToId: number | null; assignedToName: string | null; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null })[] }
 interface BeSchedule extends BeMonitor { sessionId: number; sessionDate: string; activityType: string; status: string; planName: string; planType?: string | null; trackType?: string | null; staffGuide?: string | null; steps?: string[] | null; notes?: string | null; horseName: string; stallZone: string; evaluationScore?: number | null; evaluationComment?: string | null; evaluatedBy?: string | null; evaluatedAt?: string | null }
 interface BeTask { taskId: number; taskCode?: string | null; taskType: string; title?: string | null; status: string; taskDate?: string | null; scheduledTime?: string | null; dueDate?: string | null; instructions?: string | null; completedAt?: string | null; horseName: string; stallCode?: string | null; stallZone: string; groomName?: string | null; warningNote?: string | null; dietNote?: string | null; overdue?: boolean | null; lateMinutes?: number | null; canComplete?: boolean | null; completableFrom?: string | null; completionBlockedReason?: string | null }
-interface BeCase { caseId: string; id?: number; horseId: number; horseName: string; source: string; issueType: string; severity: string; status: string; description: string; imageUrl?: string | null; reportedByName?: string | null; assignedVetName?: string | null; maxHeartRate: number; vetResult: string | null; createdAt: string; closedAt?: string | null; clinicallyRecoveredAt?: string | null }
+interface BeCase { caseId: string; id?: number; trainingSessionId?: number | null; horseId: number; horseName: string; source: string; issueType: string; severity: string; status: string; description: string; imageUrl?: string | null; reportedByName?: string | null; assignedVetName?: string | null; maxHeartRate: number; vetResult: string | null; createdAt: string; closedAt?: string | null; clinicallyRecoveredAt?: string | null }
 interface BeVacc {
   id: number; recordCode: string; horseId: number; horseName: string; kind?: string | null; typeName: string; category?: string | null;
   expectedDate: string; countdown?: string | null; cycleMonths?: number | null; statusCode?: string | null; status: string;
@@ -368,7 +368,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
       const severity = SEVERITY[(c.severity ?? '').toUpperCase()] ?? 'MEDIUM';
       const examined = status !== 'NEW' && !!c.vetResult;
       return {
-        id: c.caseId, beId: c.id, horseId: String(c.horseId), horse: c.horseName, source: SRC[(c.source ?? '').toUpperCase()] ?? 'SESSION_STOP',
+        id: c.caseId, beId: c.id, ...(c.trainingSessionId != null ? { sessionId: String(c.trainingSessionId) } : {}), horseId: String(c.horseId), horse: c.horseName, source: SRC[(c.source ?? '').toUpperCase()] ?? 'SESSION_STOP',
         type: c.issueType ?? 'Khám', severity, status, sender: c.reportedByName ?? '—', at: stamp(c.createdAt), note: c.description ?? '',
         photo: c.imageUrl ?? null, protocolId: null, outcome: status === 'CLOSED' ? c.vetResult ?? undefined : undefined,
         clinicallyRecoveredAt: c.clinicallyRecoveredAt ? stamp(c.clinicallyRecoveredAt) : null,
@@ -835,6 +835,11 @@ export const loadPlanSessions = async (planId: string) => {
   const d = await data<BePlanDetail>(`/training-plans/${planId}`);
   const rows = planSessionRows(d, d.horseId == null ? '' : String(d.horseId), '—') as unknown as TrainingSession[];
   return rows.map((session, i) => ({ session, serverStatus: (d.sessions[i].status ?? '').toUpperCase() }));
+};
+export const loadCaseSession = async (c: { id: string; horseId: string; horse: string }) => {
+  const session = await data<BePlanDetail['sessions'][number]>(`/medical/cases/${encodeURIComponent(c.id)}/session`);
+  const detail: BePlanDetail = { planId: 0, planName: '', horseId: null, horseName: c.horse, startDate: '', status: '', sessions: [session] };
+  return planSessionRows(detail, c.horseId, '—')[0] as unknown as TrainingSession;
 };
 export const invalidate = (...names: string[]) => names.forEach((n) => { cache.delete(n); overlay.delete(n); });
 export const resetBackendData = () => { cache.clear(); overlay.clear(); };

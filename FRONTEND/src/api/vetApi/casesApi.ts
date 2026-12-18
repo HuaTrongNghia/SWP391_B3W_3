@@ -1,6 +1,6 @@
 import { DEMO_NOW, http } from '../http';
 import { USE_BACKEND, be, beData } from '../beClient';
-import { invalidate } from '../hybridAdapter';
+import { invalidate, loadCaseSession } from '../hybridAdapter';
 import { type Actor, addAudit } from '../managerApi';
 import type { HealthStatus, Horse, TrainingPlan, TrainingSession } from '../trainerApi';
 import type { Severity, CaseExam, VetCase, Protocol, VetHorse } from './types';
@@ -19,11 +19,16 @@ const isPaidInvoice = (status: string) => ['PAID', 'ACTIVE', 'SETTLED'].includes
 
 export const casesApi = {
   async getCases() {
-    const [cases, horses, protocols, sessions] = await Promise.all([
-      get<VetCase[]>('/vetCases'), get<VetHorse[]>('/horses'), get<Protocol[]>('/protocols'), get<TrainingSession[]>('/trainingSessions'),
+    const [cases, horses, protocols] = await Promise.all([
+      get<VetCase[]>('/vetCases'), get<VetHorse[]>('/horses'), get<Protocol[]>('/protocols'),
     ]);
-    const linked = new Set(cases.map((c) => c.sessionId).filter(Boolean));
-    return { cases, horses, protocols, sessions: sessions.filter((s) => linked.has(s.id)) };
+    return { cases, horses, protocols };
+  },
+
+  async getCaseSession(c: VetCase): Promise<TrainingSession | null> {
+    if (!c.sessionId) return null;
+    if (USE_BACKEND) return loadCaseSession(c);
+    return (await get<TrainingSession[]>('/trainingSessions')).find((s) => s.id === c.sessionId) ?? null;
   },
 
   async examineCase(c: VetCase, input: { symptoms: string; diagnosis: string; severity: Severity; plan: string; health: HealthStatus; requiresTreatment?: boolean; review?: string }, actor: Actor) {
