@@ -4,6 +4,7 @@ import { useAction } from '../../hooks/useAction';
 import { Callout, Dialog, useToast } from '../../components/ui/Ht';
 import type { StallRow } from '../stall-transfer/transferApi';
 import { stallCreateApi } from './stallCreateApi';
+import { zoneLabel } from '../zone-label';
 
 export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRow; onClose: () => void; onDone: () => void }> = ({ stalls, current, onClose, onDone }) => {
   const actor = useActor();
@@ -41,7 +42,7 @@ export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRo
             {!selected && <option value="">Không có chuồng trống</option>}
             {stalls.map((s) => (
               <option key={s.id} value={s.id} disabled={!!s.horseId}>
-                {s.id} · {s.zone} · {s.horseId ? `Đang có ngựa: ${s.horse}` : 'Trống'}
+                {s.id} · {zoneLabel(s.zone)} · {s.horseId ? `Đang có ngựa: ${s.horse}` : 'Trống'}
               </option>
             ))}
           </select>
@@ -49,7 +50,7 @@ export const DeleteStallDialog: React.FC<{ stalls: StallRow[]; current?: StallRo
         {selected && (
           <dl className="ht-kv">
             <dt>Mã chuồng</dt><dd className="ht-mono">{selected.id}</dd>
-            <dt>Khu</dt><dd>{selected.zone}</dd>
+            <dt>Khu</dt><dd>{zoneLabel(selected.zone)}</dd>
             <dt>Tình trạng ngựa</dt><dd>{selected.horse ? `Đang có ngựa: ${selected.horse}` : 'Trống'}</dd>
           </dl>
         )}

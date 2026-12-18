@@ -7,6 +7,7 @@ import { LoadState } from '../../components/trainer/TrainerParts';
 import { CreateStallDialog, DeleteStallDialog } from '../stall-creation';
 import { TransferDialog } from './TransferDialog';
 import { transferApi, type StallRow } from './transferApi';
+import { zoneLabel } from '../zone-label';
 
 const STALL: Record<Stall['status'], [string, 'success' | 'warning' | 'danger']> = { CLEAN: ['Sạch', 'success'], NEEDS_CLEANING: ['Cần dọn', 'warning'], MAINTENANCE: ['Bảo trì', 'danger'] };
 
@@ -80,7 +81,7 @@ export const ManagerStable: React.FC = () => {
             <Panel as="h3" title={<>Chuồng <span className="ht-mono">{cur.id}</span></>} right={<Badge tone={STALL[cur.status][1]}>{STALL[cur.status][0]}</Badge>}>
               <div className="ht-panel__body" style={{ display: 'grid', gap: 12 }} data-testid="manager-stall-detail">
                 <b style={{ fontSize: 18 }}>{cur.horse ?? 'Chuồng trống'}</b>
-                <dl className="ht-kv"><dt>Khu</dt><dd>{cur.zone}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd></dl>
+                <dl className="ht-kv"><dt>Khu</dt><dd>{zoneLabel(cur.zone)}</dd><dt>Mã phu khu này</dt><dd>{groomsOf(cur)}</dd></dl>
                 {cur.horseId && <button type="button" className="ht-btn ht-btn--primary" data-testid="stall-transfer-btn" onClick={() => setMoving(cur)}><Icon name="arrow" size={16} />Chuyển chuồng</button>}
               </div>
             </Panel>

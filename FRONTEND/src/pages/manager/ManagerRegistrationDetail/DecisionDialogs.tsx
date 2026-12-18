@@ -6,6 +6,7 @@ import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog, ReasonField, useToast } from '../../../components/ui/Ht';
 import { TrainerSelect, assignApprovedHorse, ensureTrainerFree, loadTrainerSlots, trainerProblem, type TrainerSlot } from '../../../features/approve-trainer';
+import { zoneLabel } from '../../../features/zone-label';
 
 type Check = Registration['checklist'][number];
 export interface ApprovalResult { note: string; trainerName?: string; assignError?: string }
@@ -56,7 +57,7 @@ export const ApproveDialog: React.FC<{ reg: Registration; checks: Check[]; onClo
           <label className="ht-label" htmlFor="ap-stall" style={{ display: 'block', marginBottom: 6 }}>Cấp chuồng<span className="ht-req">*</span></label>
           <select id="ap-stall" data-testid="approve-stall-select" className="ht-select" style={{ width: '100%' }} value={stallId} onChange={(e) => setStallId(e.target.value)}>
             <option value="">{stalls.length ? 'Chọn chuồng trống đã vệ sinh…' : 'Không còn chuồng trống đã vệ sinh (CLEAN)'}</option>
-            {stalls.map((s) => <option key={s.beId} value={s.beId}>{s.id} · {s.zone}</option>)}
+            {stalls.map((s) => <option key={s.beId} value={s.beId}>{s.id} · {zoneLabel(s.zone)}</option>)}
           </select>
         </div>
       )}
