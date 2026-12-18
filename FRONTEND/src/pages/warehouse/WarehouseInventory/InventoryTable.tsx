@@ -1,6 +1,7 @@
 import React from 'react';
 import { available, belowSafety, StockItem } from '../../../api/warehouseApi';
 import { Badge, Panel } from '../../../components/ui/Ht';
+import './inventory-actions.css';
 
 export type Incoming = Record<string, { qty: number; eta: string; id: string; delayed: boolean }[]>;
 
@@ -22,9 +23,11 @@ export const InventoryTable: React.FC<{ items: StockItem[]; incoming: Incoming; 
                 <td style={{ fontSize: 13 }}>{(incoming[i.id] ?? []).map((x) => <div key={x.id}>{x.qty} {i.unit}<span className="sub mono" style={{ color: x.delayed ? 'var(--danger-ink)' : undefined }}>{x.id} · {x.eta.slice(0, 5)}{x.delayed ? ' · trễ' : ''}</span></div>)}{!incoming[i.id] && <span style={{ color: 'var(--muted)' }}>—</span>}</td>
                 <td>{low ? <Badge tone="warning">Dưới ngưỡng</Badge> : <Badge tone="success">Đủ tồn</Badge>}</td>
                 <td className="num" style={{ whiteSpace: 'nowrap' }}>
-                  <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" onClick={() => onMove(i)}>Cập nhật tồn</button>
-                  <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" onClick={() => onSafety(i)}>Ngưỡng</button>
-                  {onEdit && <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid={`edit-item-${i.id}`} onClick={() => onEdit(i)}>Sửa</button>}
+                  <div className="ht-inv-actions" data-testid={`item-actions-${i.id}`}>
+                    <button type="button" className="ht-btn ht-btn--sm ht-inv-action" data-testid={`move-item-${i.id}`} onClick={() => onMove(i)}>Cập nhật tồn</button>
+                    <button type="button" className="ht-btn ht-btn--sm ht-inv-action" data-testid={`safety-item-${i.id}`} onClick={() => onSafety(i)}>Ngưỡng</button>
+                    {onEdit && <button type="button" className="ht-btn ht-btn--sm ht-inv-action" data-testid={`edit-item-${i.id}`} onClick={() => onEdit(i)}>Sửa</button>}
+                  </div>
                 </td>
               </tr>
             );

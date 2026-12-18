@@ -1,0 +1,7 @@
+.ht-inv-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.ht .ht-inv-actions .ht-btn.ht-inv-action {
+  height: 32px; padding: 0 14px; border-radius: 999px; background: #ffffff;
+  border: 1.5px solid var(--primary); color: var(--primary); font-weight: 600;
+}
+.ht .ht-inv-actions .ht-btn.ht-inv-action:hover:not([disabled]) { background: var(--primary-soft); }
+.ht .ht-inv-actions .ht-btn.ht-inv-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
