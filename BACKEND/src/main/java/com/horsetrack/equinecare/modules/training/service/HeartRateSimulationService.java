@@ -243,6 +243,13 @@ public class HeartRateSimulationService {
         }
         boolean hasReading = readings != null && readings.stream().anyMatch(r -> SessionReading.PHASE_SESSION.equals(r.getReadingPhase()));
         if (!hasReading) throw new IllegalArgumentException("Chưa có số đo nào, chưa kết thúc được phiên.");
+        if (!TrainingPlanActivator.SESSION_IN_PROGRESS.equalsIgnoreCase(session.getStatus())) {
+            throw new ConflictException("Chỉ kết thúc được phiên đang diễn ra.");
+        }
+        if (session.getTotalDistanceM() == null || session.getTotalDistanceM().signum() <= 0
+                || SimulationRules.covered(session).compareTo(session.getTotalDistanceM()) < 0) {
+            throw new ConflictException("Chưa chạy đủ quãng đường của buổi tập, chưa thể kết thúc phiên.");
+        }
         session.setRecoveryState(null);
         session.setRecoveryStartedAt(null);
     }
