@@ -29,6 +29,14 @@ const pauseReason = (s: TrainingSession, sample: SimSample) => {
   return `${what} ${ALERT_EVERY} lần liên tiếp (mô phỏng).`;
 };
 
+export type SimApi = {
+  addReading: (s: TrainingSession, sample: SimSample, actor: Actor, asRecovery?: boolean) => Promise<TrainingSession>;
+  alertTrainer: (s: TrainingSession, actor: Actor) => Promise<TrainingSession>;
+  startRecovery: (s: TrainingSession) => Promise<TrainingSession>;
+  resumeTraining: (s: TrainingSession, actor: Actor) => Promise<TrainingSession>;
+  finish: (s: TrainingSession, actor: Actor) => Promise<TrainingSession>;
+};
+
 export const simulationApi = {
   async start(s: TrainingSession, actor: Actor) {
     const started = await groomApi.start(s, actor);

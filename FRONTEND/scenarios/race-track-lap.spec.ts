@@ -71,20 +71,48 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-focus', 'true');
 });
 
-test('the groom replays a finished lap from the start with the demo button', async ({ page }) => {
+test('the groom replays a finished lap from the start with the panel button', async ({ page }) => {
   test.setTimeout(90000);
   await signIn(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions/S-0020');
   const progress = page.getByTestId('lap-progress');
   await expect(progress).toContainText('9/9 điểm');
   await expect(page.getByTestId('lap-stage').getByTestId('live-hr-chart')).toBeVisible();
+  await page.getByTestId('lap-start').click();
+  await expect(progress).toContainText('0/9 điểm');
+  await expect(progress).toContainText('2/9 điểm', { timeout: 20000 });
+});
+
+test('demo again restarts the session from zero and the exceed and recovery demos work again', async ({ page }) => {
+  test.setTimeout(120000);
+  await signIn(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom/sessions/S-0020');
+  const progress = page.getByTestId('lap-progress');
+  await expect(progress).toContainText('9/9 điểm');
   const again = page.getByTestId('lap-demo-again');
   await again.click();
+  await expect(page.getByTestId('demo-rerun-note')).toBeVisible();
   await expect(progress).toContainText('0/9 điểm');
-  await expect(page.getByTestId('lap-stage')).toBeInViewport();
-  await expect(progress).toContainText('2/9 điểm', { timeout: 20000 });
+  await expect(page.getByTestId('sim-panel')).toBeVisible();
+  await expect(page.getByTestId('sim-current-hr')).toHaveText(/^\d+$/, { timeout: 15000 });
+  await page.getByTestId('sim-demo-exceed').click();
+  await expect(page.getByTestId('sim-needs-alert')).toBeVisible({ timeout: 30000 });
+  await page.getByTestId('sim-send-alert').click();
+  await expect(page.getByTestId('sim-trainer-wait')).toBeVisible();
+  await expect(page.getByTestId('sim-demo-exceed')).toBeDisabled();
+
   await again.click();
   await expect(progress).toContainText('0/9 điểm');
+  await expect(page.getByTestId('sim-trainer-wait')).toHaveCount(0);
+  await expect(page.getByTestId('sim-exceed-count')).toContainText('0/');
+  await expect(page.getByTestId('sim-demo-exceed')).toBeEnabled();
+  await page.getByTestId('sim-demo-recovery').click();
+  await expect(page.getByTestId('sim-recovering').or(page.getByTestId('sim-recovered'))).toBeVisible();
+  await expect(page.getByTestId('sim-recovered')).toBeVisible({ timeout: 30000 });
+
+  await page.getByTestId('demo-rerun-exit').click();
+  await expect(page.getByTestId('demo-rerun-note')).toHaveCount(0);
+  await expect(progress).toContainText('9/9 điểm');
 });
 
 for (const width of [1526, 1366, 390]) {
@@ -96,7 +124,7 @@ for (const width of [1526, 1366, 390]) {
     const progress = page.getByTestId('lap-progress');
     await expect(progress).toContainText('9/9 điểm');
     await page.evaluate(() => document.fonts.ready);
-    await page.getByTestId('lap-demo-again').click();
+    await page.getByTestId('lap-start').click();
     await expect(progress).toContainText('0/9 điểm');
     const sizes = await page.evaluate(async () => {
       const seen = new Set<string>();
