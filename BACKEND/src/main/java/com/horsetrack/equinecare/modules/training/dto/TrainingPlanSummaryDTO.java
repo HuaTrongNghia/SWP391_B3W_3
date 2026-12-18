@@ -16,6 +16,8 @@ import java.time.LocalDate;
 public class TrainingPlanSummaryDTO {
     private Integer planId;
     private     String planName;
+    private Integer headTrainerId;
+    private String headTrainerName;
     private String horseName;
     private LocalDate startDate;
     private LocalDate endDate;
