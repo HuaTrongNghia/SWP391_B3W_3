@@ -3,6 +3,7 @@ import { be, beData, USE_BACKEND } from '../../api/beClient';
 import { invalidate } from '../../api/hybridAdapter';
 import { addAudit, type Actor } from '../../api/managerApi';
 import type { Stall } from '../../api/trainerApi';
+import { zoneLabel } from '../zone-label';
 
 export type StallRow = Stall & { beId?: number; beZone?: string; monthlyFee?: number | null };
 export interface ZoneGroom { id: string; beId?: number; name: string; zones: string[]; emailConfirmed?: boolean }
@@ -24,8 +25,8 @@ export const freeStalls = (stalls: StallRow[], current: StallRow) =>
 
 export const transferProblem = (input: TransferInput, target: StallRow | undefined, grooms: ZoneGroom[]) => {
   if (!target) return 'Chọn chuồng đích.';
-  if (!grooms.length) return `${target.zone} chưa có Mã phu đang hoạt động và đã xác nhận tài khoản.`;
-  if (grooms.length > 1 && !input.groomId) return `${target.zone} có nhiều Mã phu, hãy chọn người tiếp nhận.`;
+  if (!grooms.length) return `${zoneLabel(target.zone)} chưa có Mã phu đang hoạt động và đã xác nhận tài khoản.`;
+  if (grooms.length > 1 && !input.groomId) return `${zoneLabel(target.zone)} có nhiều Mã phu, hãy chọn người tiếp nhận.`;
   if (input.note.trim().length > NOTE_MAX) return `Ghi chú tối đa ${NOTE_MAX} ký tự.`;
   return '';
 };
@@ -51,7 +52,7 @@ export const transferApi = {
       return result;
     }
     const cleaner = cleanerFor(all.grooms, current);
-    if (!cleaner) throw new Error(`${current.zone} chưa có Mã phu để dọn chuồng ${current.id}. Phân công Mã phu cho khu này trước khi chuyển ngựa.`);
+    if (!cleaner) throw new Error(`${zoneLabel(current.zone)} chưa có Mã phu để dọn chuồng ${current.id}. Phân công Mã phu cho khu này trước khi chuyển ngựa.`);
     const allTasks = (await http.get<MockTask[]>('/tasks')).data;
     const open = allTasks.filter((t) => t.horseId === current.horseId && t.status === 'TODO');
     const tasks = open.filter((t) => t.type !== 'CLEAN');

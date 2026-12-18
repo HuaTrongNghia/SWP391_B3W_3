@@ -22,7 +22,7 @@ export const ManagerStable: React.FC = () => {
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
   const { stalls, grooms } = data;
-  const zones = [...new Set(stalls.map((s) => s.zone))].sort();
+  const zones = [...new Set(stalls.map((s) => s.zone))].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b)));
   const query = q.trim().toLowerCase();
   const visible = stalls.filter((s) => (!zone || s.zone === zone) && `${s.id} ${s.horse ?? ''}`.toLowerCase().includes(query));
   const cur = stalls.find((s) => s.id === sel) ?? visible[0];
@@ -49,7 +49,7 @@ export const ManagerStable: React.FC = () => {
           </button>
           {zones.map((z) => (
             <button key={z} type="button" role="tab" className="ht-tab" aria-selected={zone === z} data-testid={`manager-stable-zone-${z}`} onClick={() => setZone(z)}>
-              {z} <span className="ht-tab__n">{stalls.filter((s) => s.zone === z).length}</span>
+              {zoneLabel(z)} <span className="ht-tab__n">{stalls.filter((s) => s.zone === z).length}</span>
             </button>
           ))}
         </div>
@@ -61,7 +61,7 @@ export const ManagerStable: React.FC = () => {
             const list = visible.filter((s) => s.zone === z);
             if (!list.length) return null;
             return (
-              <Panel key={z} title={z} sub={`${list.length} chuồng`}>
+              <Panel key={z} title={zoneLabel(z)} sub={`${list.length} chuồng`}>
                 <div className="ht-panel__body"><div className="ht-stalls">
                   {list.map((s) => (
                     <button key={s.id} type="button" className="ht-stall" data-testid={`stall-${s.id}`} aria-pressed={cur?.id === s.id} onClick={() => setSel(s.id)}>
