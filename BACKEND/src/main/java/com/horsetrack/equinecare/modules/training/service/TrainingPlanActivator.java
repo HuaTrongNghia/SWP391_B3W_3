@@ -76,7 +76,7 @@ public class TrainingPlanActivator {
         }
         int late = sessionLateNotifier.notify(today);
         if (late > 0) {
-            log.info("Đã báo {} buổi tập quá ngày chưa được xác nhận", late);
+            log.info("Đã báo {} buổi tập chưa hoàn thành sau 45 phút", late);
         }
     }
 
