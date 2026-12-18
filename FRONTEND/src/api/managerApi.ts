@@ -5,6 +5,7 @@ import { OPEN_PLAN } from './trainerApi/labels';
 import type { PlanStatus } from './trainerApi/types';
 import { assignmentApi, assignmentText } from './assignmentApi';
 import { financeBe } from './beFinance';
+import { zoneLabel } from '../features/zone-label';
 
 export type RegStatus = 'Pending' | 'Approved' | 'Rejected';
 export interface ChecklistItem { key: string; label: string; detail: string; passed: boolean }
@@ -73,7 +74,7 @@ const duplicateErrors = (users: UserRecord[], v: Pick<StaffInput, 'username' | '
   ].filter((e): e is string => !!e);
 };
 export const BE_STAFF_ROLE: Partial<Record<StaffRole, string>> = { HeadTrainer: 'Trainer', Veterinarian: 'Veterinarian', Groom: 'Groom', WarehouseManager: 'Warehouse Manager' };
-export interface AssignedStall { id: string; zone: string; horseId: string | null; horse: string | null; status: string; groom: string }
+export interface AssignedStall { id: string; zone: string; beZone?: string; horseId: string | null; horse: string | null; status: string; groom: string }
 export const MAX_TRAINER_HORSES = 5;
 export interface AssignedHorse { id: string; name: string; owner: string; stall: string; health: string; trainerId?: string; trainerName?: string | null;  openPlanName?: string | null; canChangeTrainer?: boolean }
 export interface RoleCheck { level: 'pass' | 'warn' | 'fail'; text: string }
@@ -473,10 +474,11 @@ export const managerApi = {
     if (USE_BACKEND) {
       if (zones.length) await ensureStaffConfirmed(target.id, user.fullName);
       const current = await beData<{ barnZone?: string | null }>(be.get(`/users/${target.id}/barn-zone`));
-      const currentZones = current.barnZone ? [current.barnZone.replace(/^Zone\s+/i, 'Khu ')] : [];
-      const same = currentZones.length === zones.length && zones.every((z) => currentZones.includes(z));
-      if (same) return { zones };
-      await be.put(`/users/${target.id}/barn-zone`, { barnZone: zones[0] ?? null });
+      const wanted = zones[0] ? zoneLabel(zones[0]) : null;
+      const currentZone = current.barnZone ? zoneLabel(current.barnZone) : null;
+      if (wanted === currentZone) return { zones };
+      const stallZone = wanted ? assignments.stalls.find((s) => zoneLabel(s.beZone ?? s.zone) === wanted) : undefined;
+      await be.put(`/users/${target.id}/barn-zone`, { barnZone: wanted ? stallZone?.beZone ?? stallZone?.zone ?? zones[0] : null });
       invalidate('users', 'auditLogs');
       return { zones };
     }
