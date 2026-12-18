@@ -12,14 +12,14 @@ import { ALERT_EVERY, TRAINER_RESPONSE_MINUTES, alertWasSent, countdownText, gro
 import { GroomStopDialog } from './GroomStopDialog';
 import { withHeldReading } from './heldReading';
 import { isStandingStill, runStageOf } from './runGate';
-import { simulationApi } from './simulationApi';
+import { simulationApi, type SimApi } from './simulationApi';
 import { useNow } from './useLivePolling';
 import { useSimulation } from './useSimulation';
 
 const metres = (v: number) => `${Math.round(v).toLocaleString('vi-VN')} m`;
 
-export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor; onChange: () => void; onConfirmAdjustment: () => void }> = ({ session: s, actor, onChange, onConfirmAdjustment }) => {
-  const sim = useSimulation(s, actor, onChange);
+export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor; onChange: () => void; onConfirmAdjustment: () => void; api?: SimApi }> = ({ session: s, actor, onChange, onConfirmAdjustment, api = simulationApi }) => {
+  const sim = useSimulation(s, actor, onChange, api);
   const act = useAction(onChange);
   const paused = s.status === 'PAUSED_PENDING_TRAINER';
   const running = s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
@@ -63,7 +63,7 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
             <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
               <span>Lần đo thứ {ALERT_EVERY}: {last?.hr} bpm, {last?.speed} km/h (ngưỡng {s.thresholds.hr} bpm). Ngựa đã dừng lại. Bấm nút để gửi cảnh báo cho HLV trưởng.</span>
               <button type="button" className="ht-btn ht-btn--danger" data-testid="sim-send-alert" disabled={act.busy}
-                onClick={() => act.run(() => simulationApi.alertTrainer(s, actor), 'Đã gửi cảnh báo cho HLV trưởng.')}>
+                onClick={() => act.run(() => api.alertTrainer(s, actor), 'Đã gửi cảnh báo cho HLV trưởng.')}>
                 <Icon name="alert" size={16} />Gửi cảnh báo cho HLV
               </button>
             </div>
@@ -121,7 +121,7 @@ export const SimulationPanel: React.FC<{ session: TrainingSession; actor: Actor;
               <Link className="ht-btn ht-btn--primary" data-testid="sim-report-vet" to={`${PATH.groom.incidents}?horse=${s.horseId}`}><Icon name="alert" size={16} />Báo sự cố cho bác sĩ</Link>
             )}
             <button type="button" className="ht-btn ht-btn--primary" data-testid="sim-end" disabled={act.busy || !!endBlock} title={endBlock || undefined}
-              onClick={() => act.run(() => simulationApi.finish(s, actor), `Đã kết thúc phiên ${s.id}.`)}>
+              onClick={() => act.run(() => api.finish(s, actor), `Đã kết thúc phiên ${s.id}.`)}>
               <Icon name="check" size={16} />Kết thúc phiên
             </button>
           </div>

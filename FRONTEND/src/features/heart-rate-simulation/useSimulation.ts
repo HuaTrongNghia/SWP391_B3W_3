@@ -4,12 +4,12 @@ import type { TrainingSession } from '../../api/trainerApi/types';
 import { TICK_MS, exceedsLimit, generateSample, isOneExceedBeforeAlert, type SimMode } from './engine';
 import { holdReading } from './heldReading';
 import { isStandingStill, runStageOf } from './runGate';
-import { simulationApi } from './simulationApi';
+import { simulationApi, type SimApi } from './simulationApi';
 
 const isRunning = (s: TrainingSession) => s.status === 'IN_PROGRESS' || s.status === 'RESUMED';
 const phaseKey = (s: TrainingSession) => `${s.decision?.type ?? ''}|${s.decision?.at ?? ''}|${s.adjustmentCount ?? 0}|${s.status === 'COMPLETED' || s.status === 'STOPPED'}`;
 
-export const useSimulation = (session: TrainingSession, actor: Actor, onChange: () => void) => {
+export const useSimulation = (session: TrainingSession, actor: Actor, onChange: () => void, api: SimApi = simulationApi) => {
   const sessionRef = useRef(session);
   const inFlight = useRef(false);
   const exceedRef = useRef<string | null>(null);
@@ -35,7 +35,7 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
       const mode: SimMode = current.recoveryState || asRecovery ? 'recovery' : standing ? 'standing' : exceedRef.current === key ? 'exceed' : 'normal';
       const sample = generateSample(current, mode, current.readings[current.readings.length - 1]);
       if (!asRecovery && isOneExceedBeforeAlert(current) && exceedsLimit(current, sample)) holdReading(current, sample);
-      else sessionRef.current = await simulationApi.addReading(current, sample, actor, asRecovery);
+      else sessionRef.current = await api.addReading(current, sample, actor, asRecovery);
       setError('');
       onChange();
     } catch (e) {
@@ -43,7 +43,7 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
     } finally {
       inFlight.current = false;
     }
-  }, [actor, onChange]);
+  }, [actor, onChange, api]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -59,11 +59,11 @@ export const useSimulation = (session: TrainingSession, actor: Actor, onChange: 
     exceedRef.current = null;
     setExceedKey(null);
     recoveryRef.current = phaseKey(sessionRef.current);
-    sessionRef.current = await simulationApi.startRecovery(sessionRef.current);
+    sessionRef.current = await api.startRecovery(sessionRef.current);
     onChange();
   };
   const resumeTraining = async () => {
-    sessionRef.current = await simulationApi.resumeTraining(sessionRef.current, actor);
+    sessionRef.current = await api.resumeTraining(sessionRef.current, actor);
     recoveryRef.current = null;
     onChange();
   };
