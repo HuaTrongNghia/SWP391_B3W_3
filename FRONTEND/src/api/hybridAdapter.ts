@@ -280,7 +280,7 @@ const planSessionRows = (d: BePlanDetail, horseId: unknown, trainerName: string)
   date: ddmmyyyy(s.sessionDate), time: hhmm(s.sessionDate), groom: s.assignedToName ?? '—', groomId: s.assignedToId ? String(s.assignedToId) : null,
   trainerName: d.headTrainerName || trainerName, planType: d.type ?? null, trackType: d.trackType ?? phaseTrack(d.phases), staffGuide: d.staffGuide ?? null, canForceClose: !!s.canForceClose,
   track: trackLabel(d.trackType ?? phaseTrack(d.phases)) || noteTrack(s.notes) || '—', metrics: (s.notes ?? '').split(' · Ghi nhận:')[1]?.split(',').map((m) => m.trim()).filter(Boolean),
-  status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
+  status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', waitingVet: s.status?.toUpperCase() === 'WAITING_VET', ...monitor(s), decision: decisionFrom(s),
   evaluation: s.evaluationScore ? { score: s.evaluationScore, comment: s.evaluationComment ?? '', by: s.evaluatedBy ?? 'HLV', at: s.evaluatedAt ?? '' } : null,
 }));
 
@@ -350,7 +350,7 @@ const LOADERS: Record<string, () => Promise<Row[]>> = {
       trainerName: (plans.find((p) => p.name === s.planName && p.horseName === s.horseName)?.createdBy as string) ?? trainerOf(null, byName(horses, s.horseName)),
       planType: s.planType ?? null, trackType: s.trackType ?? null, staffGuide: s.staffGuide || s.steps?.length ? { summary: s.staffGuide ?? '', steps: s.steps ?? [] } : null,
       track: trackLabel(s.trackType) || noteTrack(s.notes) || '—',
-      status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', ...monitor(s), decision: decisionFrom(s),
+      status: SESSION[s.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: s.status?.toUpperCase() === 'CONFIRMED', cancelled: s.status?.toUpperCase() === 'CANCELLED', waitingVet: s.status?.toUpperCase() === 'WAITING_VET', ...monitor(s), decision: decisionFrom(s),
       evaluation: s.evaluationScore ? { score: s.evaluationScore, comment: s.evaluationComment ?? '', by: s.evaluatedBy ?? 'HLV', at: s.evaluatedAt ?? '' } : null,
     }));
   },
@@ -531,7 +531,7 @@ const ownerProgress = async () => {
     const sessions: Row[] = (p.sessions ?? []).map((x) => ({
       id: String(x.sessionId), horseId: h.id, horseName: h.name, planId: String(p.planId), phaseNo: 1, label: x.planName ? `${x.activityType} · ${x.planName}` : x.activityType,
       date: ddmmyyyy(x.sessionDate), time: hhmm(x.sessionDate), groom: x.assignedToName ?? '—', track: noteTrack(x.notes) || '—',
-      status: SESSION[x.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: x.status?.toUpperCase() === 'CONFIRMED', cancelled: x.status?.toUpperCase() === 'CANCELLED', ...monitor(x), decision: decisionFrom(x),
+      status: SESSION[x.status?.toUpperCase()] ?? 'SCHEDULED', confirmed: x.status?.toUpperCase() === 'CONFIRMED', cancelled: x.status?.toUpperCase() === 'CANCELLED', waitingVet: x.status?.toUpperCase() === 'WAITING_VET', ...monitor(x), decision: decisionFrom(x),
       ...(x.late ? { pausedReason: 'Trễ: buổi tập đã quá giờ mà chưa hoàn thành' } : {}),
       evaluation: x.evaluationScore ? { score: x.evaluationScore, comment: x.evaluationComment ?? '', by: x.evaluatedBy ?? 'HLV', at: x.evaluatedAt ? stamp(x.evaluatedAt) : '' } : null,
     }));
