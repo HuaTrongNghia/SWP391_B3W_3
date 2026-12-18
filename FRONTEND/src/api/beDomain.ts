@@ -2,6 +2,7 @@ import { unitLabel } from '../features/medicine-units/units';
 import { be, type ApiResponse } from './beClient';
 import { PROTOCOL_LABEL } from './vetApi/labels';
 import type { ProtocolState } from './managerApi';
+import { actionLabel } from '../features/audit-labels';
 
 
 type Row = Record<string, unknown>;
@@ -245,11 +246,6 @@ const AREA: Record<string, string> = {
   Users: 'acct', Horses: 'reg', Horse_Registrations: 'reg', Medical_Records: 'med', Treatment_Protocols: 'med', Inventory_Items: 'med', Stock_Transactions: 'med',
   Purchase_Orders: 'med', Supply_Requests: 'med', Training_Plans: 'train', Training_Sessions: 'train', Care_Tasks: 'train', Invoices: 'fin', Payment_Transactions: 'fin',
 };
-const ACTION_LABEL: Record<string, string> = {
-  LOGIN: 'Đăng nhập', LOGOUT: 'Đăng xuất', LOCK_ACCOUNT: 'Khóa tài khoản', UNLOCK_ACCOUNT: 'Mở khóa tài khoản', CHANGE_ROLE: 'Đổi vai trò',
-  CREATE: 'Tạo mới', UPDATE: 'Cập nhật', DELETE: 'Xóa', CREATE_STAFF: 'Tạo tài khoản nhân viên',
-  APPROVE_HORSE: 'Phê duyệt hồ sơ ngựa', REJECT_HORSE: 'Từ chối hồ sơ ngựa', VET_LOCK: 'Khóa huấn luyện', VET_UNLOCK: 'Mở khóa huấn luyện', ASSIGN_TRAINER: 'Phân công HLV phụ trách ngựa',
-};
 export const loadAuditLogs = async (): Promise<Row[] | null> => {
   if (me()?.role !== 'ClubManager') return null;
   const page = await beGet<{ content: BeAudit[] }>('/audit-logs/paged', { page: 0, size: 300 }).catch(() => null);
@@ -260,7 +256,7 @@ export const loadAuditLogs = async (): Promise<Row[] | null> => {
     const area = AREA[l.targetTable] ?? (/LOCK|ROLE|LOGIN|STAFF|PASSWORD/i.test(l.actionType) ? 'acct' : 'reg');
     return {
       id: l.logId, at: dmyhm(l.timestamp) + (l.timestamp.length > 18 ? l.timestamp.slice(16, 19) : ''), who: l.fullName || l.username || 'Hệ thống',
-      role: (u?.role as string) ?? '—', action: l.actionType, label: ACTION_LABEL[l.actionType] ?? l.actionType.replace(/_/g, ' ').toLowerCase(),
+      role: (u?.role as string) ?? '—', action: l.actionType, label: actionLabel(l.actionType),
       object: l.targetTable, area, ip: l.ipAddress ?? '—', from: l.oldValue ?? undefined, to: l.newValue ?? undefined,
       isLogin: /LOGIN|LOGOUT/.test(l.actionType),
     };
