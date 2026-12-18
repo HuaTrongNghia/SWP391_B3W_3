@@ -56,6 +56,27 @@ public class SessionMonitorService {
     private final HeartRateSimulationService simulation;
     private final SimulationView simulationView;
 
+    @org.springframework.beans.factory.annotation.Value("${app.training.demo-enabled:false}")
+    private boolean demoEnabled;
+
+    @Transactional
+    public void demoTrainerTimeout(Integer sessionId) {
+        if (!demoEnabled) {
+            throw new AccessDeniedException("Chế độ demo huấn luyện chưa được bật.");
+        }
+        User groom = currentUser();
+        if (!"Groom".equals(groom.getRoleName())) {
+            throw new AccessDeniedException("Chỉ nhân viên chuồng được giao phiên mới được dùng demo.");
+        }
+        TrainingSession session = findSession(sessionId);
+        checkAssignedGroom(session, groom);
+        checkNotLocked(session, "demo quá hạn HLV");
+        simulationView.expireTrainerDeadlineForDemo(session);
+        sessionRepository.save(session);
+        auditTrail.record("DEMO_TRAINER_TIMEOUT", "training_sessions", "trainer_deadline chưa quá hạn",
+                "trainer_deadline đã quá hạn | buổi tập #" + sessionId);
+    }
+
     @Transactional
     public TrainingSessionDTO start(Integer sessionId) {
         User groom = currentUser();
@@ -283,6 +304,8 @@ public class SessionMonitorService {
                 .sessionDate(s.getSessionDate())
                 .activityType(s.getActivityType())
                 .status(s.getStatus())
+                .late(SessionLateNotifier.lateMinutes(s, LocalDateTime.now()) > 0)
+                .lateMinutes(SessionLateNotifier.lateMinutes(s, LocalDateTime.now()))
                 .notes(SessionEvaluationHelper.removeEvaluation(s.getNotes()))
                 .assignedToId(s.getAssignedTo() != null ? s.getAssignedTo().getUserId() : null)
                 .assignedToName(s.getAssignedTo() != null ? s.getAssignedTo().getFullName() : null)
