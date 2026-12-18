@@ -74,6 +74,11 @@ public class NutritionFeedTaskService {
         });
     }
 
+    /** Bữa đã tới giờ vẫn có thể thực hiện trong cửa sổ cho ăn hiện có. */
+    public boolean isMealAvailable(LocalDate date, String meal, LocalDateTime now) {
+        return !date.atTime(mealTime(meal)).plusMinutes(expireMinutes).isBefore(now);
+    }
+
     static String marker(Integer planId, String meal) {
         return "KP-" + planId + "-" + meal + ":";
     }
@@ -102,7 +107,7 @@ public class NutritionFeedTaskService {
     }
 
     /**
-     * Tạo việc cho ăn của một ngày cho khẩu phần. onlyUpcoming = true: hôm nay chỉ tạo các bữa chưa tới giờ.
+     * Tạo việc cho ăn của một ngày cho khẩu phần. Giữ tham số onlyUpcoming để tương thích; chỉ tạo bữa còn thời hạn thực hiện.
      * Bữa đã có việc (chưa bị hủy) thì bỏ qua. Trả về số việc vừa tạo.
      */
     @Transactional
@@ -134,7 +139,7 @@ public class NutritionFeedTaskService {
                 continue;
             }
             LocalTime time = mealTime(meal);
-            if (onlyUpcoming && date.equals(LocalDate.now()) && time.isBefore(LocalTime.now())) {
+            if (!isMealAvailable(date, meal, LocalDateTime.now())) {
                 continue;
             }
             String mark = marker(plan.getPlanId(), meal);

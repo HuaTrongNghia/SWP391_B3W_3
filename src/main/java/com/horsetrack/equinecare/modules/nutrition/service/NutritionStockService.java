@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 /**
  * Kho duyệt và cấp thức ăn cho thực đơn theo từng ngày.
- * - HLV / bác sĩ lập hoặc sửa thực đơn: sinh phiếu cấp thức ăn cho hôm nay (các bữa chưa tới giờ) và ngày mai, báo kho.
+ * - HLV / bác sĩ lập hoặc sửa thực đơn: sinh phiếu cấp thức ăn cho hôm nay (các bữa còn thời hạn) và ngày mai, báo kho.
  * - Hằng ngày 00:02: sinh phiếu cho hôm nay và ngày mai của mọi thực đơn đang áp dụng.
  * - Kho cấp phiếu của một ngày: trừ kho rồi giao việc cho ăn ngày đó cho Groom.
  */
@@ -66,7 +66,7 @@ public class NutritionStockService {
     public void requestDaily() {
         LocalDate today = LocalDate.now();
         int n = 0;
-        for (NutritionPlan p : planRepository.findByStatusOrderByCreatedDateDesc("ACTIVE")) {
+        for (NutritionPlan p : activePlans()) {
             n += requestForDay(p, today, false) + requestForDay(p, today.plusDays(1), false);
         }
         if (n > 0) {
@@ -75,19 +75,38 @@ public class NutritionStockService {
         }
     }
 
-    /** Phiếu cấp thức ăn một ngày: mỗi món một phiếu, số lượng = tổng các bữa trong ngày (hôm nay chỉ tính bữa chưa tới giờ nếu onlyUpcoming) */
+    /** Bù phiếu hôm nay sau khi nâng cấp hoặc BE bỏ lỡ lịch chạy lúc nửa đêm. */
+    @Scheduled(fixedDelayString = "${app.nutrition.stock-reconcile-ms:300000}",
+            initialDelayString = "${app.nutrition.stock-reconcile-initial-delay-ms:30000}")
+    @Transactional
+    public void reconcileCurrentDay() {
+        int count = 0;
+        for (NutritionPlan p : activePlans()) count += requestForDay(p, LocalDate.now(), true);
+        if (count > 0) requisitions.notifyWarehouse("NUTRITION_STOCK", "Bổ sung phiếu thức ăn hôm nay",
+                "Đã tạo " + count + " phiếu còn thiếu cho các bữa chưa hết thời hạn. Vui lòng kiểm tra cấp phát.");
+    }
+
+    private List<NutritionPlan> activePlans() {
+        return planRepository.findByStatusOrderByCreatedDateDesc("ACTIVE").stream()
+                .sorted(Comparator.comparing((NutritionPlan p) -> p.getHorse().getHorseId())
+                        .thenComparing(NutritionPlan::getPlanId)).toList();
+    }
+
+    /** Phiếu cấp thức ăn một ngày: mỗi món một phiếu, số lượng = tổng các bữa trong ngày (hôm nay chỉ tính bữa còn thời hạn) */
     @Transactional
     public int requestForDay(NutritionPlan plan, LocalDate day, boolean onlyUpcoming) {
+        // Cùng khóa ngựa với cấp phát, sửa thực đơn và bàn giao việc, tránh tạo phiếu trùng.
+        entityManager.refresh(plan.getHorse(), LockModeType.PESSIMISTIC_WRITE);
         if (!"ACTIVE".equals(plan.getStatus()) || day.isBefore(plan.getStartDate()) || day.isAfter(plan.getEndDate())
                 || plan.getHorse().getStall() == null || !requisitions.liveForDay(plan.getPlanId(), day).isEmpty()) {
             return 0;
         }
         boolean today = day.equals(LocalDate.now());
-        LocalTime now = LocalTime.now();
+        LocalDateTime now = LocalDateTime.now();
         Map<Integer, double[]> qty = new LinkedHashMap<>();
         Map<Integer, InventoryItem> items = new HashMap<>();
         for (NutritionPlanDetail d : plan.getDetails()) {
-            if (d.getInventoryItem() == null || (onlyUpcoming && today && feedTaskService.mealTime(d.getMealType()).isBefore(now))) {
+            if (d.getInventoryItem() == null || (today && !feedTaskService.isMealAvailable(day, d.getMealType(), now))) {
                 continue;
             }
             qty.computeIfAbsent(d.getInventoryItem().getItemId(), k -> new double[1])[0] += d.getQuantity();
@@ -115,6 +134,23 @@ public class NutritionStockService {
             created++;
         }
         return created;
+    }
+
+    /** Tạo lại phiếu còn thiếu cho ngày hiện tại/ngày mai, không tự cấp phát hoặc trừ kho. */
+    @Transactional
+    public NutritionStockRequestDTO prepareDay(Integer planId, LocalDate day) {
+        LocalDate today = LocalDate.now();
+        if (day.isBefore(today) || day.isAfter(today.plusDays(1))) {
+            throw new IllegalArgumentException("Chỉ lập phiếu bổ sung cho hôm nay hoặc ngày mai.");
+        }
+        NutritionPlan plan = planRepository.findById(planId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thực đơn #" + planId));
+        if (!"ACTIVE".equals(plan.getStatus()) || day.isBefore(plan.getStartDate()) || day.isAfter(plan.getEndDate())) {
+            throw new IllegalArgumentException("Thực đơn không có hiệu lực trong ngày cần cấp thức ăn.");
+        }
+        requestForDay(plan, day, true);
+        return list("all", day).stream().filter(d -> d.getPlanId().equals(planId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Không còn bữa ăn trong thời hạn để lập phiếu cho ngày này."));
     }
 
     /** Kho: danh sách phiếu theo tab pending (chờ cấp phát) / issued (đã cấp phát) / cancelled (đã hủy / thay đổi), gom theo thực đơn + ngày */

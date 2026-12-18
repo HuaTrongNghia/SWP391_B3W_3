@@ -24,6 +24,14 @@ public class NutritionStockController {
 
     private final NutritionStockService stockService;
 
+    @PostMapping("/{planId}/{date}/prepare")
+    @Operation(summary = "Lập phiếu cấp thức ăn còn thiếu", description = "Cho hôm nay/ngày mai, chỉ bữa còn trong thời hạn. Không tự cấp phát và không trừ kho.")
+    public ResponseEntity<ApiResponse<NutritionStockRequestDTO>> prepare(
+            @PathVariable Integer planId,
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã kiểm tra phiếu cấp thức ăn", stockService.prepareDay(planId, date)));
+    }
+
     @GetMapping
     @Operation(summary = "Phiếu cấp thức ăn theo thực đơn", description = "tab: pending (chờ cấp phát, mặc định), issued (đã cấp phát), cancelled (đã hủy / thay đổi), all. "
             + "Mỗi phần tử là một thực đơn trong một ngày, kèm các món, số lượng cần cấp và khả dụng. date=yyyy-MM-dd để lọc theo ngày.")
