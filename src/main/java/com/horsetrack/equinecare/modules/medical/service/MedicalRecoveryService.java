@@ -18,7 +18,11 @@ import com.horsetrack.equinecare.modules.medical.entity.VetCase;
 import com.horsetrack.equinecare.modules.medical.repository.TreatmentProtocolRepository;
 import com.horsetrack.equinecare.modules.medical.repository.VetCaseRepository;
 import com.horsetrack.equinecare.modules.notification.service.AppNotificationService;
+import com.horsetrack.equinecare.modules.training.dto.TrainingSessionDTO;
+import com.horsetrack.equinecare.modules.training.entity.TrainingSession;
+import com.horsetrack.equinecare.modules.training.repository.TrainingSessionRepository;
 import com.horsetrack.equinecare.modules.training.service.TrainingLockHandler;
+import com.horsetrack.equinecare.modules.training.service.TrainingSessionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,6 +46,8 @@ public class MedicalRecoveryService {
     private final AppNotificationService notifications;
     private final AuditTrail audit;
     private final TreatmentProtocolMapper mapper;
+    private final TrainingSessionRepository trainingSessions;
+    private final TrainingSessionMapper sessionMapper;
 
     @Transactional
     public MedicalRecoveryDTO confirm(String caseRef, String outcome) {
@@ -210,6 +216,18 @@ public class MedicalRecoveryService {
                 recovered ? horse.getMedicalRecoveredAt() : null, Boolean.TRUE.equals(horse.getIsLocked()), gate,
                 c.getOutcome(), billed, paid, due,
                 scoped.stream().map(p -> mapper.toDTO(p, true)).toList(), bills);
+    }
+
+    /** Buổi tập dẫn đến ca khám, kèm từng lần đo để bác sĩ xem nhịp tim và tốc độ. */
+    @Transactional(readOnly = true)
+    public TrainingSessionDTO getCaseSession(String caseRef) {
+        VetCase c = findCase(caseRef);
+        if (c.getTrainingDayId() == null) throw new ResourceNotFoundException("Ca khám này không gắn với phiên tập.");
+        TrainingSession session = trainingSessions.findById(c.getTrainingDayId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phiên tập của ca khám."));
+        TrainingSessionDTO dto = sessionMapper.toDtos(session.getTrainingPlan(), List.of(session)).getFirst();
+        dto.setCanForceClose(false);
+        return dto;
     }
 
     private VetCase findCase(String ref) {

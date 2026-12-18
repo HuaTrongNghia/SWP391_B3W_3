@@ -7,10 +7,12 @@ import com.horsetrack.equinecare.modules.horse.repository.HorseRepository;
 import com.horsetrack.equinecare.modules.training.dto.OwnerHorseListDTO;
 import com.horsetrack.equinecare.modules.training.dto.OwnerTrainingProgressDTO;
 import com.horsetrack.equinecare.modules.training.dto.TrainingSessionLogDTO;
+import com.horsetrack.equinecare.modules.training.entity.SessionReading;
 import com.horsetrack.equinecare.modules.training.entity.TrainingPlan;
 import com.horsetrack.equinecare.modules.training.entity.TrainingSession;
 import com.horsetrack.equinecare.modules.training.repository.TrainingPlanRepository;
 import com.horsetrack.equinecare.modules.training.service.OwnerTrainingService;
+import com.horsetrack.equinecare.modules.training.service.SessionDistanceTracking;
 import com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper;
 import com.horsetrack.equinecare.modules.training.service.SessionReadingView;
 import com.horsetrack.equinecare.modules.training.service.TrainingPlanActivator;
@@ -93,11 +95,12 @@ public class OwnerTrainingServiceImpl implements OwnerTrainingService {
 
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
         List<TrainingSessionLogDTO> sessionDTOs = new ArrayList<>();
-        List<TrainingSession> simulatedSessions = plans.stream().filter(p -> p.getSessions() != null)
-                .flatMap(p -> p.getSessions().stream()).filter(com.horsetrack.equinecare.modules.training.service.SimulationRules::isSimulated).toList();
+        List<TrainingSession> allSessions = plans.stream().filter(p -> p.getSessions() != null)
+                .flatMap(p -> p.getSessions().stream()).toList();
+        List<TrainingSession> simulatedSessions = allSessions.stream()
+                .filter(com.horsetrack.equinecare.modules.training.service.SimulationRules::isSimulated).toList();
         var simulated = simulatedSessions.isEmpty() ? null : simulationView.load(simulatedSessions);
-        var simulatedReadings = simulatedSessions.isEmpty() ? java.util.Map.<Integer, List<com.horsetrack.equinecare.modules.training.entity.SessionReading>>of()
-                : sessionReadingView.load(simulatedSessions);
+        var readings = sessionReadingView.load(allSessions);
         for (TrainingPlan each : plans) {
             if (each.getSessions() == null) {
                 continue;
@@ -105,6 +108,8 @@ public class OwnerTrainingServiceImpl implements OwnerTrainingService {
             for (TrainingSession s : each.getSessions()) {
                 SessionEvaluationHelper.EvaluationData eval = SessionEvaluationHelper.extractEvaluation(s.getNotes());
                 boolean late = "PENDING".equalsIgnoreCase(s.getStatus()) && s.getSessionDate() != null && s.getSessionDate().isBefore(startOfToday);
+                List<SessionReading> sessionReadings = readings.get(s.getSessionId());
+                var heartRateRange = sessionReadingView.heartRateRange(s);
                 TrainingSessionLogDTO dto = TrainingSessionLogDTO.builder()
                         .sessionId(s.getSessionId())
                         .sessionDate(s.getSessionDate())
@@ -118,8 +123,18 @@ public class OwnerTrainingServiceImpl implements OwnerTrainingService {
                         .evaluatedAt(eval != null ? eval.getAt() : null)
                         .planName(each.getPlanName())
                         .late(late)
+                        .minHeartRate(heartRateRange.min())
+                        .maxHeartRate(heartRateRange.max())
+                        .maxSpeedKmh(sessionReadingView.maxSpeedKmh(s))
+                        .totalDistanceM(s.getTotalDistanceM())
+                        .targetSpeedKmh(s.getTargetSpeedKmh())
+                        .segments(SessionDistanceTracking.segments(s, sessionReadings))
+                        .monitoringStatus(sessionReadingView.monitoringStatus(s, sessionReadings))
+                        .startedAt(s.getStartedAt())
+                        .readings(sessionReadingView.phase(sessionReadings, SessionReading.PHASE_SESSION))
+                        .recovery(sessionReadingView.phase(sessionReadings, SessionReading.PHASE_RECOVERY))
                         .build();
-                if (simulated != null) simulated.fill(dto, s, simulatedReadings.get(s.getSessionId()));
+                if (simulated != null) simulated.fill(dto, s, sessionReadings);
                 sessionDTOs.add(dto);
             }
         }

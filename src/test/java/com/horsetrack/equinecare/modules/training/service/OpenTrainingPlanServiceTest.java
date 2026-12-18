@@ -25,11 +25,11 @@ class OpenTrainingPlanServiceTest {
  private final SessionReadingView readings=mock(SessionReadingView.class);
  private final Horse horse=Horse.builder().horseId(3).horseName("Horse").stall(Stall.builder().barnZone("A").build()).build();
  private final TrainingPlanServiceImpl service=new TrainingPlanServiceImpl(plans,sessions,horses,users,mock(GroomProfileRepository.class),
-  mock(com.horsetrack.equinecare.modules.horse.service.HorseAccessGuard.class),readings,mock(SessionVetLink.class),
+  mock(com.horsetrack.equinecare.modules.horse.service.HorseAccessGuard.class),readings,mock(TrainingSessionMapper.class),
   mock(com.horsetrack.equinecare.modules.care.service.HorseScheduleGuard.class),
   mock(com.horsetrack.equinecare.modules.tournament.service.RaceTrainingGuard.class),
   mock(com.horsetrack.equinecare.modules.audit.service.AuditTrail.class),
-  mock(com.horsetrack.equinecare.modules.notification.service.AppNotificationService.class),mock(TrackSlotGuard.class),mock(SimulationView.class));
+  mock(com.horsetrack.equinecare.modules.notification.service.AppNotificationService.class),mock(TrackSlotGuard.class));
  private TrainingPlanCreateRequestDTO request() {
   return TrainingPlanCreateRequestDTO.builder().horseId(3).planName("Plan").startDate(LocalDate.now()).type("Sức bền")
    .phases(List.of(TrainingPlanPhaseDTO.builder().intensity("LOW").trackType("DIRT").targetSpeedKmh(BigDecimal.TEN).distanceM(BigDecimal.TEN).build())).build();

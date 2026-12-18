@@ -34,4 +34,14 @@ public class TrainingSessionLogDTO implements SimulationFields {
     private java.util.List<TrainingAlertDTO> alerts;
     private java.util.List<PlanAdjustmentDTO> adjustments;
     private SimulationSummaryDTO summary;
+    private Integer minHeartRate;
+    private Integer maxHeartRate;
+    private java.math.BigDecimal maxSpeedKmh;
+    private java.math.BigDecimal totalDistanceM;
+    private java.math.BigDecimal targetSpeedKmh;
+    private java.util.List<com.horsetrack.equinecare.modules.training.service.SessionDistanceTracking.Segment> segments;
+    private String monitoringStatus;
+    private LocalDateTime startedAt;
+    private java.util.List<SessionReadingDTO> readings;
+    private java.util.List<SessionReadingDTO> recovery;
 }

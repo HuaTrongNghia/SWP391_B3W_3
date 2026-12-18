@@ -39,11 +39,11 @@ class AssignedSessionNotificationTest {
     private final SessionReadingView readings = mock(SessionReadingView.class);
     private final AppNotificationService notifications = mock(AppNotificationService.class);
     private final TrainingPlanServiceImpl service = new TrainingPlanServiceImpl(plans, sessions, mock(HorseRepository.class), users, groomProfiles,
-            mock(com.horsetrack.equinecare.modules.horse.service.HorseAccessGuard.class), readings, mock(SessionVetLink.class),
+            mock(com.horsetrack.equinecare.modules.horse.service.HorseAccessGuard.class), readings, mock(TrainingSessionMapper.class),
             mock(com.horsetrack.equinecare.modules.care.service.HorseScheduleGuard.class),
             mock(com.horsetrack.equinecare.modules.tournament.service.RaceTrainingGuard.class),
             mock(com.horsetrack.equinecare.modules.audit.service.AuditTrail.class),
-            notifications, mock(TrackSlotGuard.class), mock(SimulationView.class));
+            notifications, mock(TrackSlotGuard.class));
 
     private final Horse horse = Horse.builder().horseId(3).horseName("Bolt").stall(Stall.builder().barnZone("A").build()).build();
     private final User groom = User.builder().userId(11).fullName("Groom A").roleName("Groom").isActive(true)

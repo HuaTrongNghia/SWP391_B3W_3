@@ -28,4 +28,10 @@ public class MedicalRecoveryController {
     public ApiResponse<MedicalRecoveryDTO> summary(@PathVariable String caseRef) {
         return ApiResponse.ok("Tổng kết điều trị và chi phí", service.getSummary(caseRef));
     }
+
+    @GetMapping("/{caseRef}/session")
+    @PreAuthorize("hasAuthority('Veterinarian')")
+    public ApiResponse<com.horsetrack.equinecare.modules.training.dto.TrainingSessionDTO> session(@PathVariable String caseRef) {
+        return ApiResponse.ok("Phiên tập của ca khám", service.getCaseSession(caseRef));
+    }
 }

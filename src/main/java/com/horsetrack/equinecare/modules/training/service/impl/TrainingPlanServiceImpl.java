@@ -38,13 +38,12 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
     private final GroomProfileRepository groomProfileRepository;
     private final com.horsetrack.equinecare.modules.horse.service.HorseAccessGuard horseAccessGuard;
     private final com.horsetrack.equinecare.modules.training.service.SessionReadingView sessionReadingView;
-    private final com.horsetrack.equinecare.modules.training.service.SessionVetLink sessionVetLink;
+    private final com.horsetrack.equinecare.modules.training.service.TrainingSessionMapper sessionMapper;
     private final com.horsetrack.equinecare.modules.care.service.HorseScheduleGuard scheduleGuard;
     private final com.horsetrack.equinecare.modules.tournament.service.RaceTrainingGuard raceTrainingGuard;
     private final com.horsetrack.equinecare.modules.audit.service.AuditTrail auditTrail;
     private final com.horsetrack.equinecare.modules.notification.service.AppNotificationService appNotifications;
     private final com.horsetrack.equinecare.modules.training.service.TrackSlotGuard trackSlotGuard;
-    private final com.horsetrack.equinecare.modules.training.service.SimulationView simulationView;
 
     // Thời lượng mặc định một buổi tập (bảng chỉ lưu giờ bắt đầu), dùng để kiểm tra trùng giờ
     @org.springframework.beans.factory.annotation.Value("${app.training.session-duration-minutes:60}")
@@ -209,49 +208,7 @@ public class TrainingPlanServiceImpl implements TrainingPlanService {
         TrainingPlan plan = findPlan(planId);
         horseAccessGuard.checkAssigned(plan.getHorse());
 
-        var readings = sessionReadingView.load(plan.getSessions());
-        var caseCodes = sessionVetLink.caseCodes(plan.getSessions().stream().map(TrainingSession::getSessionId).toList());
-        var simulated = simulationView.load(plan.getSessions());
-        List<TrainingSessionDTO> sessionDTOs = plan.getSessions().stream()
-                .map(s -> {
-                    com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper.EvaluationData eval =
-                            com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper.extractEvaluation(s.getNotes());
-                    var heartRateRange = sessionReadingView.heartRateRange(s);
-                    TrainingSessionDTO dto = TrainingSessionDTO.builder()
-                            .late(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()) > 0)
-                            .lateMinutes(com.horsetrack.equinecare.modules.training.service.SessionLateNotifier.lateMinutes(s, java.time.LocalDateTime.now()))
-                            .sessionId(s.getSessionId())
-                            .sessionDate(s.getSessionDate())
-                            .activityType(s.getActivityType())
-                            .status(s.getStatus())
-                            .notes(com.horsetrack.equinecare.modules.training.service.SessionEvaluationHelper.removeEvaluation(s.getNotes()))
-                            .assignedToId(s.getAssignedTo() != null ? s.getAssignedTo().getUserId() : null)
-                            .assignedToName(s.getAssignedTo() != null ? s.getAssignedTo().getFullName() : null)
-                            .evaluationScore(eval != null ? eval.getScore() : null)
-                            .evaluationComment(eval != null ? eval.getComment() : null)
-                            .evaluatedBy(eval != null ? eval.getBy() : null)
-                            .evaluatedAt(eval != null ? eval.getAt() : null)
-                            .minHeartRate(heartRateRange.min())
-                            .maxHeartRate(heartRateRange.max())
-                            .maxSpeedKmh(sessionReadingView.maxSpeedKmh(s))
-                            .totalDistanceM(s.getTotalDistanceM())
-                            .targetSpeedKmh(s.getTargetSpeedKmh())
-                            .segments(com.horsetrack.equinecare.modules.training.service.SessionDistanceTracking.segments(s, readings.get(s.getSessionId())))
-                            .monitoringStatus(sessionReadingView.monitoringStatus(s, readings.get(s.getSessionId())))
-                            .startedAt(s.getStartedAt())
-                            .pausedAt(s.getPausedAt())
-                            .pausedReason(s.getPausedReason())
-                            .readings(sessionReadingView.phase(readings.get(s.getSessionId()), com.horsetrack.equinecare.modules.training.entity.SessionReading.PHASE_SESSION))
-                            .recovery(sessionReadingView.phase(readings.get(s.getSessionId()), com.horsetrack.equinecare.modules.training.entity.SessionReading.PHASE_RECOVERY))
-                            .phaseNo(s.getSessionDate() == null ? null : com.horsetrack.equinecare.modules.training.service.TrainingPlanPhases
-                                    .phaseOn(plan, s.getSessionDate().toLocalDate()).map(ph -> ph.getPhaseNo()).orElse(null))
-                            .vetCaseCode(caseCodes.get(s.getSessionId()))
-                            .canForceClose(com.horsetrack.equinecare.modules.training.service.TrainingAdminService.canForceClose(s))
-                            .build();
-                    simulated.fill(dto, s, readings.get(s.getSessionId()));
-                    return dto;
-                })
-                .collect(Collectors.toList());
+        List<TrainingSessionDTO> sessionDTOs = sessionMapper.toDtos(plan, plan.getSessions());
 
         return TrainingPlanDetailDTO.builder()
                 .headTrainerId(plan.getHeadTrainer() != null ? plan.getHeadTrainer().getUserId() : null)

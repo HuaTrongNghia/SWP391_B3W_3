@@ -295,6 +295,7 @@ Nhiều endpoint dùng chung còn lọc dữ liệu theo phạm vi: HLV chỉ th
 |---|---|---|---|
 | GET | `/api/v1/medical/cases` | Hộp thư ca khám | BS, Groom |
 | POST | `/api/v1/medical/cases` | Báo sự cố sức khỏe | Groom |
+| GET | `/api/v1/medical/cases/{caseRef}/session` | Phiên tập của ca khám, kèm số đo | BS |
 
 **Nutrition Plans**
 

@@ -16,6 +16,7 @@ import com.horsetrack.equinecare.modules.training.repository.TrainingPlanReposit
 import com.horsetrack.equinecare.modules.training.repository.TrainingSessionRepository;
 import com.horsetrack.equinecare.modules.training.service.impl.OwnerTrainingServiceImpl;
 import com.horsetrack.equinecare.modules.training.service.impl.TrainingExecutionServiceImpl;
+import com.horsetrack.equinecare.modules.training.entity.SessionReading;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -113,6 +114,8 @@ class OwnerTrainingResultsTest {
         when(horses.findById(3)).thenReturn(Optional.of(horse));
         when(plans.findByHorse_HorseIdOrderByCreatedAtDesc(3)).thenReturn(List.of(plan));
 
+        when(readings.heartRateRange(session)).thenReturn(new HeartRateRange(60, 180));
+
         execution.evaluateSession(5, new SessionEvaluateRequestDTO(8, "Giữ nhịp tốt"));
         assertThatThrownBy(() -> execution.evaluateSession(5, new SessionEvaluateRequestDTO(9, "Đánh giá lại")))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -125,6 +128,39 @@ class OwnerTrainingResultsTest {
         assertThat(result.getEvaluatedAt()).isNotBlank();
         assertThat(result.getNotes()).isEqualTo("Nhịp ổn định");
         assertNotification("TRAINING_SESSION_EVALUATED", "Mây", "#5", "8/10", "Giữ nhịp tốt");
+    }
+
+    @Test
+    void ownerReceivesEveryReadingOfManualAndUnstartedSessions() {
+        var repository = org.mockito.Mockito.mock(com.horsetrack.equinecare.modules.training.repository.SessionReadingRepository.class);
+        var view = new SessionReadingView(repository);
+        org.springframework.test.util.ReflectionTestUtils.setField(view, "defaultMaxHeartRate", 180);
+        org.springframework.test.util.ReflectionTestUtils.setField(view, "defaultMaxSpeedKmh", new BigDecimal("60"));
+        var service = new OwnerTrainingServiceImpl(horses, plans, users, view, null);
+        var planned = TrainingSession.builder().sessionId(6).status("PENDING").sessionDate(LocalDateTime.of(2026, 12, 2, 8, 0)).build();
+        plan.addSession(planned);
+        session.setStatus("COMPLETED");
+        signIn(owner);
+        when(horses.findById(3)).thenReturn(Optional.of(horse));
+        when(plans.findByHorse_HorseIdOrderByCreatedAtDesc(3)).thenReturn(List.of(plan));
+        when(repository.findBySession_SessionIdInOrderByRecordedAtAscReadingIdAsc(List.of(5, 6))).thenReturn(List.of(
+                reading(1L, 120, SessionReading.PHASE_SESSION), reading(2L, 150, SessionReading.PHASE_SESSION),
+                reading(3L, 90, SessionReading.PHASE_RECOVERY)));
+
+        var result = service.getTrainingProgress(3).getSessions();
+
+        assertThat(result.getFirst().getReadings()).extracting("heartRate").containsExactly(120, 150);
+        assertThat(result.getFirst().getRecovery()).extracting("heartRate").containsExactly(90);
+        assertThat(result.getFirst().getMaxHeartRate()).isEqualTo(180);
+        assertThat(result.getFirst().getMonitoringStatus()).isEqualTo("RECOVERED");
+        assertThat(result.getLast().getReadings()).isEmpty();
+        assertThat(result.getLast().getRecovery()).isEmpty();
+        assertThat(result.getLast().getMonitoringStatus()).isEqualTo("NO_READINGS");
+    }
+
+    private SessionReading reading(Long id, int heartRate, String phase) {
+        return SessionReading.builder().readingId(id).session(session).heartRateBpm(heartRate).speedKmh(new BigDecimal("30"))
+                .readingPhase(phase).recordedAt(LocalDateTime.of(2026, 12, 3, 8, id.intValue())).build();
     }
 
     @Test
