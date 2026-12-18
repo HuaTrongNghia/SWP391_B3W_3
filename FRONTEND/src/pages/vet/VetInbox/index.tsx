@@ -25,9 +25,11 @@ export const VetInbox: React.FC = () => {
     .filter((c) => c.status === tab && (!source || c.source === source))
     .sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity] || b.at.localeCompare(a.at)), [cases, tab, source]);
 
+  const sel = cases.find((c) => c.id === params.get('case')) ?? list[0] ?? null;
+  const { data: caseSession } = useFetch(() => (sel ? vetApi.getCaseSession(sel) : Promise.resolve(null)), [sel?.id, sel?.sessionId]);
+
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
 
-  const sel = cases.find((c) => c.id === params.get('case')) ?? list[0] ?? null;
   const horse = sel ? data.horses.find((h) => h.id === sel.horseId) : undefined;
   const count = (s: CaseStatus) => cases.filter((c) => c.status === s).length;
 
@@ -51,7 +53,7 @@ export const VetInbox: React.FC = () => {
         <div>
           {sel && horse
             ? <CaseDetail vetCase={sel} horse={horse}
-                session={sel.sessionId ? data.sessions.find((s) => s.id === sel.sessionId) : undefined}
+                session={caseSession && caseSession.id === sel.sessionId ? caseSession : undefined}
                 protocol={data.protocols.find((p) => isOpenProtocol(p) && (p.caseId === sel.id || (!!sel.beId && p.caseId === String(sel.beId))))}
                 onExam={() => setExamFor(sel)} onClose={() => setCloseFor(sel)} onLock={() => setLockOpen(true)} />
             : <Panel><div className="ht-empty">Chọn một ca để xem chi tiết.</div></Panel>}
