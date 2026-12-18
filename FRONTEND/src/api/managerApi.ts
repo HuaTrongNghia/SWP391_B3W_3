@@ -172,6 +172,7 @@ interface BeManagerToday {
   newHorsesThisMonth: number;
   sessions: { sessionId: number; sessionDate: string; horseName: string; planName: string; activityType: string; trainerName?: string | null; status: string; notes?: string | null }[];
 }
+const stopNote = (notes: string) => (notes.split(' | ').map((p) => p.replace(/\[EVAL:[^\]]*\]/g, '').trim()).filter(Boolean).pop() ?? '');
 const loadDashboardBe = async () => {
   const now = new Date();
   const today = localIso(now);
@@ -186,7 +187,7 @@ const loadDashboardBe = async () => {
   return {
     greeting: { weekday: WEEKDAY[now.getDay()], date: `${today.slice(8, 10)}/${today.slice(5, 7)}/${today.slice(0, 4)}` },
     autoStop: null,
-    stoppedToday: todaySessions.filter((x) => x.raw === 'WAITING_VET' || x.raw === 'STOPPED').map((x) => ({ session: `#${x.id}`, horse: x.horse, at: x.time, note: x.note.split(' | ').pop() ?? '' })),
+    stoppedToday: todaySessions.filter((x) => x.raw === 'WAITING_VET').map((x) => ({ session: `#${x.id}`, horse: x.horse, at: x.time, note: stopNote(x.note) })),
     kpi: { horses: overview.horseCount, horsesTrend: overview.newHorsesThisMonth ? `+${overview.newHorsesThisMonth} tháng này` : '', lateTasks: 0, lateTasksToday: 0 },
     sessions: todaySessions.map(({ time, horse, plan, trainer, status, tone, id }) => ({ id, time, horse, plan, trainer, status, tone })),
     lateTasks: [], moreLateTasks: 0, vetCost: [],

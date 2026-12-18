@@ -52,7 +52,7 @@ export interface TrainingSession {
   simulated?: boolean; consecutiveExceedCount?: number; trainingAlerts?: TrainingAlert[]; pausedAtMs?: number | null;
   recoveryState?: 'RECOVERING' | 'RECOVERED' | null; recoveryStartedMs?: number | null; recoveryDurationSeconds?: number | null;
   distanceCoveredM?: number; adjustmentCount?: number; summary?: SimSummary | null;
-  canGroomStop?: boolean | null; stoppedBy?: 'TRAINER' | 'GROOM' | null; stopCaseCode?: string | null;
+  canGroomStop?: boolean | null; stoppedBy?: 'TRAINER' | 'GROOM' | null; waitingVet?: boolean; stopCaseCode?: string | null;
 }
 
 export interface Tournament {
