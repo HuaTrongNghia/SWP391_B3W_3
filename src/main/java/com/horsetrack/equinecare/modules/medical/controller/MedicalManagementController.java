@@ -88,10 +88,18 @@ public class MedicalManagementController {
     // Thêm thuốc khi phác đồ đang điều trị: kho duyệt giữ hàng, chủ ngựa nhận hóa đơn thuốc bổ sung, kho cấp sau khi thanh toán
     @PostMapping("/protocols/{protocolId}/items")
     @PreAuthorize("hasAuthority('Veterinarian')")
-    @Operation(summary = "Thêm thuốc khi đang điều trị", description = "Chỉ khi phác đồ đang điều trị (IN_TREATMENT) và giai đoạn chưa kết thúc. Thuốc đã có trong giai đoạn thì cộng số lượng. Kho duyệt (giữ hàng hoặc ghi thiếu) rồi lập hóa đơn; cấp sau khi chủ ngựa thanh toán. Phác đồ chưa cấp thuốc thì tạo phiên bản mới.")
+    @Operation(summary = "Yêu cầu thuốc bổ sung", description = "Gửi kho kiểm tra và thông báo. Chưa phát sinh hóa đơn; chỉ lập hóa đơn sau khi kho giữ đủ toàn bộ thuốc bổ sung.")
     public ResponseEntity<ApiResponse<TreatmentProtocolDTO>> addItemDuringTreatment(@PathVariable Integer protocolId,
             @jakarta.validation.Valid @RequestBody com.horsetrack.equinecare.modules.medical.dto.ProtocolItemAddRequestDTO request) {
         return ResponseEntity.ok(ApiResponse.ok("Đã bổ sung thuốc vào phác đồ", service.addItemDuringTreatment(protocolId, request)));
+    }
+
+    @PutMapping("/protocols/{protocolId}/supplements/{holdId}")
+    @PreAuthorize("hasAuthority('Veterinarian')")
+    @Operation(summary = "Điều chỉnh yêu cầu thuốc bổ sung chưa duyệt", description = "Đổi thuốc/số lượng/liều/lý do trong cùng giai đoạn. Yêu cầu cũ RELEASED, tạo yêu cầu mới PENDING_REVIEW và báo kho. Không sửa thuốc đã duyệt/cấp.")
+    public ResponseEntity<ApiResponse<TreatmentProtocolDTO>> reviseSupplement(@PathVariable Integer protocolId,
+            @PathVariable Integer holdId, @Valid @RequestBody ProtocolItemAddRequestDTO request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã điều chỉnh và gửi lại kho duyệt", service.reviseSupplement(protocolId, holdId, request)));
     }
 
     @PutMapping("/protocols/{protocolId}/phases/{phaseNo}/complete")

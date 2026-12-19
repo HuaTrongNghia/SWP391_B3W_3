@@ -19,6 +19,8 @@ import com.horsetrack.equinecare.modules.medical.entity.TreatmentProtocol;
 import com.horsetrack.equinecare.modules.medical.repository.ProtocolProgressNoteRepository;
 import com.horsetrack.equinecare.modules.medical.repository.TreatmentProtocolRepository;
 import com.horsetrack.equinecare.modules.medical.service.TreatmentProtocolMapper;
+import com.horsetrack.equinecare.modules.medical.service.ProtocolSupplementNotes;
+import com.horsetrack.equinecare.common.exception.ConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -375,8 +377,10 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
         requireOrdersAlreadyLocked(protocolId, lockedOrders);
         if (DISPENSABLE_STATES.contains(protocol.getState()) || "IN_TREATMENT".equals(protocol.getState())
                 || com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling.ON_HOLD.equals(protocol.getState())) {
-            // Top up existing holds only: previous phases may already have been dispensed.
+            var metadata = ProtocolSupplementNotes.read(noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(protocolId));
+            // Thuốc bổ sung phải được kho duyệt rõ ràng; nhập hàng không thay thế bước duyệt/lập hóa đơn.
             for (StockHold hold : holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("SHORT"))) {
+                if (ProtocolSupplementNotes.isSupplement(hold, metadata)) continue;
                 double missing = round2(hold.getQtyNeeded() - hold.getQtyHeld());
                 double extra = Math.min(missing, round2(Math.max(0, stockLedger.availableLocked(hold.getItem().getItemId()))));
                 if (extra > 0) {
@@ -410,36 +414,99 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
         if (!"IN_TREATMENT".equals(protocol.getState())) {
             throw new IllegalArgumentException("Chỉ duyệt thuốc bổ sung khi phác đồ đang điều trị.");
         }
-        List<StockHold> pending = holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("PENDING_REVIEW"));
+        var metadata = ProtocolSupplementNotes.read(noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(protocolId));
+        List<StockHold> pending = holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("PENDING_REVIEW", "SHORT")).stream()
+                .filter(h -> ProtocolSupplementNotes.isSupplement(h, metadata)).toList();
         if (pending.isEmpty()) {
             throw new IllegalArgumentException("Không có thuốc bổ sung đang chờ kho duyệt.");
         }
+        // Khóa vật tư theo thứ tự cố định và kiểm toàn bộ đợt trước khi giữ hàng/lập hóa đơn.
+        Map<Integer, Double> required = new TreeMap<>();
         for (StockHold h : pending) {
-            markSupplementHold(protocol, h);
-            double need = round2(h.getQtyNeeded() == null ? 0 : h.getQtyNeeded());
-            double available = round2(Math.max(0, stockLedger.availableLocked(h.getItem().getItemId())));
-            double held = Math.min(need, available);
-            if (held > 0) {
-                stockLedger.hold(h.getItem().getItemId(), held, "PROTOCOL", protocolId,
+            double missing = round2(h.getQtyNeeded() - (h.getQtyHeld() == null ? 0 : h.getQtyHeld()));
+            if (h.getQtyNeeded() <= 0 || missing < 0) throw new ConflictException("Số lượng yêu cầu bổ sung không hợp lệ.");
+            required.merge(h.getItem().getItemId(), missing, (a, b) -> round2(a + b));
+        }
+        Map<Integer, Double> available = new HashMap<>();
+        for (var entry : required.entrySet()) {
+            double actual = round2(Math.max(0, stockLedger.availableLocked(entry.getKey())));
+            available.put(entry.getKey(), actual);
+            if (actual < entry.getValue()) {
+                String itemName = pending.stream().filter(h -> entry.getKey().equals(h.getItem().getItemId()))
+                        .findFirst().orElseThrow().getItem().getItemName();
+                throw new ConflictException("Kho không đủ " + itemName + ": cần giữ thêm " + StockLedgerService.fmt(entry.getValue())
+                        + ", khả dụng " + StockLedgerService.fmt(actual)
+                        + ". Chưa duyệt và chưa lập hóa đơn. Hãy báo thiếu cho bác sĩ hoặc nhập đủ thuốc.");
+            }
+        }
+        Map<Integer, ProtocolPhase> phases = new HashMap<>();
+        Set<Integer> completed = phaseBilling.finishedPhaseNos(protocolId);
+        for (StockHold h : pending) {
+            ProtocolPhase phase = ProtocolSupplementNotes.phase(protocol, h, metadata);
+            if (completed.contains(phase.getPhaseNo()) || phase.getStartDate().plusDays(Math.max(1, phase.getDurationDays()) - 1L).isBefore(LocalDate.now())) {
+                throw new ConflictException("Giai đoạn " + phase.getPhaseNo() + " đã kết thúc, không duyệt thuốc bổ sung.");
+            }
+            phases.put(h.getHoldId(), phase);
+        }
+        for (StockHold h : pending) {
+            double need = round2(h.getQtyNeeded());
+            double missing = round2(need - (h.getQtyHeld() == null ? 0 : h.getQtyHeld()));
+            if (missing > 0) {
+                stockLedger.hold(h.getItem().getItemId(), missing, "PROTOCOL", protocolId,
                         "Kho duyệt thuốc bổ sung cho phác đồ " + protocol.getProtocolCode());
             }
-            h.setQtyAvailable(available);
-            h.setQtyHeld(held);
-            h.setStatus(held >= need && need > 0 ? "HELD" : "SHORT");
+            h.setQtyAvailable(available.get(h.getItem().getItemId()));
+            h.setQtyHeld(need);
+            h.setStatus("HELD");
             h.setCheckedBy(stockLedger.currentUser());
             h.setCheckedAt(LocalDateTime.now());
             holdRepository.save(h);
-            if ("HELD".equals(h.getStatus())) {
-                protocol.getPhases().stream()
-                        .flatMap(ph -> ph.getItems().stream().map(it -> new Object[] { ph, it }))
-                        .filter(pair -> ((com.horsetrack.equinecare.modules.medical.entity.ProtocolItem) pair[1]).getItem().getItemId().equals(h.getItem().getItemId()))
-                        .findFirst()
-                        .ifPresent(pair -> phaseBilling.issueSupplementInvoice(protocol,
-                                (com.horsetrack.equinecare.modules.medical.entity.ProtocolPhase) pair[0],
-                                (com.horsetrack.equinecare.modules.medical.entity.ProtocolItem) pair[1],
-                                java.math.BigDecimal.valueOf(need), "Kho duyệt thuốc bổ sung"));
-            }
+            markSupplementHold(protocol, h);
+            var phase = phases.get(h.getHoldId());
+            var line = phase.getItems().stream().filter(it -> it.getItem().getItemId().equals(h.getItem().getItemId())).findFirst().orElseThrow();
+            phaseBilling.issueSupplementInvoice(protocol, phase, line, java.math.BigDecimal.valueOf(need), "Kho giữ đủ và duyệt thuốc bổ sung");
         }
+        notifications.push(protocol.getVet(), "PROTOCOL_SUPPLEMENT_APPROVED", "Kho đã duyệt thuốc bổ sung " + protocol.getProtocolCode(),
+                "Kho đã giữ đủ thuốc bổ sung. Hóa đơn chỉ được lập sau khi giữ đủ hàng.", "/vet");
+        return mapper.toDTO(protocol, true);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public TreatmentProtocolDTO reportSupplementShortage(Integer protocolId, Integer holdId, String note) {
+        TreatmentProtocol protocol = findProtocolForUpdate(protocolId);
+        if (!"IN_TREATMENT".equals(protocol.getState())) throw new ConflictException("Phác đồ không còn đang điều trị.");
+        String reason = note == null ? "" : note.trim();
+        if (reason.length() < 5 || reason.length() > 500) throw new IllegalArgumentException("Nội dung báo thiếu từ 5 đến 500 ký tự.");
+        var metadata = ProtocolSupplementNotes.read(noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(protocolId));
+        StockHold hold = holdRepository.findById(holdId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bổ sung #" + holdId));
+        if (!protocolId.equals(hold.getProtocolId()) || !Set.of("PENDING_REVIEW", "SHORT").contains(hold.getStatus())
+                || !ProtocolSupplementNotes.isSupplement(hold, metadata)) {
+            throw new ConflictException("Chỉ báo thiếu cho yêu cầu bổ sung chưa được duyệt của phác đồ này.");
+        }
+        ProtocolSupplementNotes.phase(protocol, hold, metadata);
+        double actual = round2(Math.max(0, stockLedger.availableLocked(hold.getItem().getItemId())));
+        var pending = holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("PENDING_REVIEW", "SHORT"));
+        double missing = round2(pending.stream().filter(h -> ProtocolSupplementNotes.isSupplement(h, metadata))
+                .filter(h -> h.getItem().getItemId().equals(hold.getItem().getItemId()))
+                .mapToDouble(h -> Math.max(0, h.getQtyNeeded() - (h.getQtyHeld() == null ? 0 : h.getQtyHeld()))).sum());
+        if (actual >= missing) throw new ConflictException("Kho hiện đã đủ thuốc cho các yêu cầu bổ sung này; vui lòng kiểm tra và duyệt lại.");
+        if (hold.getQtyHeld() != null && hold.getQtyHeld() > 0) {
+            stockLedger.release(hold.getItem().getItemId(), hold.getQtyHeld(), "PROTOCOL", protocolId,
+                    "Trả phần giữ của yêu cầu bổ sung #" + holdId + " để bác sĩ điều chỉnh");
+        }
+        hold.setQtyAvailable(actual);
+        hold.setQtyHeld(0d);
+        hold.setStatus("SHORT");
+        hold.setCheckedBy(stockLedger.currentUser());
+        hold.setCheckedAt(LocalDateTime.now());
+        holdRepository.save(hold);
+        ProtocolSupplementNotes.feedback(noteRepository, protocol, hold, reason, stockLedger.currentUser());
+        noteRepository.save(ProtocolProgressNote.builder().protocol(protocol).writtenBy(stockLedger.currentUser()).writtenAt(LocalDateTime.now())
+                .content("Kho báo thiếu thuốc bổ sung #" + holdId + ": " + hold.getItem().getItemName() + ". " + reason).build());
+        notifications.push(protocol.getVet(), "PROTOCOL_SUPPLEMENT_SHORTAGE", "Thiếu thuốc bổ sung " + protocol.getProtocolCode(),
+                hold.getItem().getItemName() + ": " + reason + ". Bác sĩ có thể điều chỉnh yêu cầu chưa duyệt; chưa phát sinh hóa đơn.", "/vet");
         return mapper.toDTO(protocol, true);
     }
 
@@ -486,7 +553,7 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
     }
 
     /**
-     * Cấp thuốc bổ sung cho phác đồ đang điều trị: bù phần còn thiếu từ tồn kho hiện tại rồi cấp mọi phần đang giữ.
+     * Cấp thuốc bổ sung đã được kho duyệt và giữ đủ; không tự duyệt khi xuất kho.
      * Hóa đơn thuốc bổ sung phải thanh toán trước (trừ ca cấp cứu - BR_17).
      */
     private TreatmentProtocolDTO dispenseSupplement(TreatmentProtocol protocol) {
@@ -496,6 +563,9 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
                 protocol.getPhases().stream().map(ProtocolPhase::getPhaseNo).toList());
         List<StockHold> pending = holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("HELD", "SHORT")).stream()
                 .filter(h -> allPhasesDispensed || supplementIds.contains(h.getHoldId())).toList();
+        if (pending.stream().anyMatch(h -> "SHORT".equals(h.getStatus()))) {
+            throw new ConflictException("Thuốc bổ sung đang thiếu hoặc chưa được duyệt đủ. Hãy kiểm tra và duyệt lại trước khi cấp thuốc.");
+        }
         if (pending.isEmpty()) {
             throw new IllegalArgumentException("Phác đồ " + protocol.getProtocolCode() + " đang điều trị và không có thuốc bổ sung chờ cấp.");
         }
@@ -503,24 +573,6 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
             phaseBilling.openSupplementInvoices(protocolId).stream().findFirst().ifPresent(inv -> {
                 throw new IllegalArgumentException("Chủ ngựa chưa thanh toán hóa đơn thuốc bổ sung " + inv.getInvoiceCode() + ", chưa thể cấp thuốc bổ sung.");
             });
-        }
-        String ref = "Giữ hàng thuốc bổ sung cho phác đồ " + protocol.getProtocolCode();
-        for (StockHold h : pending) {
-            if ("SHORT".equals(h.getStatus())) {
-                double missing = round2(h.getQtyNeeded() - h.getQtyHeld());
-                double available = round2(Math.max(0, stockLedger.availableLocked(h.getItem().getItemId())));
-                double extra = Math.min(missing, available);
-                if (extra > 0) {
-                    stockLedger.hold(h.getItem().getItemId(), extra, "PROTOCOL", protocolId, ref);
-                    h.setQtyHeld(round2(h.getQtyHeld() + extra));
-                    h.setQtyAvailable(Math.max(h.getQtyAvailable(), h.getQtyHeld()));
-                }
-                if (h.getQtyHeld() < h.getQtyNeeded()) {
-                    throw new IllegalArgumentException("Kho chưa đủ " + h.getItem().getItemName() + " cho thuốc bổ sung (thiếu "
-                            + StockLedgerService.fmt(h.getQtyNeeded() - h.getQtyHeld()) + " " + h.getItem().getUnit() + ").");
-                }
-                h.setStatus("HELD");
-            }
         }
         String note = "Cấp thuốc bổ sung cho phác đồ " + protocol.getProtocolCode();
         for (StockHold h : pending) {

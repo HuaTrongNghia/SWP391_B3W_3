@@ -52,9 +52,17 @@ public class ProtocolStockController {
     }
 
     @PutMapping("/{protocolId}/supplements/review")
-    @Operation(summary = "Duyệt thuốc bổ sung", description = "Bác sĩ yêu cầu thêm thuốc khi đang điều trị. Kho giữ hàng nếu đủ và lập hóa đơn; nếu thiếu thì ghi thiếu để đặt hàng.")
+    @Operation(summary = "Duyệt thuốc bổ sung", description = "Chỉ thành công khi giữ đủ toàn bộ thuốc bổ sung. Thiếu bất kỳ món nào trả 409, không duyệt và không lập hóa đơn.")
     public ResponseEntity<ApiResponse<TreatmentProtocolDTO>> reviewSupplements(@PathVariable Integer protocolId) {
         return ResponseEntity.ok(ApiResponse.ok("Đã duyệt thuốc bổ sung", protocolStockService.reviewSupplements(protocolId)));
+    }
+
+    @PutMapping("/{protocolId}/supplements/{holdId}/shortage")
+    @Operation(summary = "Báo thiếu thuốc bổ sung cho bác sĩ", description = "Yêu cầu chưa duyệt chuyển SHORT, thông báo bác sĩ để điều chỉnh/chờ hàng. Không lập hóa đơn.")
+    public ResponseEntity<ApiResponse<TreatmentProtocolDTO>> reportSupplementShortage(@PathVariable Integer protocolId,
+            @PathVariable Integer holdId, @Valid @RequestBody com.horsetrack.equinecare.modules.inventory.dto.SupplementShortageRequestDTO request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đã báo thiếu thuốc bổ sung cho bác sĩ",
+                protocolStockService.reportSupplementShortage(protocolId, holdId, request.getNote())));
     }
 
     @PutMapping("/{protocolId}/dispense")

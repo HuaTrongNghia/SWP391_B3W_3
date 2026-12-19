@@ -28,6 +28,9 @@ public class TreatmentProtocolMapper {
 
     public TreatmentProtocolDTO toDTO(TreatmentProtocol p, boolean detail) {
         TreatmentProtocol replacedBy = protocolRepository.findByReplacesProtocol_ProtocolId(p.getProtocolId()).orElse(null);
+        var notes = noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(p.getProtocolId());
+        var supplemental = ProtocolSupplementNotes.read(notes);
+        var openHolds = holdRepository.findByProtocolIdAndStatusIn(p.getProtocolId(), List.of("PENDING_REVIEW", "HELD", "SHORT"));
 
         TreatmentProtocolDTO dto = TreatmentProtocolDTO.builder()
                 .protocolId(p.getProtocolId())
@@ -60,7 +63,11 @@ public class TreatmentProtocolMapper {
                 .totalCost(totalCost(p))
                 .emergency(phaseBilling.isEmergency(p))
                 .pendingSupplement("IN_TREATMENT".equals(p.getState())
-                        && !holdRepository.findByProtocolIdAndStatusIn(p.getProtocolId(), List.of("HELD", "SHORT")).isEmpty())
+                        && openHolds.stream().anyMatch(h -> ProtocolSupplementNotes.isSupplement(h, supplemental)))
+                .pendingSupplementReview("IN_TREATMENT".equals(p.getState()) && openHolds.stream()
+                        .anyMatch(h -> ProtocolSupplementNotes.isSupplement(h, supplemental) && !"HELD".equals(h.getStatus())))
+                .supplementShortage("IN_TREATMENT".equals(p.getState()) && openHolds.stream()
+                        .anyMatch(h -> ProtocolSupplementNotes.isSupplement(h, supplemental) && "SHORT".equals(h.getStatus())))
                 .build();
 
         // Đang chờ thanh toán: giai đoạn sớm nhất còn hóa đơn mở (FE hiển thị đúng "chờ thanh toán giai đoạn N", không cố định giai đoạn 1)
@@ -107,6 +114,17 @@ public class TreatmentProtocolMapper {
             dto.setStockAnswer(holdRepository.findByProtocolIdOrderByHoldIdAsc(p.getProtocolId()).stream()
                     .map(h -> {
                         TreatmentProtocolDTO.StockAnswer a = toStockAnswer(h);
+                        boolean supplement = ProtocolSupplementNotes.isSupplement(h, supplemental);
+                        a.setSupplement(supplement);
+                        a.setCanReviseSupplement(supplement && "IN_TREATMENT".equals(p.getState())
+                                && java.util.Set.of("PENDING_REVIEW", "SHORT").contains(h.getStatus()));
+                        var request = supplemental.get(h.getHoldId());
+                        if (request != null) {
+                            a.setSupplementPhaseNo(request.phaseNo);
+                            a.setSupplementReason(request.reason);
+                            a.setSupplementDosage(request.dosage);
+                            a.setSupplementReviewNote(request.feedback);
+                        }
                         var lines = issues.get(h.getHoldId());
                         if (lines != null && !lines.isEmpty()) {
                             a.setIssuedAt(lines.get(0).getIssuedAt());
@@ -117,9 +135,9 @@ public class TreatmentProtocolMapper {
                     })
                     .collect(Collectors.toList()));
 
-            dto.setProgressNotes(noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(p.getProtocolId()).stream()
+            dto.setProgressNotes(notes.stream()
                     .filter(n -> n.getContent() == null || (!n.getContent().startsWith("PHASE_INVOICE_AVAILABLE:")
-                            && !n.getContent().startsWith("SUPPLEMENT_HOLD:")))
+                            && !ProtocolSupplementNotes.internal(n.getContent())))
                     .map(n -> TreatmentProtocolDTO.Note.builder()
                             .noteId(n.getNoteId())
                             .writtenByName(n.getWrittenBy().getFullName())

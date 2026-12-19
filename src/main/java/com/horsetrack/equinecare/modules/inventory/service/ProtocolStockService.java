@@ -14,8 +14,10 @@ public interface ProtocolStockService {
     TreatmentProtocolDTO checkStock(Integer protocolId, StockCheckRequestDTO request);
     TreatmentProtocolDTO dispense(Integer protocolId, java.util.List<Integer> phaseNos);
 
-    /** Kho duyệt thuốc bác sĩ bổ sung khi đang điều trị: đủ thì giữ hàng và lập hóa đơn, thiếu thì ghi thiếu để kho đặt hàng. */
+    /** Chỉ duyệt khi giữ đủ toàn bộ thuốc bổ sung; thiếu bất kỳ món nào thì không lập hóa đơn. */
     TreatmentProtocolDTO reviewSupplements(Integer protocolId);
+
+    TreatmentProtocolDTO reportSupplementShortage(Integer protocolId, Integer holdId, String note);
 
     /**
      * Sau khi đơn nhập gắn với phác đồ được nhận: kiểm tồn lại.

@@ -47,6 +47,8 @@ public class TreatmentProtocolDTO {
     private BigDecimal totalCost;
     private Boolean emergency;            // Cấp cứu (ngựa EMERGENCY hoặc ca CRITICAL): không chờ thanh toán mới cấp phát (BR_17)
     private Boolean pendingSupplement;    // Đang điều trị và có thuốc bổ sung chờ kho cấp
+    private Boolean pendingSupplementReview;
+    private Boolean supplementShortage;
     private Integer awaitingPaymentPhaseNo;      // Đang chờ thanh toán (ON_HOLD_PAYMENT): giai đoạn nào (1 lúc mới cấp thuốc, 2+ sau khi kết thúc giai đoạn trước)
     private String awaitingPaymentPhaseName;
     private String awaitingPaymentInvoiceCode;   // Hóa đơn chủ ngựa cần trả để tiếp tục
@@ -120,6 +122,12 @@ public class TreatmentProtocolDTO {
         private LocalDate eta;
         private Integer purchaseOrderId;
         private String status;       // HELD, SHORT, RELEASED, ISSUED
+        private Boolean supplement;
+        private Integer supplementPhaseNo;
+        private Boolean canReviseSupplement;
+        private String supplementReason;
+        private String supplementDosage;
+        private String supplementReviewNote;
         private String checkedByName;
         private LocalDateTime checkedAt;
         private LocalDateTime issuedAt;      // chỉ có khi status = ISSUED

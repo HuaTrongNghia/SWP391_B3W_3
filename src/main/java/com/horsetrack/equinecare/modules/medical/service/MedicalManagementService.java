@@ -62,6 +62,7 @@ public class MedicalManagementService {
     private final com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling phaseBilling;
     private final com.horsetrack.equinecare.modules.audit.service.AuditTrail auditTrail;
     private final com.horsetrack.equinecare.modules.notification.service.AppNotificationService notifications;
+    private final com.horsetrack.equinecare.modules.inventory.service.StockLedgerService stockLedger;
 
     // ==========================================
     // DANH MỤC THUỐC (chỉ đọc)
@@ -194,7 +195,7 @@ public class MedicalManagementService {
 
     // Hệ thống nhận biết việc cấp thuốc qua các câu ghi chú này, bác sĩ không được tự ghi
     private static void rejectReservedText(String text) {
-        if (text != null && (text.contains("Đã cấp thuốc giai đoạn") || text.contains("SUPPLEMENT_HOLD:") || text.contains("PHASE_INVOICE_AVAILABLE:"))) {
+        if (text != null && (text.contains("Đã cấp thuốc giai đoạn") || text.contains("SUPPLEMENT_") || text.contains("PHASE_INVOICE_AVAILABLE:"))) {
             throw new IllegalArgumentException("Ghi chú không được chứa câu \"Đã cấp thuốc giai đoạn\" vì đây là câu hệ thống dùng khi kho cấp thuốc. Hãy ghi cách khác.");
         }
     }
@@ -236,30 +237,13 @@ public class MedicalManagementService {
 
     /**
      * Thêm thuốc khi phác đồ đang điều trị (không tạo phiên bản mới): cộng vào dòng thuốc của giai đoạn (cùng thuốc thì tăng số lượng),
-     * kho giữ ngay phần bổ sung, chủ ngựa nhận hóa đơn thuốc bổ sung; kho cấp phần bổ sung sau khi chủ ngựa thanh toán (trừ ca cấp cứu).
+     * gửi kho duyệt; chỉ sau khi kho giữ đủ toàn bộ yêu cầu mới lập hóa đơn bổ sung.
      */
     @Transactional(rollbackFor = Exception.class)
     public TreatmentProtocolDTO addItemDuringTreatment(Integer protocolId, ProtocolItemAddRequestDTO request) {
         TreatmentProtocol protocol = findProtocolForUpdate(protocolId);
-        if (!"IN_TREATMENT".equals(protocol.getState())) {
-            throw new IllegalArgumentException("Chỉ thêm thuốc khi phác đồ đang điều trị (IN_TREATMENT). Hiện tại: " + protocol.getState()
-                    + ". Phác đồ chưa cấp thuốc thì tạo phiên bản mới.");
-        }
-        ProtocolPhase phase = protocol.getPhases().stream()
-                .filter(ph -> ph.getPhaseNo().equals(request.getPhaseNo()))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Phác đồ " + protocol.getProtocolCode() + " không có giai đoạn " + request.getPhaseNo() + "."));
-        // Thuốc của giai đoạn chưa cấp sẽ nằm trong hóa đơn giai đoạn đó, thêm ở đây sẽ tính tiền hai lần
-        if (!phaseBilling.dispensedPhases(protocol).contains(phase.getPhaseNo())) {
-            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " chưa được kho cấp thuốc. Chỉ bổ sung thuốc cho giai đoạn đã cấp thuốc.");
-        }
-        if (finishedPhases(protocolId).contains(phase.getPhaseNo())) {
-            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã hoàn thành, không thêm thuốc được.");
-        }
-        LocalDate phaseEnd = phase.getStartDate().plusDays(Math.max(1, phase.getDurationDays()) - 1L);
-        if (phaseEnd.isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã kết thúc ngày " + phaseEnd + ", không thêm thuốc được.");
-        }
+        ProtocolPhase phase = requireSupplementPhase(protocol, request.getPhaseNo());
+        rejectReservedText(request.getReason());
         InventoryItem item = itemRepository.findById(request.getItemId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thuốc/vật tư với ID: " + request.getItemId()));
         if (!com.horsetrack.equinecare.modules.inventory.service.ItemCategories.isMedical(item.getCategory())) {
@@ -270,51 +254,95 @@ public class MedicalManagementService {
         String reason = request.getReason().trim();
         String dosage = StringUtils.hasText(request.getDosage()) ? request.getDosage().trim() : null;
 
-        // Mỗi giai đoạn chỉ có một dòng cho mỗi thuốc (UQ_PI_phase_item): đã có thì tăng số lượng
         ProtocolItem line = phase.getItems().stream()
-                .filter(it -> it.getItem().getItemId().equals(item.getItemId()))
-                .findFirst()
-                .orElse(null);
+                .filter(it -> it.getItem().getItemId().equals(item.getItemId())).findFirst().orElse(null);
         if (line == null) {
-            line = ProtocolItem.builder()
-                    .item(item)
-                    .quantity(qty)
-                    .unitPrice(item.getUnitPrice() != null ? item.getUnitPrice() : BigDecimal.ZERO)
-                    .dosage(dosage)
-                    .build();
+            line = ProtocolItem.builder().item(item).quantity(qty)
+                    .unitPrice(item.getUnitPrice() != null ? item.getUnitPrice() : BigDecimal.ZERO).dosage(dosage).build();
             phase.addItem(line);
         } else {
             line.setQuantity(BigDecimal.valueOf(line.getQuantity() + qty).setScale(2, RoundingMode.HALF_UP).doubleValue());
-            if (dosage != null) {
-                line.setDosage(dosage);
-            }
+            // Liều bổ sung lưu riêng; không ghi đè liều thuốc gốc đã duyệt/cấp.
         }
         protocolRepository.saveAndFlush(protocol);
 
+        var actor = currentUser();
         String qtyText = BigDecimal.valueOf(qty).stripTrailingZeros().toPlainString() + " " + item.getUnit();
-        holdRepository.save(com.horsetrack.equinecare.modules.inventory.entity.StockHold.builder()
-                .protocolId(protocol.getProtocolId())
-                .item(item)
-                .qtyNeeded(qty)
-                .qtyAvailable(0d)
-                .qtyHeld(0d)
-                .status("PENDING_REVIEW")
-                // checked_by bắt buộc trong database: ghi bác sĩ yêu cầu, kho duyệt thì ghi đè
-                .checkedBy(currentUser())
-                .checkedAt(LocalDateTime.now())
-                .build());
-
-        noteRepository.save(ProtocolProgressNote.builder()
-                .protocol(protocol)
-                .writtenBy(currentUser())
-                .writtenAt(LocalDateTime.now())
+        var hold = com.horsetrack.equinecare.modules.inventory.entity.StockHold.builder()
+                .protocolId(protocol.getProtocolId()).item(item).qtyNeeded(qty).qtyAvailable(0d).qtyHeld(0d)
+                .status("PENDING_REVIEW").checkedBy(actor).checkedAt(LocalDateTime.now()).build();
+        holdRepository.save(hold);
+        ProtocolSupplementNotes.register(noteRepository, protocol, hold, phase.getPhaseNo(), reason, dosage, actor);
+        noteRepository.save(ProtocolProgressNote.builder().protocol(protocol).writtenBy(actor).writtenAt(LocalDateTime.now())
                 .content("Chờ kho duyệt thuốc GĐ " + phase.getPhaseNo() + ": " + item.getItemName() + " x " + qtyText
-                        + (dosage != null ? " (" + dosage + ")" : "") + ". Lý do: " + reason)
-                .build());
+                        + (dosage != null ? " (" + dosage + ")" : "") + ". Lý do: " + reason).build());
         auditTrail.record("ADD_PROTOCOL_ITEM", "Protocol_Items", null,
                 "phác đồ " + protocol.getProtocolCode() + " | GĐ " + phase.getPhaseNo() + " | " + item.getItemName() + " x " + qtyText
                         + " | chờ kho duyệt | " + reason);
+        notifications.pushAll(userRepository.findByRoleNameInAndIsActiveTrue(List.of("Warehouse Manager")),
+                "PROTOCOL_SUPPLEMENT_REQUEST", "Yêu cầu thuốc bổ sung " + protocol.getProtocolCode(),
+                "Bác sĩ " + actor.getFullName() + " yêu cầu " + item.getItemName() + " x " + qtyText
+                        + " cho giai đoạn " + phase.getPhaseNo() + ". Lý do: " + reason + ". Vui lòng kiểm kho trước khi duyệt.",
+                "/warehouse");
         return mapper.toDTO(protocol, true);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public TreatmentProtocolDTO reviseSupplement(Integer protocolId, Integer holdId, ProtocolItemAddRequestDTO request) {
+        TreatmentProtocol protocol = findProtocolForUpdate(protocolId);
+        var hold = holdRepository.findById(holdId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bổ sung #" + holdId));
+        if (!protocolId.equals(hold.getProtocolId()) || !Set.of("PENDING_REVIEW", "SHORT").contains(hold.getStatus())) {
+            throw new IllegalArgumentException("Chỉ sửa được yêu cầu bổ sung chưa duyệt hoặc đang thiếu thuốc của phác đồ này.");
+        }
+        var metadata = ProtocolSupplementNotes.read(noteRepository.findByProtocol_ProtocolIdOrderByWrittenAtAsc(protocolId));
+        if (!ProtocolSupplementNotes.isSupplement(hold, metadata)) {
+            throw new IllegalArgumentException("Đây không phải yêu cầu thuốc bổ sung; không được sửa thuốc gốc.");
+        }
+        ProtocolPhase phase = ProtocolSupplementNotes.phase(protocol, hold, metadata);
+        if (!phase.getPhaseNo().equals(request.getPhaseNo())) {
+            throw new IllegalArgumentException("Không chuyển yêu cầu bổ sung sang giai đoạn khác.");
+        }
+        requireSupplementPhase(protocol, phase.getPhaseNo());
+        ProtocolItem previous = phase.getItems().stream()
+                .filter(it -> it.getItem().getItemId().equals(hold.getItem().getItemId())).findFirst().orElseThrow();
+        double remaining = com.horsetrack.equinecare.modules.inventory.service.StockLedgerService.round2(previous.getQuantity() - hold.getQtyNeeded());
+        if (remaining < 0) throw new IllegalArgumentException("Số lượng thuốc cũ không khớp yêu cầu bổ sung, không thể sửa.");
+        if (hold.getQtyHeld() != null && hold.getQtyHeld() > 0) {
+            stockLedger.release(hold.getItem().getItemId(), hold.getQtyHeld(), "PROTOCOL", protocolId,
+                    "Trả phần giữ của yêu cầu bổ sung #" + holdId + " trước khi bác sĩ sửa");
+        }
+        hold.setQtyHeld(0d);
+        hold.setStatus("RELEASED");
+        holdRepository.save(hold);
+        if (remaining == 0) phase.getItems().remove(previous); else previous.setQuantity(remaining);
+        protocolRepository.saveAndFlush(protocol);
+        auditTrail.record("REVISE_PROTOCOL_SUPPLEMENT", "Stock_Holds", "hold_id=" + holdId,
+                "RELEASED; tạo yêu cầu thay thế chờ kho duyệt | " + request.getReason());
+        return addItemDuringTreatment(protocolId, request);
+    }
+
+    private ProtocolPhase requireSupplementPhase(TreatmentProtocol protocol, Integer phaseNo) {
+        if (!"IN_TREATMENT".equals(protocol.getState())) {
+            throw new IllegalArgumentException("Chỉ thêm thuốc khi phác đồ đang điều trị (IN_TREATMENT). Hiện tại: " + protocol.getState()
+                    + ". Phác đồ chưa cấp thuốc thì tạo phiên bản mới.");
+        }
+        ProtocolPhase phase = protocol.getPhases().stream()
+                .filter(ph -> ph.getPhaseNo().equals(phaseNo))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Phác đồ " + protocol.getProtocolCode() + " không có giai đoạn " + phaseNo + "."));
+        // Thuốc của giai đoạn chưa cấp sẽ nằm trong hóa đơn giai đoạn đó, thêm ở đây sẽ tính tiền hai lần
+        if (!phaseBilling.dispensedPhases(protocol).contains(phase.getPhaseNo())) {
+            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " chưa được kho cấp thuốc. Chỉ bổ sung thuốc cho giai đoạn đã cấp thuốc.");
+        }
+        if (finishedPhases(protocol.getProtocolId()).contains(phase.getPhaseNo())) {
+            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã hoàn thành, không thêm thuốc được.");
+        }
+        LocalDate phaseEnd = phase.getStartDate().plusDays(Math.max(1, phase.getDurationDays()) - 1L);
+        if (phaseEnd.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã kết thúc ngày " + phaseEnd + ", không thêm thuốc được.");
+        }
+        return phase;
     }
 
     /**

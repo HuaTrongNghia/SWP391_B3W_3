@@ -52,6 +52,108 @@ class ProtocolStockMedicalFlowTest {
         return new StockCheckRequestDTO(List.of(new StockCheckRequestDTO.Shortage(4, LocalDate.now(), 9)), null);
     }
 
+    @Test void insufficientSupplementCannotBeApprovedOrCreateAnInvoice() {
+        var protocol = protocol(2);
+        protocol.setState("IN_TREATMENT");
+        var hold = StockHold.builder().holdId(31).protocolId(8).item(item).qtyNeeded(3d)
+                .qtyHeld(0d).status("PENDING_REVIEW").build();
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(hold));
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW"))).thenReturn(List.of(hold));
+
+        assertThatThrownBy(() -> service.reviewSupplements(8)).isInstanceOf(RuntimeException.class)
+                .hasMessageContaining("không đủ");
+
+        assertThat(hold.getStatus()).isEqualTo("PENDING_REVIEW");
+        verify(ledger, never()).hold(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+        verify(billing, never()).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+    }
+
+    private StockHold supplement(TreatmentProtocol protocol, int id, int phaseNo, double quantity, String status) {
+        protocol.setState("IN_TREATMENT");
+        protocol.getPhases().forEach(ph -> { ph.setStartDate(LocalDate.now()); ph.setDurationDays(5); });
+        var hold = StockHold.builder().holdId(id).protocolId(8).item(item).qtyNeeded(quantity)
+                .qtyHeld(0d).qtyAvailable(0d).status(status).build();
+        when(notes.findByProtocol_ProtocolIdOrderByWrittenAtAsc(8)).thenReturn(List.of(
+                ProtocolProgressNote.builder().content("SUPPLEMENT_REQUEST:" + id + ":" + phaseNo).build()));
+        when(holds.findById(id)).thenReturn(Optional.of(hold));
+        return hold;
+    }
+
+    @Test void aggregateDemandCannotOvercommitSameMedicineOrInvoicePartOfABatch() {
+        var protocol = protocol(5);
+        var first = supplement(protocol, 31, 1, 3d, "PENDING_REVIEW");
+        var second = supplement(protocol, 32, 2, 3d, "PENDING_REVIEW");
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(first, second));
+        assertThatThrownBy(() -> service.reviewSupplements(8)).hasMessageContaining("không đủ");
+        verify(ledger, never()).hold(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+        verify(billing, never()).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+        assertThat(first.getStatus()).isEqualTo("PENDING_REVIEW");
+    }
+
+    @Test void invoiceUsesRequestedPhaseEvenWhenSameMedicineExistsInOtherPhases() {
+        var protocol = protocol(3);
+        var hold = supplement(protocol, 31, 2, 3d, "PENDING_REVIEW");
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(hold), List.of());
+        service.reviewSupplements(8);
+        assertThat(hold.getStatus()).isEqualTo("HELD");
+        assertThat(hold.getQtyHeld()).isEqualTo(3d);
+        var phase = protocol.getPhases().get(1);
+        verify(billing).issueSupplementInvoice(eq(protocol), same(phase), same(phase.getItems().getFirst()),
+                eq(java.math.BigDecimal.valueOf(3d)), anyString());
+        assertThatThrownBy(() -> service.reviewSupplements(8)).hasMessageContaining("Không có thuốc bổ sung");
+        verify(ledger, times(1)).hold(eq(4), eq(3d), anyString(), eq(8), anyString());
+        verify(billing, times(1)).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+    }
+
+    @Test void warehouseCanReportShortageToVetWithoutBillingOwner() {
+        var protocol = protocol(1);
+        protocol.setVet(com.horsetrack.equinecare.modules.auth.entity.User.builder().userId(12).build());
+        var hold = supplement(protocol, 31, 1, 3d, "PENDING_REVIEW");
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(hold));
+        service.reportSupplementShortage(8, 31, "Chỉ còn một chai, cần đổi thuốc");
+        assertThat(hold.getStatus()).isEqualTo("SHORT");
+        verify(notifications).push(eq(protocol.getVet()), eq("PROTOCOL_SUPPLEMENT_SHORTAGE"), anyString(), contains("đổi thuốc"), eq("/vet"));
+        verify(billing, never()).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+        verify(notes).save(argThat(n -> n.getContent().startsWith("SUPPLEMENT_FEEDBACK:31:")));
+    }
+
+    @Test void sufficientStockOrApprovedRequestCannotBeReportedAsShortage() {
+        var protocol = protocol(3);
+        var hold = supplement(protocol, 31, 1, 3d, "PENDING_REVIEW");
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(hold));
+        assertThatThrownBy(() -> service.reportSupplementShortage(8, 31, "Cần đổi thuốc"))
+                .hasMessageContaining("đã đủ thuốc");
+        hold.setStatus("HELD");
+        assertThatThrownBy(() -> service.reportSupplementShortage(8, 31, "Cần đổi thuốc"))
+                .hasMessageContaining("chưa được duyệt");
+        verifyNoInteractions(notifications);
+    }
+
+    @Test void incomingStockDoesNotApproveUnreviewedSupplementOrBypassInvoice() {
+        var protocol = protocol(10);
+        var hold = supplement(protocol, 31, 1, 3d, "SHORT");
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("SHORT"))).thenReturn(List.of(hold));
+        service.recheckAfterReceipt(8);
+        assertThat(hold.getStatus()).isEqualTo("SHORT");
+        assertThat(hold.getQtyHeld()).isZero();
+        verify(ledger, never()).hold(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+        verify(billing, never()).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+        when(billing.dispensedPhases(protocol)).thenReturn(Set.of(1, 2));
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("HELD", "SHORT"))).thenReturn(List.of(hold));
+        assertThatThrownBy(() -> service.dispense(8, null)).hasMessageContaining("chưa được duyệt đủ");
+        verify(ledger, never()).issueHeldFefo(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+    }
+
+    @Test void ambiguousLegacySupplementCannotBeBilledAgainstAnArbitraryPhase() {
+        var protocol = protocol(3);
+        var hold = supplement(protocol, 31, 1, 3d, "PENDING_REVIEW");
+        when(notes.findByProtocol_ProtocolIdOrderByWrittenAtAsc(8)).thenReturn(List.of());
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("PENDING_REVIEW", "SHORT"))).thenReturn(List.of(hold));
+        assertThatThrownBy(() -> service.reviewSupplements(8)).hasMessageContaining("duy nhất giai đoạn");
+        verify(billing, never()).issueSupplementInvoice(any(), any(), any(), any(), anyString());
+        verify(ledger, never()).hold(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+    }
+
     @Test void allPhasesAreReservedAndApprovedWithoutExtraVetConfirmation() {
         var protocol = protocol(6);
         service.checkStock(8, null);
