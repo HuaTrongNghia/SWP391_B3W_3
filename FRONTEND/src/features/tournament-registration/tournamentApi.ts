@@ -7,6 +7,7 @@ import {
 } from './logic';
 import type { Dossier, EntryHistory, EntryStatus, OwnerAction, OwnerTournament, RaceEntry, RaceTournament, RejectCode, TournamentDraft } from './types';
 import { normalizeName } from '../name-rules';
+import { RACE_CLOCK_HINT, formatRaceClock, parseRaceClock } from './raceClock';
 
 interface HorseRow {
   id: string; name: string; breed: string; sex?: string; age: number; owner: string; trainerId?: string; weightKg?: number | null;
@@ -56,12 +57,7 @@ const mapBeTournament = (t: Record<string, unknown>): RaceTournament => ({
 });
 
 const minute = (v: unknown) => (v ? String(v).slice(0, 16) : '');
-const raceTime = (seconds: unknown) => {
-  if (seconds == null) return '—';
-  const total = Number(seconds);
-  const m = Math.floor(total / 60);
-  return `${m}:${(total - m * 60).toFixed(2).padStart(5, '0')}`;
-};
+const raceTime = formatRaceClock;
 const COMPLAINT_STATUS: Record<string, 'OPEN' | 'ACCEPTED' | 'REJECTED'> = { PENDING: 'OPEN', ACCEPTED: 'ACCEPTED', REJECTED: 'REJECTED' };
 
 const beHistory = (p: Record<string, unknown>): EntryHistory[] => {
@@ -253,10 +249,12 @@ export const tournamentApi = {
     if (rows.some((r) => !Number.isInteger(r.rank) || r.rank < 1)) throw new Error('Thứ hạng là số nguyên ≥ 1.');
     if (rows.some((r) => r.rank > t.slots)) throw new Error(`Thứ hạng không được lớn hơn số suất tối đa của giải (${t.slots}).`);
     if (new Set(ranks).size !== ranks.length) throw new Error('Hai ngựa không cùng thứ hạng.');
-    if (rows.some((r) => !/^\d{1,2}:[0-5]\d\.\d{2}$/.test(r.finishTime))) throw new Error('Thời gian theo dạng m:ss.cc, ví dụ 1:12.55.');
+    const clocks = rows.map((r) => parseRaceClock(r.finishTime));
+    if (clocks.some((c) => !c)) throw new Error(RACE_CLOCK_HINT);
+    const clockOf = (index: number) => clocks[index]!;
     if (USE_BACKEND) {
       const { entries } = await beProposals({ tournamentId: ref(t) });
-      await be.put(`/tournaments/${ref(t)}/results`, rows.map((r) => ({ proposalId: entries.find((e) => e.id === r.entryId)?.beId ?? r.entryId, rank: r.rank, finishTime: r.finishTime })));
+      await be.put(`/tournaments/${ref(t)}/results`, rows.map((r, index) => ({ proposalId: entries.find((e) => e.id === r.entryId)?.beId ?? r.entryId, rank: r.rank, finishTime: clockOf(index).backend })));
       return;
     }
     const entries = await get<RaceEntry[]>(E, { tournamentId: t.id });
@@ -264,11 +262,12 @@ export const tournamentApi = {
       await closeOpenEntries(entries, RESULTS_REASON, actor);
       await http.patch(`${T}/${t.id}`, { isFinished: true });
     }
-    for (const r of rows) {
+    for (const [index, r] of rows.entries()) {
+      const finishTime = clockOf(index).display;
       const e = entries.find((x) => x.id === r.entryId);
       if (!e || e.status !== 'REGISTERED') throw new Error(`${r.entryId} không ở trạng thái đã đăng ký.`);
       const prize = prizeFor(r.rank, t.prizes);
-      await save(e, { status: 'RESULT_RECORDED', result: { rank: r.rank, finishTime: r.finishTime, prize }, history: entry(e, actor.name, `nhập kết quả: hạng ${r.rank} · ${r.finishTime}${prize ? ` · thưởng ${prize.toLocaleString('vi-VN')} ₫` : ''}`, 'success') });
+      await save(e, { status: 'RESULT_RECORDED', result: { rank: r.rank, finishTime, prize }, history: entry(e, actor.name, `nhập kết quả: hạng ${r.rank} · ${finishTime}${prize ? ` · thưởng ${prize.toLocaleString('vi-VN')} ₫` : ''}`, 'success') });
     }
     await http.patch(`${T}/${t.id}`, { status: 'FINISHED', canRecordResults: false });
     await addAudit(actor, { action: 'RECORD_TOURNAMENT_RESULTS', label: 'Nhập kết quả giải', object: `${t.id} · ${t.name}`, area: 'train', to: 'FINISHED' });

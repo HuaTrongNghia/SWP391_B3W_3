@@ -109,7 +109,7 @@ export const ManagerTournamentDetail: React.FC = () => {
         )}
         <div className="ht-table-scroll">
           <table className="ht-table">
-            <thead><tr><th>Ngựa</th><th>Hạng</th><th>Thời gian (m:ss.cc)</th><th>Thưởng</th></tr></thead>
+            <thead><tr><th>Ngựa</th><th>Hạng</th><th>Thời gian (m:ss:cc)</th><th>Thưởng</th></tr></thead>
             <tbody>
               {registered.map((e) => {
                 const r = results[e.id] ?? { rank: '', finishTime: '' };
@@ -118,7 +118,7 @@ export const ManagerTournamentDetail: React.FC = () => {
                   <tr key={e.id}>
                     <td className="strong">{e.horseName}<span className="sub">{e.owner}</span></td>
                     <td><input aria-label={`Hạng ${e.horseName}`} data-testid={`result-rank-${e.id}`} type="number" min={1} className="ht-input" style={{ width: 80 }} value={r.rank} onChange={(ev) => set({ rank: ev.target.value })} /></td>
-                    <td><input aria-label={`Thời gian ${e.horseName}`} data-testid={`result-time-${e.id}`} className="ht-input" style={{ width: 120 }} placeholder="1:12.55" value={r.finishTime} onChange={(ev) => set({ finishTime: ev.target.value })} /></td>
+                    <td><input aria-label={`Thời gian ${e.horseName}`} data-testid={`result-time-${e.id}`} className="ht-input" style={{ width: 120 }} placeholder="1:35:78" value={r.finishTime} onChange={(ev) => set({ finishTime: ev.target.value })} /></td>
                     <td className="ht-mono">{r.rank ? money(prizeFor(Number(r.rank), t.prizes)) : '—'}</td>
                   </tr>
                 );
