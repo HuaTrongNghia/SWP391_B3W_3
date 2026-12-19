@@ -29,6 +29,7 @@ public class MedicalCaseDTO {
     private Integer maxHeartRate; // Dành cho ca từ phiên tập bị dừng (chưa dùng)
     private Integer maxSpeed;
     private String vetResult;     // Kết quả khám / kết luận của bác sĩ
+    private Boolean requiresTreatment; // true: phải hoàn tất phác đồ của ca trước khi hồi phục/đóng ca
     private LocalDateTime createdAt;
     private LocalDateTime closedAt;
 }

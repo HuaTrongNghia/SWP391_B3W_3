@@ -65,6 +65,7 @@ public class MedicalRecoveryService {
                 throw new ConflictException("Cần xác nhận hồi phục ca hiện tại " + latest.getCaseCode() + ", không dùng ca lịch sử để mở khóa.");
         });
         if ("CANCELLED".equals(c.getStatus())) throw new ConflictException("Ca đã hủy, không xác nhận hồi phục.");
+        CaseTreatmentRecoveryPolicy.assertCompletedTreatment(c, protocols.findByCaseId(c.getCaseId()));
         assertNoOpenProtocols(horse);
         if (horse.getMedicalRecoveredAt() != null && Objects.equals(horse.getMedicalRecoveryCaseId(), c.getCaseId())) {
             tryClear(horse, c);

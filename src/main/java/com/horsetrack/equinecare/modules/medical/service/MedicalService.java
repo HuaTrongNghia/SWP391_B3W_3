@@ -229,16 +229,27 @@ public class MedicalService {
     /** Bác sĩ ghi nhận kết quả khám và hướng xử lý: ca chuyển sang MONITORING, gán cho bác sĩ đang đăng nhập. */
     @Transactional
     public MedicalCaseDTO processVetAction(VetActionRequestDTO dto) {
-        VetCase vetCase = findCase(dto.getCaseId());
+        VetCase vetCase = findCaseForUpdate(dto.getCaseId());
         if ("CLOSED".equals(vetCase.getStatus()) || "CANCELLED".equals(vetCase.getStatus())) {
             throw new IllegalArgumentException("Ca " + vetCase.getCaseCode() + " đã đóng, không thể ghi nhận thêm.");
         }
+        boolean previouslyRequired = CaseTreatmentRecoveryPolicy.requiresTreatment(vetCase);
+        if (previouslyRequired && Boolean.FALSE.equals(dto.getRequiresTreatment())) {
+            CaseTreatmentRecoveryPolicy.assertCompletedTreatment(vetCase, protocolRepository.findByCaseId(vetCase.getCaseId()));
+        }
+        if (dto.getRequiresTreatment() != null) vetCase.setRequiresTreatment(dto.getRequiresTreatment());
+        else if (previouslyRequired) vetCase.setRequiresTreatment(true);
         String result = "Kết quả khám: " + dto.getVetNotes().trim()
                 + (StringUtils.hasText(dto.getTreatmentDirection()) ? " | Hướng xử lý: " + dto.getTreatmentDirection().trim() : "");
         vetCase.setOutcome(result.length() > 1000 ? result.substring(0, 1000) : result);
         vetCase.setAssignedVet(currentUser());
         vetCase.setStatus("MONITORING");
         vetCaseRepository.save(vetCase);
+        if (Boolean.TRUE.equals(vetCase.getRequiresTreatment())) {
+            vetCase.getHorse().setMedicalRecoveredAt(null);
+            vetCase.getHorse().setMedicalRecoveryCaseId(null);
+            horseRepository.save(vetCase.getHorse());
+        }
         if (Boolean.FALSE.equals(dto.getRequiresTreatment())) {
             return closeCase(dto.getCaseId(), result + " | Tiếp tục theo dõi tình trạng");
         }
@@ -254,11 +265,13 @@ public class MedicalService {
     /** Bác sĩ đóng ca khi không cần điều trị thêm (SRS màn hình 60). */
     @Transactional
     public MedicalCaseDTO closeCase(String caseRef, String outcome) {
-        VetCase vetCase = findCase(caseRef);
+        VetCase vetCase = findCaseForUpdate(caseRef);
         if ("CLOSED".equals(vetCase.getStatus()) || "CANCELLED".equals(vetCase.getStatus())) {
             throw new IllegalArgumentException("Ca " + vetCase.getCaseCode() + " đã đóng trước đó.");
         }
-        TreatmentProtocol openProtocol = protocolRepository.findByCaseId(vetCase.getCaseId()).stream()
+        List<TreatmentProtocol> caseProtocols = protocolRepository.findByCaseId(vetCase.getCaseId());
+        CaseTreatmentRecoveryPolicy.assertCompletedTreatment(vetCase, caseProtocols);
+        TreatmentProtocol openProtocol = caseProtocols.stream()
                 .filter(p -> !PROTOCOL_FINISHED.contains(p.getState()))
                 .findFirst()
                 .orElse(null);
@@ -283,6 +296,15 @@ public class MedicalService {
             incidentHandler.resolveWaitingVet(horse, false, outcome);
         }
         return toCaseDTO(saved);
+    }
+
+    // Cùng thứ tự khóa ngựa -> ca như luồng xác nhận hồi phục, tránh hai thao tác chạy chéo nhau.
+    private VetCase findCaseForUpdate(String caseRef) {
+        VetCase initial = findCase(caseRef);
+        horseRepository.findByIdForUpdate(initial.getHorse().getHorseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ngựa."));
+        return vetCaseRepository.findByIdForUpdate(initial.getCaseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ca khám."));
     }
 
     // Nhận mã ca (C-0001) hoặc ID số
@@ -322,6 +344,7 @@ public class MedicalService {
                 .reportedByName(c.getReportedBy().getFullName())
                 .assignedVetName(c.getAssignedVet() != null ? c.getAssignedVet().getFullName() : null)
                 .vetResult(c.getOutcome())
+                .requiresTreatment(CaseTreatmentRecoveryPolicy.requiresTreatment(c))
                 .createdAt(c.getReportedAt())
                 .closedAt(c.getClosedAt())
                 .build();

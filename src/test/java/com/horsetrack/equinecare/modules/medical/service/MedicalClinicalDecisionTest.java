@@ -40,6 +40,7 @@ class MedicalClinicalDecisionTest {
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("vet", null, List.of()));
         when(users.findByUsername("vet")).thenReturn(Optional.of(vet));
         when(cases.findByCaseCode("C-0007")).thenReturn(Optional.of(c));
+        when(cases.findByIdForUpdate(7)).thenReturn(Optional.of(c));
         when(cases.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(horses.findByIdForUpdate(10)).thenReturn(Optional.of(horse));
     }
@@ -49,6 +50,7 @@ class MedicalClinicalDecisionTest {
         service.processVetAction(VetActionRequestDTO.builder().caseId("C-0007")
                 .vetNotes("Chưa ghi nhận dấu hiệu cần điều trị").requiresTreatment(false).build());
         assertThat(c.getStatus()).isEqualTo("CLOSED");
+        assertThat(c.getRequiresTreatment()).isFalse();
         assertThat(c.getOutcome()).contains("Tiếp tục theo dõi");
         assertThat(horse.getIsLocked()).isFalse();
         verify(training, never()).onHorseLocked(any(), any());
@@ -61,9 +63,26 @@ class MedicalClinicalDecisionTest {
         service.processVetAction(VetActionRequestDTO.builder().caseId("C-0007")
                 .vetNotes("Cần điều trị chấn thương").requiresTreatment(true).build());
         assertThat(c.getStatus()).isEqualTo("MONITORING");
+        assertThat(c.getRequiresTreatment()).isTrue();
         assertThat(horse.getIsLocked()).isTrue();
         assertThat(horse.getMedicalRecoveredAt()).isNull();
         assertThat(horse.getMedicalRecoveryCaseId()).isNull();
         verify(training).onHorseLocked(eq(horse), contains("Cần điều trị"));
+    }
+
+    @Test void treatmentConclusionCannotBeBypassedThroughCloseOrChangingToNoTreatment() {
+        c.setRequiresTreatment(true);
+        c.setAssignedVet(vet);
+        c.setStatus("MONITORING");
+        horse.setIsLocked(true);
+        assertThatThrownBy(() -> service.closeCase("C-0007", "Ngựa đã khỏe"))
+                .isInstanceOf(com.horsetrack.equinecare.common.exception.ConflictException.class)
+                .hasMessageContaining("phác đồ");
+        assertThatThrownBy(() -> service.processVetAction(VetActionRequestDTO.builder().caseId("C-0007")
+                .vetNotes("Đổi sang theo dõi").requiresTreatment(false).build()))
+                .isInstanceOf(com.horsetrack.equinecare.common.exception.ConflictException.class);
+        assertThat(c.getRequiresTreatment()).isTrue();
+        assertThat(c.getStatus()).isEqualTo("MONITORING");
+        verify(cases, never()).save(any());
     }
 }

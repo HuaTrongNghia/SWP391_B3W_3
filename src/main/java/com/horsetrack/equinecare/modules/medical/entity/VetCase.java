@@ -61,6 +61,10 @@ public class VetCase {
     @Column(name = "outcome", length = 1000)
     private String outcome;
 
+    // Kết luận khám lưu riêng, không suy đoán từ nội dung chẩn đoán.
+    @Column(name = "requires_treatment")
+    private Boolean requiresTreatment;
+
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 }

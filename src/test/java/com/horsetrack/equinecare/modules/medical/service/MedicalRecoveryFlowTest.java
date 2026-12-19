@@ -208,6 +208,20 @@ class MedicalRecoveryFlowTest {
         verifyNoInteractions(training);
     }
 
+    @Test void examinedTreatmentCaseCannotRecoverWithoutItsOwnCompletedProtocol() {
+        c.setAssignedVet(vet);
+        when(protocols.search(null, 10)).thenReturn(List.of());
+        when(protocols.findByCaseId(7)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn"))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("phác đồ");
+        assertThat(horse.getIsLocked()).isTrue();
+        assertThat(horse.getMedicalRecoveredAt()).isNull();
+        assertThat(c.getStatus()).isEqualTo("MONITORING");
+        verify(cases, never()).saveAndFlush(any());
+        verifyNoInteractions(training);
+    }
+
     @Test void openCaseWithoutProtocolCanRecoverAndUnlock() {
         when(protocols.search(null, 10)).thenReturn(List.of());
         when(protocols.findByCaseId(7)).thenReturn(List.of());
@@ -221,6 +235,46 @@ class MedicalRecoveryFlowTest {
         assertThat(result.totalOutstanding()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(c.getStatus()).isEqualTo("CLOSED");
         verify(training).onHorseUnlocked(horse);
+    }
+
+    @Test void requiredTreatmentWithOnlyCancelledOrSupersededPlansCannotRecover() {
+        c.setRequiresTreatment(true);
+        for (String state : List.of("CANCELLED", "SUPERSEDED")) {
+            protocol.setState(state);
+            assertThatThrownBy(() -> service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn"))
+                    .isInstanceOf(ConflictException.class).hasMessageContaining("hoàn thành phác đồ");
+        }
+        assertThat(c.getStatus()).isEqualTo("MONITORING");
+        verifyNoInteractions(training);
+    }
+
+    @Test void completedProtocolOfAnotherCaseDoesNotSatisfyRequiredTreatment() {
+        c.setRequiresTreatment(true);
+        protocol.setCaseId(6);
+        assertThatThrownBy(() -> service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn"))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("phác đồ điều trị của ca này");
+        assertThat(horse.getMedicalRecoveredAt()).isNull();
+    }
+
+    @Test void requiredTreatmentCannotRecoverWhileProtocolIsStillRunning() {
+        c.setRequiresTreatment(true);
+        protocol.setState("IN_TREATMENT");
+        assertThatThrownBy(() -> service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn"))
+                .isInstanceOf(ConflictException.class);
+        assertThat(horse.getIsLocked()).isTrue();
+        verifyNoInteractions(training);
+    }
+
+    @Test void requiredTreatmentCompletedCanRecoverBeforePaymentButKeepsLock() {
+        c.setRequiresTreatment(true);
+        var result = service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn");
+        assertThat(c.getStatus()).isEqualTo("CLOSED");
+        assertThat(result.clinicallyRecoveredAt()).isNotNull();
+        assertThat(result.trainingLocked()).isTrue();
+        assertThat(result.clearanceStatus()).isEqualTo("WAITING_PAYMENT");
+        invoice.setPaymentStatus("PAID");
+        service.afterPayment(new ProtocolPaymentSettledEvent(12));
+        assertThat(horse.getIsLocked()).isFalse();
     }
 
     @Test void directLockWithoutAnyCaseOrProtocolCanUnlock() {
