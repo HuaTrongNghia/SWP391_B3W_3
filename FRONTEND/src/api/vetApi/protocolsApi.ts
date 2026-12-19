@@ -7,6 +7,7 @@ import { dateKey, isDate } from './dates';
 import { get, nextId, now, min, addHistory, lastEta, phaseRequiredBy, stockShort, watchFields, saveProtocol, goTo, releaseHeld } from './shared';
 import { ITEM_ADDABLE, withAddedItems, type ItemAddition } from './labels';
 import { phaseIsPaid, phaseProgressOf, phaseReadyToStart, type PhaseProgress } from '../../features/protocol-phases/phaseState';
+import { MONITOR_ONLY_TEXT, isMonitorOnly } from '../../features/case-protocol-gate';
 
 export const protocolsApi = {
   async getProtocols() {
@@ -49,6 +50,7 @@ export const protocolsApi = {
     const vetCase = await get<VetCase>(`/vetCases/${input.caseId}`).catch(() => { throw new Error('Chọn ca khám cho phác đồ.'); });
     if (vetCase.horseId !== horse.id) throw new Error('Ca khám không thuộc ngựa này.');
     if (vetCase.status === 'CLOSED') throw new Error('Ca khám đã đóng.');
+    if (!input.replaces && isMonitorOnly(vetCase, horse)) throw new Error(MONITOR_ONLY_TEXT);
     const diagnosis = min(input.diagnosis, 5, 'Chẩn đoán');
     if (!input.phases.length) throw new Error('Phác đồ cần ít nhất 1 giai đoạn.');
     input.phases.forEach((ph, i) => {
