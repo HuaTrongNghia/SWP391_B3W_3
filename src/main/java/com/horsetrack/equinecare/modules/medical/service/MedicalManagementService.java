@@ -167,9 +167,12 @@ public class MedicalManagementService {
             throw new IllegalArgumentException("Phiên bản mới phải cùng ngựa với phác đồ cũ (horseId = " + old.getHorse().getHorseId() + ").");
         }
 
+        // Đơn đã thanh toán thì giữ nguyên, không thay và không hoàn tiền: cần thêm thuốc thì bổ sung và trả thêm phần mới
+        if (phaseBilling.hasPaidPhaseInvoice(old)) {
+            throw new IllegalArgumentException("Chủ ngựa đã thanh toán phác đồ " + old.getProtocolCode()
+                    + " nên không thay được đơn cũ. Sau khi kho cấp thuốc, hãy bấm \"Bổ sung thuốc\" để thêm thuốc; chủ ngựa chỉ trả thêm phần mới.");
+        }
         protocolStockService.releaseHolds(old.getProtocolId(), "Trả hàng do phác đồ " + old.getProtocolCode() + " có phiên bản mới");
-        // Chủ ngựa đã trả cho bản cũ mà chưa cấp thuốc: hoàn tiền, bản mới lập hóa đơn riêng.
-        phaseBilling.refundPaidPhaseInvoices(old, "Phác đồ được thay bằng phiên bản mới");
         // BR_F3_07: Hủy hóa đơn chưa thanh toán khi thay phiên bản phác đồ.
         phaseBilling.cancelOpenPhaseInvoices(old, false, "Phác đồ " + old.getProtocolCode() + " có phiên bản mới");
         old.setState("SUPERSEDED");

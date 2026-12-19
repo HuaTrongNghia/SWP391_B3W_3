@@ -87,24 +87,16 @@ public class StockLedgerService {
         InventoryItem item = lockItem(itemId);
         double onHand = value(item.getCurrentStock());
         double held = value(item.getHeldStock());
-        boolean disposing = "DISPOSE".equals(txType);
-        // Hàng hết hạn chỉ được hủy (DISPOSE), không được cấp dùng
-        double expired = disposing ? 0 : expiredQuantity(itemId);
-        double available = round2(onHand - held - expired);
+        double available = onHand - held;
         if (quantity > available) {
             throw new IllegalArgumentException(String.format(
                     "Không đủ hàng khả dụng của %s. Đang có: %s, đang giữ: %s, khả dụng: %s, yêu cầu: %s.",
-                    item.getItemName(), fmt(onHand), fmt(held), fmt(available), fmt(quantity))
-                    + (expired > 0 ? " Có " + fmt(expired) + " đã hết hạn dùng, không được cấp." : ""));
+                    item.getItemName(), fmt(onHand), fmt(held), fmt(available), fmt(quantity)));
         }
 
         InventoryLot lot = null;
         if (lotNo != null && !lotNo.isBlank()) {
             lot = findLot(item, lotNo);
-            if (!disposing && isExpired(lot)) {
-                throw new IllegalArgumentException("Lô " + lotNo + " của " + item.getItemName() + " đã hết hạn dùng ngày "
-                        + lot.getExpiryDate() + ", không được cấp.");
-            }
             if (quantity > value(lot.getQuantity())) {
                 throw new IllegalArgumentException("Lô " + lotNo + " chỉ còn " + fmt(lot.getQuantity())
                         + ", không đủ để xuất " + fmt(quantity) + ".");
@@ -113,7 +105,7 @@ public class StockLedgerService {
             lot = lotRepository.save(lot);
         } else {
             // Không chỉ định lô: trừ lô gần hết hạn trước để tổng các lô không vượt tồn kho
-            lot = takeFromLots(itemId, quantity, disposing);
+            lot = takeFromLots(itemId, quantity);
         }
         return applyChange(item, lot, txType, quantity, -quantity, refType, refId, note);
     }
@@ -159,7 +151,7 @@ public class StockLedgerService {
             double inLots = stockedLots(itemId).stream().mapToDouble(l -> value(l.getQuantity())).sum();
             double excess = round2(inLots - newOnHand);
             if (excess > 0) {
-                lot = takeFromLots(itemId, excess, true);
+                lot = takeFromLots(itemId, excess);
             }
         }
         return applyChange(item, lot, "ADJUST", delta, delta, refType, refId, note);
@@ -169,10 +161,10 @@ public class StockLedgerService {
     // GIỮ HÀNG CHO PHÁC ĐỒ (Stock_Holds)
     // ==========================================
 
-    /** Khả dụng (đang có - đang giữ - hết hạn) của vật tư, đã khóa dòng. */
+    /** Khả dụng (đang có - đang giữ) của vật tư, đã khóa dòng. */
     public double availableLocked(Integer itemId) {
         InventoryItem item = lockItem(itemId);
-        return round2(value(item.getCurrentStock()) - value(item.getHeldStock()) - expiredQuantity(itemId));
+        return value(item.getCurrentStock()) - value(item.getHeldStock());
     }
 
     /** Giữ hàng cho phác đồ: tăng held_stock, tồn kho đang có không đổi. */
@@ -182,7 +174,7 @@ public class StockLedgerService {
             throw new IllegalArgumentException("Số lượng giữ phải lớn hơn 0.");
         }
         InventoryItem item = lockItem(itemId);
-        double available = round2(value(item.getCurrentStock()) - value(item.getHeldStock()) - expiredQuantity(itemId));
+        double available = value(item.getCurrentStock()) - value(item.getHeldStock());
         if (quantity > available) {
             throw new IllegalArgumentException(String.format("Không đủ hàng khả dụng của %s để giữ. Khả dụng: %s, cần giữ: %s.",
                     item.getItemName(), fmt(available), fmt(quantity)));
@@ -233,13 +225,8 @@ public class StockLedgerService {
             throw new IllegalArgumentException(String.format("Số lượng đã giữ của %s không khớp (đang giữ %s, đang có %s, cần cấp %s).",
                     item.getItemName(), fmt(held), fmt(onHand), fmt(quantity)));
         }
-        double expired = expiredQuantity(itemId);
-        if (quantity > round2(onHand - expired) + 0.001) {
-            throw new IllegalArgumentException(String.format("%s chỉ còn %s còn hạn dùng (%s đã hết hạn), không đủ để cấp %s.",
-                    item.getItemName(), fmt(round2(onHand - expired)), fmt(expired), fmt(quantity)));
-        }
         item.setHeldStock(round2(held - quantity));
-        java.util.List<InventoryLot> lots = stockedLots(itemId).stream().filter(l -> !isExpired(l)).toList();
+        java.util.List<InventoryLot> lots = stockedLots(itemId);
         java.util.List<StockTransaction> result = new java.util.ArrayList<>();
         double remaining = round2(quantity);
         for (InventoryLot lot : lots) {
@@ -313,10 +300,6 @@ public class StockLedgerService {
         }
     }
 
-    private static boolean isExpired(InventoryLot lot) {
-        return lot.getExpiryDate() != null && lot.getExpiryDate().isBefore(LocalDate.now());
-    }
-
     // Các lô còn hàng, hạn dùng gần nhất trước, lô không có hạn dùng sau cùng. Gọi sau khi đã khóa vật tư.
     private java.util.List<InventoryLot> stockedLots(Integer itemId) {
         java.util.List<InventoryLot> lots = lotRepository.findByItem_ItemIdOrderByExpiryDateAscLotIdAsc(itemId);
@@ -328,20 +311,13 @@ public class StockLedgerService {
                 .toList();
     }
 
-    private double expiredQuantity(Integer itemId) {
-        return round2(stockedLots(itemId).stream().filter(StockLedgerService::isExpired).mapToDouble(l -> value(l.getQuantity())).sum());
-    }
-
     // Trừ dần các lô; trả về lô nếu cả số lượng lấy từ đúng một lô, ngược lại null (phần không có lô vẫn trừ ở tồn kho)
-    private InventoryLot takeFromLots(Integer itemId, double quantity, boolean includeExpired) {
+    private InventoryLot takeFromLots(Integer itemId, double quantity) {
         double remaining = round2(quantity);
         java.util.List<InventoryLot> used = new java.util.ArrayList<>();
         for (InventoryLot lot : stockedLots(itemId)) {
             if (remaining <= 0) {
                 break;
-            }
-            if (!includeExpired && isExpired(lot)) {
-                continue;
             }
             double take = round2(Math.min(remaining, value(lot.getQuantity())));
             lot.setQuantity(round2(lot.getQuantity() - take));

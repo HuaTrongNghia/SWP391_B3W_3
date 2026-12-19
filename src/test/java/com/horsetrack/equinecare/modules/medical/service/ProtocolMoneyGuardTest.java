@@ -60,6 +60,17 @@ class ProtocolMoneyGuardTest {
         assertThat(protocol.getState()).isEqualTo("CANCELLED");
     }
 
+    @Test void paidProtocolIsNeitherReplacedNorRefunded() {
+        protocol.setState("STOCK_AVAILABLE");
+        protocol.setHorse(com.horsetrack.equinecare.modules.horse.entity.Horse.builder().horseId(3).build());
+        when(billing.hasPaidPhaseInvoice(protocol)).thenReturn(true);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createNewVersion(7, ProtocolCreateRequestDTO.builder().horseId(3).build()))
+                .withMessageContaining("Bổ sung thuốc");
+        assertThat(protocol.getState()).isEqualTo("STOCK_AVAILABLE");
+        verify(billing, never()).refundPaidPhaseInvoices(any(), anyString());
+        verify(stock, never()).releaseHolds(anyInt(), anyString());
+    }
+
     @Test void medicineCannotBeAddedToAPhaseNotDispensedYet() {
         protocol.setState("IN_TREATMENT");
         when(billing.dispensedPhases(protocol)).thenReturn(Set.of(1));
