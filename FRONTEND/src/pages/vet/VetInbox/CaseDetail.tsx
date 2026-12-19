@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { HEALTH_LABEL, TrainingSession } from '../../../api/trainerApi';
 import { CASE_LABEL, isOpenProtocol, Protocol, PROTOCOL_LABEL, SEVERITY_LABEL, SOURCE_LABEL, VetCase, VetHorse } from '../../../api/vetApi';
 import { Icon } from '../../../components/ui/Icon';
-import { Badge, Callout, Panel, useToast } from '../../../components/ui/Ht';
+import { Badge, Callout, Panel } from '../../../components/ui/Ht';
 import { SeverityTag } from '../../../components/vet/VetParts';
 import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
 import { TrainingReplayButton } from '../../../features/training-replay';
+import { isMonitorOnly, protocolBlockReason } from '../../../features/case-protocol-gate';
 
 interface Props {
   vetCase: VetCase; horse: VetHorse; session?: TrainingSession; protocol?: Protocol;
@@ -14,11 +15,12 @@ interface Props {
 }
 
 export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protocol, onExam, onClose, onLock }) => {
-  const toast = useToast();
   const [summaryOpen, setSummaryOpen] = useState(false);
   const maxHr = session?.readings.length ? Math.max(...session.readings.map((r) => r.hr)) : null;
   const maxSpeed = session?.readings.length ? Math.max(...session.readings.map((r) => r.speed)) : null;
   const hasOpenProto = !!protocol && isOpenProtocol(protocol);
+  const blocked = protocolBlockReason(c, horse);
+  const monitorOnly = isMonitorOnly(c, horse);
 
   return (
     <Panel as="h3" title={<span className="ht-mono" style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 400 }}>Ca khám #{c.id}</span>}
@@ -63,10 +65,13 @@ export const CaseDetail: React.FC<Props> = ({ vetCase: c, horse, session, protoc
               title={horse.trainingLocked ? 'Ngựa đã bị khóa huấn luyện' : undefined}><Icon name="lock" />{horse.trainingLocked ? 'Đã khóa' : 'Khóa huấn luyện'}</button>
             {protocol && protocol.state !== 'CANCELLED'
               ? <button data-testid="create-protocol-btn" type="button" className="ht-btn ht-btn--primary ht-btn--block" disabled title={`Ca này đã có phác đồ ${protocol.id}; chỉ tạo lại sau khi hủy phác đồ của ca.`}>{`Đã có phác đồ ${protocol.id}`}</button>
-              : <Link className="ht-btn ht-btn--primary ht-btn--block" to={`/vet/protocols/new?horse=${horse.id}&case=${c.id}`} aria-disabled={!c.exam}
-                  data-testid="create-protocol-btn"
-                  onClick={(e) => { if (!c.exam) { e.preventDefault(); toast('Khám & kết luận cần điều trị trước khi lập phác đồ.'); } }}><Icon name="file" />Tạo phác đồ điều trị</Link>}
+              : blocked
+                ? <button data-testid="create-protocol-btn" type="button" className="ht-btn ht-btn--primary ht-btn--block" disabled title={blocked}><Icon name="file" />{monitorOnly ? 'Đang theo dõi · chưa cần phác đồ' : 'Tạo phác đồ điều trị'}</button>
+                : <Link className="ht-btn ht-btn--primary ht-btn--block" to={`/vet/protocols/new?horse=${horse.id}&case=${c.id}`} data-testid="create-protocol-btn"><Icon name="file" />Tạo phác đồ điều trị</Link>}
           </div>
+        )}
+        {c.status !== 'CLOSED' && blocked && !(protocol && protocol.state !== 'CANCELLED') && (
+          <Callout tone="info" icon="info" testId="create-protocol-blocked">{blocked}</Callout>
         )}
         <button type="button" className="ht-btn ht-btn--ghost ht-btn--sm" data-testid="case-summary-open-btn" onClick={() => setSummaryOpen(true)}>
           <Icon name="receipt" size={14} />Xem tổng kết ca & chi phí điều trị

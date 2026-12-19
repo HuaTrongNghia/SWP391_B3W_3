@@ -4,7 +4,8 @@ import { signIn } from './support';
 test('the feed unit stays inside the quantity box of a nutrition line', async ({ page }) => {
   await signIn(page, 'HeadTrainer', 'Trần Đức Hùng');
   await page.evaluate(async () => {
-    await import(/* @vite-ignore */ '/src/features/nutrition-plan/nutritionSpot.css');
+    const stylesheet = '/src/features/nutrition-plan/nutritionSpot.css';
+    await import(/* @vite-ignore */ stylesheet);
     const row = document.createElement('div');
     row.className = 'ht';
     row.style.cssText = 'display:grid;grid-template-columns:96px minmax(0,1fr) 150px 36px;gap:8px;width:740px;padding:20px';
