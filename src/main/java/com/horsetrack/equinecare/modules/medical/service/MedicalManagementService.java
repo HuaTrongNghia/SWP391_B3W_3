@@ -299,6 +299,8 @@ public class MedicalManagementService {
                 .qtyAvailable(0d)
                 .qtyHeld(0d)
                 .status("PENDING_REVIEW")
+                // checked_by bắt buộc trong database: ghi bác sĩ yêu cầu, kho duyệt thì ghi đè
+                .checkedBy(currentUser())
                 .checkedAt(LocalDateTime.now())
                 .build());
 

@@ -24,6 +24,8 @@ class ProtocolMoneyGuardTest {
     @Mock ProtocolStockService stock;
     @Mock ProtocolPhaseBilling billing;
     @Mock TreatmentProtocolMapper mapper;
+    @Mock com.horsetrack.equinecare.modules.auth.repository.UserRepository users;
+    @Mock com.horsetrack.equinecare.modules.audit.service.AuditTrail audit;
     @InjectMocks MedicalManagementService service;
     AutoCloseable mocks;
     final TreatmentProtocol protocol = TreatmentProtocol.builder().protocolId(7).protocolCode("PD-0007").state("ON_HOLD_PAYMENT").build();
@@ -78,6 +80,25 @@ class ProtocolMoneyGuardTest {
         request.setPhaseNo(2); request.setItemId(4); request.setQuantity(2d); request.setReason("Cần thêm");
         assertThatIllegalArgumentException().isThrownBy(() -> service.addItemDuringTreatment(7, request)).withMessageContaining("chưa được kho cấp thuốc");
         verify(holds, never()).save(any());
+    }
+
+    @Test void supplementHoldRecordsWhoAskedBecauseTheColumnIsRequired() {
+        protocol.setState("IN_TREATMENT");
+        when(billing.dispensedPhases(protocol)).thenReturn(Set.of(1));
+        when(items.findById(4)).thenReturn(Optional.of(com.horsetrack.equinecare.modules.inventory.entity.InventoryItem.builder()
+                .itemId(4).itemName("Meloxicam").category("MEDICINE").unit("chai").build()));
+        var vet = com.horsetrack.equinecare.modules.auth.entity.User.builder().username("vet").build();
+        when(users.findByUsername("vet")).thenReturn(Optional.of(vet));
+        var request = new ProtocolItemAddRequestDTO();
+        request.setPhaseNo(1); request.setItemId(4); request.setQuantity(2d); request.setReason("Cần thêm");
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("vet", null));
+        try {
+            service.addItemDuringTreatment(7, request);
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+        verify(holds).save(argThat(h -> h.getCheckedBy() == vet && "PENDING_REVIEW".equals(h.getStatus())));
     }
 
     @Test void progressNoteCannotImitateTheDispensingRecord() {
