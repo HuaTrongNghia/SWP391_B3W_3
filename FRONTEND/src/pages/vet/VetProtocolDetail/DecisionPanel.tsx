@@ -7,7 +7,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Callout, money, Panel } from '../../../components/ui/Ht';
 import { HorseBadges } from '../../../components/trainer/TrainerParts';
 import type { ProtocolAction } from './ActionDialog';
-import { currentPhaseOf, phaseProgressOf, phaseReadyToStart } from '../../../features/protocol-phases/phaseState';
+import { currentPhaseOf, phaseBillingOf, phaseProgressOf, phaseReadyToStart } from '../../../features/protocol-phases/phaseState';
 
 interface Props { protocol: Protocol; horse: VetHorse; vetCase: VetCase | null; onAction: (a: ProtocolAction) => void; onNewVersion: () => void; onAddItems: () => void; onRecoverCase?: () => void; onOpenSummary?: () => void; onReload: () => void }
 
@@ -15,6 +15,7 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
   const actor = useActor();
   const { busy, error, run } = useAction();
   const short = stockShort(p);
+  const paid = phaseBillingOf(p).some((b) => b.status === 'PAID');
   const phaseProgress = phaseProgressOf(p);
   const currentPhase = currentPhaseOf(p);
   const currentPhaseState = currentPhase ? phaseProgress.find((item) => item.phaseNo === currentPhase.phaseNo) : undefined;
@@ -50,7 +51,7 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
           <Callout tone="danger" icon="warn" title={p.state === 'STOCK_SHORTAGE' ? 'Kho báo thiếu vật tư' : 'Cần đánh giá lại'}>
             {short.map((l) => <div key={l.itemId}>{l.name}: thiếu {l.short} {l.unit}{l.eta ? ` · về ${l.eta}` : ' · chưa có ngày về'}</div>)}
           </Callout>
-          {btn('ht-btn--primary', 'refresh', 'Đổi thuốc — tạo phiên bản mới', onNewVersion)}
+          {!paid && btn('ht-btn--primary', 'refresh', 'Đổi thuốc — tạo phiên bản mới', onNewVersion)}
           <button type="button" className="ht-btn ht-btn--secondary ht-btn--block" data-testid="protocol-wait-btn" onClick={() => onAction('wait')}>
             <Icon name="clock" />{p.state === 'STOCK_SHORTAGE' ? 'Chờ nhập hàng' : 'Tiếp tục chờ hàng'}
           </button>
@@ -58,7 +59,7 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
 
         {p.state === 'WAITING_RESTOCK' && <>
           <Callout tone={etaLate ? 'danger' : 'info'} icon="truck">Chờ hàng về <b>{p.wait?.eta}</b>{etaLate && ` — sau mốc cần thuốc ${p.requiredBy}`}. Khi kho nhập đủ, phác đồ chuyển sang đủ hàng và nút xác nhận mới hiện.</Callout>
-          {btn('ht-btn--secondary', 'refresh', 'Đổi thuốc — tạo phiên bản mới', onNewVersion)}
+          {!paid && btn('ht-btn--secondary', 'refresh', 'Đổi thuốc — tạo phiên bản mới', onNewVersion)}
         </>}
 
         {p.state === 'STOCK_AVAILABLE' && <>
@@ -101,7 +102,9 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
 
         {p.state !== 'DRAFT' && ITEM_ADDABLE.includes(p.state) && (
           <>
-            <button type="button" className="ht-btn ht-btn--secondary ht-btn--block" data-testid="add-items-btn" onClick={onAddItems}><Icon name="box" />Thêm vật tư / thuốc</button>
+            {paid
+              ? <Callout tone="info" testId="protocol-paid-no-replace">Chủ ngựa đã thanh toán đơn này nên không thay đơn cũ. Sau khi kho cấp thuốc, bấm “Bổ sung thuốc” để thêm; chủ ngựa chỉ trả thêm phần mới.</Callout>
+              : <button type="button" className="ht-btn ht-btn--secondary ht-btn--block" data-testid="add-items-btn" onClick={onAddItems}><Icon name="box" />Thêm vật tư / thuốc</button>}
             <button type="button" className="ht-btn ht-btn--ghost ht-btn--block" data-testid="cancel-protocol-btn" onClick={() => onAction('cancel')} style={{ color: 'var(--danger-ink)' }}><Icon name="ban" />Hủy phác đồ</button>
           </>
         )}
