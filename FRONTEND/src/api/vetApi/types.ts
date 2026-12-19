@@ -27,12 +27,17 @@ export interface StockLine {
   itemId: string; phaseNo?: number; phasesUsed?: number[]; earliestStartDate?: string | null; name: string; unit: string; need: number; available: number; held: number; short: number;
   eta: string | null; lot: string | null; expiry: string | null; shipment?: string; issued?: boolean; status?: string | null;
 }
+export interface Supplement {
+  holdId: number; itemId: string; name: string; unit: string; need: number; held: number; status: string; phaseNo: number | null;
+  canRevise: boolean; reason?: string | null; dosage?: string | null; reviewNote?: string | null; unitPrice?: number; invoiceId?: string;
+}
 export interface Protocol {
   id: string; version: number; replaces: string | null; supersededBy: string | null;
   horseId: string; horse: string; caseId: string; diagnosis: string; vet: string; createdAt: string; requiredBy: string;
   phases: ProtoPhase[]; state: ProtocolState; path: ProtocolState[];
   stock: null | { at: string; by: string; lines: StockLine[] };
   approvedPhases?: number[]; dispensedPhases?: number[]; phaseProgress?: PhaseProgress[]; phaseBilling?: PhaseBilling[];
+  supplements?: Supplement[]; pendingSupplement?: boolean; pendingSupplementReview?: boolean; supplementShortage?: boolean;
   wait: null | { eta: string; requiredBy: string; at: string; note: string };
   delayed: boolean;
   progress: { at: string; by: string; text: string }[];

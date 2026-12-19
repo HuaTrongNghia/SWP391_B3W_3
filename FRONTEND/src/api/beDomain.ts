@@ -74,7 +74,8 @@ interface BeProtocol {
   awaitingPaymentPhaseNo?: number | null; awaitingPaymentPhaseName?: string | null; awaitingPaymentInvoiceCode?: string | null;
   phaseProgress?: { phaseNo: number; status: string; canFinish?: boolean; canStart?: boolean; finishBlockedReason?: string | null }[] | null;
   phases?: { phaseNo: number; phaseName: string; startDate: string; durationDays: number; goal?: string | null; invoiceStatus?: string | null; items: { itemId: number; itemCode: string; itemName: string; unit: string; quantity: number; unitPrice: number; dosage?: string | null }[] }[] | null;
-  stockAnswer?: { itemId: number; itemName: string; unit: string; qtyNeeded: number; qtyAvailable: number; qtyHeld: number; qtyShort: number; eta?: string | null; purchaseOrderId?: number | null; status?: string | null; checkedByName?: string; checkedAt?: string }[] | null;
+  pendingSupplement?: boolean | null; pendingSupplementReview?: boolean | null; supplementShortage?: boolean | null;
+  stockAnswer?: { holdId?: number; supplement?: boolean | null; supplementPhaseNo?: number | null; canReviseSupplement?: boolean | null; supplementReason?: string | null; supplementDosage?: string | null; supplementReviewNote?: string | null; itemId: number; itemName: string; unit: string; qtyNeeded: number; qtyAvailable: number; qtyHeld: number; qtyShort: number; eta?: string | null; purchaseOrderId?: number | null; status?: string | null; checkedByName?: string; checkedAt?: string }[] | null;
   progressNotes?: { writtenByName: string; writtenAt: string; content: string }[] | null;
 }
 const CLOSED = ['COMPLETED', 'SUPERSEDED', 'CANCELLED'];
@@ -94,7 +95,8 @@ export const mapProtocol = (p: BeProtocol): Row => {
     return m ? [Number(m[1])] : [];
   });
   const codeOf = new Map(phases.flatMap((ph) => ph.items.map((it) => [it.beItemId, it.itemId] as const)));
-  const answer = p.stockAnswer ?? [];
+  const answer = (p.stockAnswer ?? []).filter((a) => !a.supplement);
+  const supplements = (p.stockAnswer ?? []).filter((a) => a.supplement);
   const isEmergency = !!p.emergency || !!p.isEmergency;
   const medicalFrozen = !!p.medicalFrozen || p.paymentGate === 'MEDICAL_FREEZE';
   const paymentGate = (p.paymentGate ?? (medicalFrozen ? 'MEDICAL_FREEZE' : isEmergency ? 'EMERGENCY' : state === 'ON_HOLD_PAYMENT' ? 'WAITING_PAYMENT' : null)) as string | null;
@@ -111,6 +113,11 @@ export const mapProtocol = (p: BeProtocol): Row => {
         issued: a.status === 'ISSUED', status: a.status ?? (a.qtyShort > 0 ? 'SHORT' : 'HELD'),
       })),
     } : null,
+    supplements: supplements.map((a) => ({
+      holdId: a.holdId, itemId: codeOf.get(a.itemId) ?? String(a.itemId), name: a.itemName, unit: unitLabel(a.unit), need: a.qtyNeeded, held: a.qtyHeld, status: a.status ?? 'PENDING_REVIEW',
+      phaseNo: a.supplementPhaseNo ?? null, canRevise: !!a.canReviseSupplement, reason: a.supplementReason ?? null, dosage: a.supplementDosage || null, reviewNote: a.supplementReviewNote ?? null,
+    })),
+    pendingSupplement: p.pendingSupplement ?? undefined, pendingSupplementReview: p.pendingSupplementReview ?? undefined, supplementShortage: p.supplementShortage ?? undefined,
     wait: p.waitEta ? { eta: dmy(p.waitEta), requiredBy: dmy(p.requiredBy), at: '—', note: p.waitNote ?? '' } : null,
     delayed: !!p.isDelayed, progress: (p.progressNotes ?? []).map((n) => ({ at: dmhm(n.writtenAt), by: n.writtenByName, text: n.content })),
     outcome: p.outcome ?? null, emergency: isEmergency, paymentGate, medicalFrozen,

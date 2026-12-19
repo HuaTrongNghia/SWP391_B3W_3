@@ -3,7 +3,8 @@ import { http } from './http';
 import { invalidate } from './hybridAdapter';
 import { expiryIso, iso, mapItem, mapPo, mapProtocol, mapReq, me } from './beDomain';
 import { addAudit, type Actor } from './managerApi';
-import type { ProtoPhase, Protocol } from './vetApi/types';
+import type { ProtoPhase, Protocol, Supplement } from './vetApi/types';
+import type { ItemAddition } from './vetApi/labels';
 import type { MoveKind } from './warehouseApi/inventoryApi';
 import type { Requisition, ShipmentOrder, StockCheck, StockItem } from './warehouseApi/types';
 
@@ -47,18 +48,27 @@ export const vetProtocolBe = {
     await addAudit(actor, { action: 'CREATE_PROTOCOL', label: 'Lập phác đồ', object: `${p.protocolCode} · ${p.horseName}`, area: 'med', to: p.state, reason: body.diagnosis });
     return mapProtocol(p) as unknown as Protocol;
   },
-  async addItemsDuringTreatment(p: Protocol, adds: { phaseNo: number; itemId: string; qty: number }[], reason: string, actor: Actor) {
+  async addItemsDuringTreatment(p: Protocol, adds: ItemAddition[], reason: string, actor: Actor, onSent?: (sent: ItemAddition) => void) {
     const why = reason.trim();
     if (why.length < 5) throw new Error('Lý do bổ sung thuốc ít nhất 5 ký tự.');
     const ids = await itemIds();
     let last: Parameters<typeof mapProtocol>[0] | null = null;
     for (const a of adds) {
       const itemId = ids.get(a.itemId) ?? Number(a.itemId.replace(/\D/g, ''));
-      last = await beData<Parameters<typeof mapProtocol>[0]>(be.post(`/medical-management/protocols/${beId(p)}/items`, { phaseNo: a.phaseNo, itemId, quantity: a.qty, reason: why }));
+      last = await beData<Parameters<typeof mapProtocol>[0]>(be.post(`/medical-management/protocols/${beId(p)}/items`, { phaseNo: a.phaseNo, itemId, quantity: a.qty, dosage: a.dosage, reason: why }));
+      after('protocols', 'inventory');
+      onSent?.(a);
     }
-    after('protocols', 'inventory', 'invoices');
     await addAudit(actor, { action: 'ADD_PROTOCOL_ITEMS', label: 'Bổ sung thuốc khi điều trị', object: `${p.id} · ${p.horse}`, area: 'med', to: `${adds.length} dòng`, reason: why });
     return (last ? mapProtocol(last) : p) as unknown as Protocol;
+  },
+  async reviseSupplement(p: Protocol, old: Supplement, change: ItemAddition, reason: string, _actor: Actor) {
+    const itemId = (await itemIds()).get(change.itemId) ?? Number(change.itemId.replace(/\D/g, ''));
+    const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/medical-management/protocols/${beId(p)}/supplements/${old.holdId}`, {
+      phaseNo: change.phaseNo, itemId, quantity: change.qty, dosage: change.dosage, reason: reason.trim(),
+    }));
+    after('protocols', 'inventory');
+    return mapProtocol(r) as unknown as Protocol;
   },
   async sendStockCheck(p: Protocol) {
     return p;
@@ -161,6 +171,11 @@ export const warehouseBe = {
     if (p.state !== 'IN_TREATMENT') throw new Error('Chỉ duyệt thuốc bổ sung khi phác đồ đang điều trị.');
     const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/supplements/review`));
     after('protocols', 'inventory', 'invoices');
+    return mapProtocol(r) as unknown as Protocol;
+  },
+  async reportSupplementShortage(p: Protocol, target: Supplement, note: string, _actor: Actor) {
+    const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/supplements/${target.holdId}/shortage`, { note: note.trim() }));
+    after('protocols', 'inventory');
     return mapProtocol(r) as unknown as Protocol;
   },
   async dispenseSupplement(p: Protocol) {

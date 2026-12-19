@@ -5,6 +5,7 @@ import { needs, warehouseApi } from '../../../api/warehouseApi';
 import { useFetch } from '../../../hooks/useFetch';
 import { PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
+import { hasSupplementShortage, needsSupplementReview, waitsSupplementDispense } from '../../../features/protocol-supplements';
 import { ProtocolBadge } from '../../../components/vet/VetParts';
 
 type Tab = 'check' | 'dispense' | 'waiting' | 'done' | 'changed';
@@ -27,7 +28,14 @@ const NEXT: Partial<Record<Protocol['state'], string>> = {
   COMPLETED: 'Đã cấp phát · điều trị hoàn tất',
 };
 const cancelReason = (p: Protocol) => p.note.match(/Hủy:s*(.+)$/)?.[1] ?? p.note;
+const inTab = (p: Protocol, tab: Tab) => {
+  if (needsSupplementReview(p)) return tab === 'check';
+  if (waitsSupplementDispense(p)) return tab === 'dispense';
+  return GROUP[tab].includes(p.state);
+};
 const nextStep = (p: Protocol) => {
+  if (needsSupplementReview(p)) return hasSupplementShortage(p) ? 'Thuốc bổ sung đang thiếu · nhập hàng rồi duyệt lại' : 'Duyệt thuốc bổ sung';
+  if (waitsSupplementDispense(p)) return 'Cấp thuốc bổ sung sau khi chủ ngựa thanh toán';
   if (p.state === 'SUPERSEDED') return `Đã thay bằng ${p.supersededBy ?? 'phiên bản mới'} — không cấp theo bản này`;
   if (p.state === 'CANCELLED') return `Bác sĩ hủy: ${cancelReason(p)}`;
   if (p.state === 'ON_HOLD_PAYMENT' && !p.emergency) {
@@ -42,8 +50,8 @@ export const WarehouseMedical: React.FC = () => {
   const [tab, setTab] = useState<Tab>('check');
   const protocols = useMemo(() => data?.protocols ?? [], [data]);
   if (!data) return <LoadState loading={loading} error={error} onRetry={reload} />;
-  const list = protocols.filter((p) => GROUP[tab].includes(p.state)).sort((a, b) => a.requiredBy.split('/').reverse().join('').localeCompare(b.requiredBy.split('/').reverse().join('')));
-  const count = (t: Tab) => protocols.filter((p) => GROUP[t].includes(p.state)).length;
+  const list = protocols.filter((p) => inTab(p, tab)).sort((a, b) => a.requiredBy.split('/').reverse().join('').localeCompare(b.requiredBy.split('/').reverse().join('')));
+  const count = (t: Tab) => protocols.filter((p) => inTab(p, t)).length;
 
   return (
     <div className="ht ht-page">
