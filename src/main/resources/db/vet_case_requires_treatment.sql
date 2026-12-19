@@ -27,7 +27,10 @@ BEGIN CATCH
     THROW;
 END CATCH;
 
-SELECT case_id, case_code, status, requires_treatment
-FROM dbo.Vet_Cases
-WHERE requires_treatment = 1
-ORDER BY case_id DESC;
+-- Cot moi chua ton tai luc bien dich batch nen phai doc qua SQL dong.
+EXEC sys.sp_executesql N'
+    SELECT case_id, case_code, status, requires_treatment
+    FROM dbo.Vet_Cases
+    WHERE requires_treatment = 1
+    ORDER BY case_id DESC;
+';
