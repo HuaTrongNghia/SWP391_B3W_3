@@ -11,6 +11,7 @@ import com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling;
 import com.horsetrack.equinecare.modules.horse.entity.Horse;
 import com.horsetrack.equinecare.modules.horse.repository.HorseRepository;
 import com.horsetrack.equinecare.modules.medical.entity.*;
+import com.horsetrack.equinecare.modules.medical.dto.VetLockRequestDTO;
 import com.horsetrack.equinecare.modules.medical.repository.*;
 import com.horsetrack.equinecare.modules.notification.service.AppNotificationService;
 import com.horsetrack.equinecare.modules.training.service.TrainingLockHandler;
@@ -56,6 +57,8 @@ class MedicalRecoveryFlowTest {
         when(cases.findByIdForUpdate(7)).thenReturn(Optional.of(c));
         when(cases.findById(7)).thenReturn(Optional.of(c));
         when(cases.findFirstByHorse_HorseIdAndStatusNotOrderByCaseIdDesc(10, "CANCELLED")).thenReturn(Optional.of(c));
+        when(cases.findByHorse_HorseIdAndStatusNotIn(10, List.of("CLOSED", "CANCELLED")))
+                .thenAnswer(inv -> Set.of("CLOSED", "CANCELLED").contains(c.getStatus()) ? List.of() : List.of(c));
         when(protocols.search(null, 10)).thenReturn(List.of(protocol));
         when(protocols.findByCaseId(7)).thenReturn(List.of(protocol));
         when(protocols.findById(12)).thenReturn(Optional.of(protocol));
@@ -162,5 +165,95 @@ class MedicalRecoveryFlowTest {
         assertThatThrownBy(() -> service.release(10)).isInstanceOf(ConflictException.class)
                 .hasMessageContaining("xác nhận hồi phục");
         assertThat(horse.getIsLocked()).isTrue();
+    }
+
+    @Test void previouslyRecoveredCaseDoesNotBlockANewDirectLockWithoutTreatment() {
+        invoice.setPaymentStatus("PAID");
+        service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn");
+        assertThat(horse.getIsLocked()).isFalse();
+        var closedAt = c.getClosedAt();
+        var previousOutcome = c.getOutcome();
+
+        var medical = new MedicalService(horses, service, null, null, null, null, null,
+                training, audit, null, null, mock(HorseConditionNotifier.class), null, null, null, null);
+        var lock = new VetLockRequestDTO();
+        lock.setHorseId(10);
+        lock.setReason("Khóa theo dõi sức khỏe lần mới");
+        medical.applyVetLock(lock);
+        assertThat(horse.getMedicalRecoveredAt()).isNull();
+        assertThat(horse.getMedicalRecoveryCaseId()).isNull();
+
+        assertThatCode(() -> service.release(10)).doesNotThrowAnyException();
+
+        assertThat(horse.getIsLocked()).isFalse();
+        assertThat(horse.getMedicalRecoveredAt()).isNotNull();
+        assertThat(horse.getMedicalRecoveryCaseId()).isNull();
+        assertThat(c.getStatus()).isEqualTo("CLOSED");
+        assertThat(c.getClosedAt()).isEqualTo(closedAt);
+        assertThat(c.getOutcome()).isEqualTo(previousOutcome);
+        verify(cases, times(1)).saveAndFlush(c);
+        verify(training, times(2)).onHorseUnlocked(horse);
+    }
+
+    @Test void newOpenCaseRequiresItsOwnRecoveryInsteadOfHistoricalProtocolCase() {
+        c.setStatus("CLOSED");
+        invoice.setPaymentStatus("PAID");
+        var current = VetCase.builder().caseId(8).caseCode("C-0008").horse(horse).status("MONITORING").build();
+        when(cases.findByHorse_HorseIdAndStatusNotIn(10, List.of("CLOSED", "CANCELLED")))
+                .thenReturn(List.of(current));
+
+        assertThatThrownBy(() -> service.release(10)).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("C-0008").hasMessageNotContaining("C-0007");
+        assertThat(horse.getIsLocked()).isTrue();
+        verifyNoInteractions(training);
+    }
+
+    @Test void openCaseWithoutProtocolCanRecoverAndUnlock() {
+        when(protocols.search(null, 10)).thenReturn(List.of());
+        when(protocols.findByCaseId(7)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> service.release(10)).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("xác nhận hồi phục");
+        assertThat(horse.getIsLocked()).isTrue();
+        var result = service.confirm("C-0007", "Ngựa khỏe, không cần điều trị bằng thuốc");
+
+        assertThat(result.trainingLocked()).isFalse();
+        assertThat(result.totalOutstanding()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(c.getStatus()).isEqualTo("CLOSED");
+        verify(training).onHorseUnlocked(horse);
+    }
+
+    @Test void directLockWithoutAnyCaseOrProtocolCanUnlock() {
+        when(protocols.search(null, 10)).thenReturn(List.of());
+        when(cases.findByHorse_HorseIdAndStatusNotIn(10, List.of("CLOSED", "CANCELLED")))
+                .thenReturn(List.of());
+
+        service.release(10);
+
+        assertThat(horse.getIsLocked()).isFalse();
+        assertThat(horse.getMedicalRecoveredAt()).isNotNull();
+        verify(training).onHorseUnlocked(horse);
+    }
+
+    @Test void directUnlockChecksOutstandingDebtBeyondFirstHistoricalProtocol() {
+        c.setStatus("CLOSED");
+        invoice.setPaymentStatus("PAID");
+        var older = TreatmentProtocol.builder().protocolId(11).caseId(6).horse(horse).state("COMPLETED").build();
+        when(protocols.search(null, 10)).thenReturn(List.of(protocol, older));
+        when(billing.hasOutstandingBalance(older)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.release(10)).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("chi phí chưa thanh toán");
+        assertThat(horse.getIsLocked()).isTrue();
+        verifyNoInteractions(training);
+    }
+
+    @Test void directUnlockWithConfirmedRecoveryStillRequiresPayment() {
+        service.confirm("C-0007", "Ngựa đã hồi phục hoàn toàn");
+
+        assertThatThrownBy(() -> service.release(10)).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("công nợ");
+        assertThat(horse.getIsLocked()).isTrue();
+        verifyNoInteractions(training);
     }
 }

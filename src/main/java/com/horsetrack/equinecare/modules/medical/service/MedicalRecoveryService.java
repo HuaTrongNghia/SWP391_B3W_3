@@ -114,7 +114,7 @@ public class MedicalRecoveryService {
         List<TreatmentProtocol> relevant = protocols.search(null, horseId).stream()
                 .filter(p -> !"CANCELLED".equals(p.getState()) && !"SUPERSEDED".equals(p.getState())).toList();
         Integer caseId = horse.getMedicalRecoveryCaseId();
-        if (horse.getMedicalRecoveredAt() == null && !relevant.isEmpty()) caseId = relevant.getFirst().getCaseId();
+        // Lần khóa mới xóa dấu hồi phục; không lấy ca đã đóng từ lịch sử phác đồ để gán lại.
         if (caseId != null) {
             VetCase c = cases.findById(caseId).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ca khám."));
             if (horse.getMedicalRecoveredAt() == null || !Objects.equals(horse.getMedicalRecoveryCaseId(), caseId))
@@ -122,10 +122,13 @@ public class MedicalRecoveryService {
             if (!tryClear(horse, c)) throw new ConflictException("Ca còn công nợ hoặc ngựa còn ca khám chưa đóng.");
             return;
         }
-        if (relevant.stream().limit(1).anyMatch(billing::hasOutstandingBalance))
+        cases.findByHorse_HorseIdAndStatusNotIn(horseId, List.of("CLOSED", "CANCELLED")).stream()
+                .max(Comparator.comparing(VetCase::getCaseId))
+                .ifPresent(c -> {
+                    throw new ConflictException("Bác sĩ cần xác nhận hồi phục ca " + c.getCaseCode() + " trước khi mở khóa.");
+                });
+        if (relevant.stream().anyMatch(billing::hasOutstandingBalance))
             throw new ConflictException("Phác đồ còn chi phí chưa thanh toán.");
-        if (!cases.findByHorse_HorseIdAndStatusNotIn(horseId, List.of("CLOSED", "CANCELLED")).isEmpty())
-            throw new ConflictException("Ngựa còn ca khám chưa đóng.");
         horse.setMedicalRecoveredAt(LocalDateTime.now());
         clear(horse);
     }
