@@ -9,6 +9,7 @@ import { ProtocolBadge, ProtocolPath } from '../../../components/vet/VetParts';
 import { ActionDialog, ProtocolAction } from './ActionDialog';
 import { DecisionPanel } from './DecisionPanel';
 import { AddItemsDialog } from './AddItemsDialog';
+import { VetSupplementPanel } from '../../../features/protocol-supplements';
 import { DispensingHistory } from '../../../features/dispensing-history';
 import { MedicalCaseSummaryDialog } from '../../../features/medical-case-summary';
 import { CloseCaseDialog } from '../VetInbox/CloseCaseDialog';
@@ -44,6 +45,7 @@ export const VetProtocolDetail: React.FC = () => {
       <div className="ht-cols">
         <div>
           <PhaseList protocol={p} />
+          <VetSupplementPanel protocol={p} onDone={reload} />
           <StockPanel protocol={p} shipments={shipments} />
           <DispensingHistory protocolBeId={(p as { beId?: number }).beId} />
           <ProgressPanel protocol={p} onAdd={() => setAction('progress')} />

@@ -14,7 +14,7 @@ export const ACTION_LABEL: Record<string, string> = {
   RECORD_VACCINATION: 'Ghi nhận tiêm phòng', VACCINATION_STOCK_REQUEST: 'Yêu cầu kho cấp vắc-xin', DEWORM: 'Tẩy giun',
   ADD_PROTOCOL_ITEM: 'Thêm thuốc vào phác đồ', COMPLETE_PHASE: 'Hoàn thành giai đoạn điều trị', START_PHASE_EARLY: 'Bắt đầu sớm giai đoạn điều trị',
   FINISH_PHASE_EARLY: 'Kết thúc sớm giai đoạn điều trị', PROTOCOL_PAYMENT_HOLD: 'Tạm dừng phác đồ chờ thanh toán', PROTOCOL_PAYMENT_RESUME: 'Tiếp tục phác đồ sau thanh toán',
-  ISSUE_PHASE_INVOICE: 'Phát hành hóa đơn giai đoạn điều trị', ISSUE_SUPPLEMENT_INVOICE: 'Phát hành hóa đơn thuốc bổ sung',
+  ISSUE_PHASE_INVOICE: 'Phát hành hóa đơn giai đoạn điều trị', REVISE_PROTOCOL_SUPPLEMENT: 'Điều chỉnh yêu cầu thuốc bổ sung', ISSUE_SUPPLEMENT_INVOICE: 'Phát hành hóa đơn thuốc bổ sung',
   UPDATE_TRAINING_PLAN: 'Cập nhật giáo án', UPDATE_TRAINING_PLAN_GUIDE: 'Sửa hướng dẫn giáo án', CANCEL_TRAINING_PLAN: 'Hủy giáo án',
   RESUME_TRAINING_PLAN: 'Chạy lại giáo án', FORCE_CANCEL_TRAINING_PLAN: 'Hủy cưỡng chế giáo án', SET_PLAN_TRACK: 'Gán loại đường cho giáo án',
   FORCE_CLOSE_SESSION: 'Đóng cưỡng chế buổi tập', START_SESSION: 'Bắt đầu buổi tập', PAUSE_SESSION: 'Tạm dừng buổi tập', RESUME_SESSION: 'Tiếp tục buổi tập',

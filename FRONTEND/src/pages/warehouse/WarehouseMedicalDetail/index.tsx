@@ -1,9 +1,6 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { warehouseApi, SHIPMENT_LABEL } from '../../../api/warehouseApi';
-import type { Protocol } from '../../../api/vetApi';
-import { useActor } from '../../../auth/AuthContext';
-import { useAction } from '../../../hooks/useAction';
 import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { BackButton, Badge, Callout, PageHeader, Panel, Timeline } from '../../../components/ui/Ht';
@@ -13,6 +10,7 @@ import { CHANGE_LABEL, protocolChanges, stockLines } from '../../../api/vetApi';
 import { StockCheckForm } from './StockCheckForm';
 import { DispenseForm } from './DispenseForm';
 import { DispensingHistory } from '../../../features/dispensing-history';
+import { WarehouseSupplementPanel } from '../../../features/protocol-supplements';
 
 const WAIT_TEXT: Record<string, string> = {
   STOCK_SHORTAGE: 'Đã báo thiếu. Bác sĩ đang quyết định đổi thuốc hoặc chờ hàng — kho không tự đổi thuốc.',
@@ -22,26 +20,6 @@ const WAIT_TEXT: Record<string, string> = {
   IN_TREATMENT: 'Đang điều trị theo thứ tự giai đoạn.',
   ON_HOLD_PAYMENT: 'Chờ chủ ngựa thanh toán giai đoạn hiện tại trước khi cấp thuốc thực tế.',
   COMPLETED: 'Điều trị hoàn tất.',
-};
-
-const SupplementReview: React.FC<{ protocol: Protocol; onDone: () => void }> = ({ protocol, onDone }) => {
-  const actor = useActor();
-  const { busy, error, run } = useAction(onDone);
-  return (
-    <Panel title="Thuốc bổ sung" sub="Bước 1: duyệt để giữ hàng và lập hóa đơn. Bước 2: chủ ngựa thanh toán xong thì cấp thuốc.">
-      <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
-        {error && <Callout tone="danger">{error}</Callout>}
-        <button type="button" className="ht-btn ht-btn--primary" data-testid="warehouse-review-supplement" disabled={busy}
-          onClick={() => { void run(() => warehouseApi.reviewSupplements(protocol, actor), 'Đã duyệt thuốc bổ sung. Nếu thiếu, hãy lập đơn nhập.'); }}>
-          Duyệt thuốc bổ sung
-        </button>
-        <button type="button" className="ht-btn" data-testid="warehouse-dispense-supplement" disabled={busy}
-          onClick={() => { void run(() => warehouseApi.dispenseSupplement(protocol, actor), `${protocol.id}: đã cấp thuốc bổ sung.`); }}>
-          Cấp thuốc bổ sung
-        </button>
-      </div>
-    </Panel>
-  );
 };
 
 export const WarehouseMedicalDetail: React.FC = () => {
@@ -112,7 +90,7 @@ export const WarehouseMedicalDetail: React.FC = () => {
               ? `Đã cấp phát — chờ chủ ngựa thanh toán giai đoạn ${p.awaitingPaymentPhaseNo ?? '?'}${p.awaitingPaymentPhaseName ? ` (${p.awaitingPaymentPhaseName})` : ''}${p.awaitingPaymentInvoiceCode ? ` · HĐ ${p.awaitingPaymentInvoiceCode}` : ''}. Chưa chuyển sang điều trị.`
               : WAIT_TEXT[p.state]}
           </Callout>}
-          {p.state === 'IN_TREATMENT' && <SupplementReview protocol={p} onDone={reload} />}
+          <WarehouseSupplementPanel protocol={p} onDone={reload} />
 
           <DispensingHistory protocolBeId={(p as { beId?: number }).beId} />
           {p.stock && p.state !== 'WAITING_STOCK_CHECK' && (

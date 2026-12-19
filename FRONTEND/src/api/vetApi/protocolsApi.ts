@@ -5,7 +5,7 @@ import type { VetCase, InventoryItem, ProtoPhase, Protocol, Shipment, VetHorse }
 import { isOpenProtocol } from './labels';
 import { dateKey, isDate } from './dates';
 import { get, nextId, now, min, addHistory, lastEta, phaseRequiredBy, stockShort, watchFields, saveProtocol, goTo, releaseHeld } from './shared';
-import { ITEM_ADDABLE, withAddedItems, type ItemAddition } from './labels';
+import { ITEM_ADDABLE } from './labels';
 import { phaseIsPaid, phaseProgressOf, phaseReadyToStart, type PhaseProgress } from '../../features/protocol-phases/phaseState';
 import { MONITOR_ONLY_TEXT, isMonitorOnly } from '../../features/case-protocol-gate';
 
@@ -116,41 +116,6 @@ export const protocolsApi = {
       if (isOpenProtocol(old)) await protocolsApi.supersede(old, p.id, actor);
     }
     await addAudit(actor, { action: 'SEND_STOCK_CHECK', label: 'Gửi kiểm tra tồn kho', object: `${p.id} · ${p.horse}`, area: 'med', from: 'DRAFT', to: 'WAITING_STOCK_CHECK' });
-    return data;
-  },
-
-  async addItemsDuringTreatment(p: Protocol, adds: ItemAddition[], reason: string, actor: Actor) {
-    if (p.state !== 'IN_TREATMENT') throw new Error('Chỉ bổ sung thuốc khi phác đồ đang điều trị.');
-    const why = min(reason, 5, 'Lý do bổ sung thuốc');
-    const horse = await get<Horse>(`/horses/${p.horseId}`);
-    const extraAmount = adds.reduce((s, a) => s + a.qty * a.unitPrice, 0);
-    if (extraAmount > 0) {
-      const invoices = await get<{ id: string }[]>('/invoices');
-      const invoiceId = nextId(invoices.map((inv) => inv.id), 'INV-', 4);
-      await http.post('/invoices', {
-        id: invoiceId,
-        horse: horse.name,
-        owner: horse.owner,
-        horseId: horse.id,
-        period: DEMO_NOW.date.slice(3),
-        dueDate: DEMO_NOW.date,
-        amount: extraAmount,
-        overdueDays: 0,
-        status: 'UNPAID',
-        issuedAt: DEMO_NOW.date,
-        service: `Thuốc bổ sung phác đồ ${p.id}`,
-        lines: adds.map((a) => ({
-          label: `Thuốc bổ sung ${p.id} · ${a.name} × ${a.qty} ${a.unit}`,
-          kind: 'MED',
-          period: DEMO_NOW.date.slice(3),
-          amount: a.qty * a.unitPrice,
-          protocolId: p.id,
-          phaseNo: a.phaseNo,
-        })),
-      });
-    }
-    const data = await saveProtocol(p, { phases: withAddedItems(p.phases, adds) }, { who: `BS ${actor.name}`, text: `bổ sung ${adds.length} thuốc: ${why}`, at: now() });
-    await addAudit(actor, { action: 'ADD_PROTOCOL_ITEMS', label: 'Bổ sung thuốc khi điều trị', object: `${p.id} · ${p.horse}`, area: 'med', to: `${adds.length} dòng`, reason: why });
     return data;
   },
 
