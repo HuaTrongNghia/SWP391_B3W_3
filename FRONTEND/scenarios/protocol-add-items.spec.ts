@@ -47,6 +47,14 @@ test('a paid protocol is kept: the vet cannot replace it with a new version', as
   await page.reload();
   await expect(page.getByTestId('protocol-paid-no-replace')).toContainText('chỉ trả thêm phần mới');
   await expect(page.getByTestId('add-items-btn')).toHaveCount(0);
+  await expect(page.getByTestId('cancel-protocol-btn')).toBeVisible();
+  await page.evaluate(async () => {
+    const { http } = await import(/* @vite-ignore */ '/src/api/http.ts' as string);
+    await http.patch('/protocols/PD-0012', { state: 'ON_HOLD_PAYMENT', dispensedPhases: [1] });
+  });
+  await page.reload();
+  await expect(page.getByTestId('protocol-paid-no-replace')).toBeVisible();
+  await expect(page.getByTestId('cancel-protocol-btn')).toHaveCount(0);
 });
 
 test('during treatment the vet adds medicine with a reason instead of creating a new version', async ({ page }) => {

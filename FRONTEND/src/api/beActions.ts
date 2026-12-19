@@ -163,6 +163,12 @@ export const warehouseBe = {
     after('protocols', 'inventory', 'invoices');
     return mapProtocol(r) as unknown as Protocol;
   },
+  async dispenseSupplement(p: Protocol) {
+    if (p.state !== 'IN_TREATMENT') throw new Error('Chỉ cấp thuốc bổ sung khi phác đồ đang điều trị.');
+    const r = await beData<Parameters<typeof mapProtocol>[0]>(be.put(`/inventory/protocols/${beId(p)}/dispense`, {}));
+    after('protocols', 'inventory', 'stockTx');
+    return mapProtocol(r) as unknown as Protocol;
+  },
   async dispense(p: Protocol, input?: { phaseNos?: number[] }) {
     const phaseNos = input?.phaseNos?.filter((n) => Number.isInteger(n));
     if (p.medicalFrozen && !p.emergency) throw new Error('Phác đồ đang bị tạm ngưng do quá hạn thanh toán, chưa cấp thêm thuốc.');
