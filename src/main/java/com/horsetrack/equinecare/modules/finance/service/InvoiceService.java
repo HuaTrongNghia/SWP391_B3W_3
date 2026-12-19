@@ -215,7 +215,27 @@ public class InvoiceService {
         }
         Invoice first = invoiceRepository.findByOwner_UserIdAndPaymentStatusInOrderByDueDateAsc(invoice.getOwner().getUserId(), Invoice.OPEN_STATUSES)
                 .stream().min(Comparator.comparing(Invoice::getDueDate).thenComparing(Invoice::getInvoiceId)).orElse(null);
-        return first != null && first.getInvoiceId().equals(invoice.getInvoiceId()) ? billingPolicy.getReactivationFee() : BigDecimal.ZERO;
+        return first != null && first.getInvoiceId().equals(invoice.getInvoiceId()) && !reactivationFeePaid(profile)
+                ? billingPolicy.getReactivationFee() : BigDecimal.ZERO;
+    }
+
+    /** Câu ghi trong giao dịch có thu phí kích hoạt lại, để không thu lần hai trong cùng đợt đình chỉ */
+    static final String REACTIVATION_FEE_NOTE = "Gồm phí kích hoạt lại";
+
+    private boolean reactivationFeePaid(HorseOwnerProfile profile) {
+        if (profile.getSuspendedSince() == null) {
+            return false;
+        }
+        LocalDateTime since = profile.getSuspendedSince().atStartOfDay();
+        return transactionRepository.findByInvoice_Owner_UserIdAndPaymentStatus(profile.getUserId(), PaymentTransaction.VERIFIED).stream()
+                .anyMatch(t -> t.getNotes() != null && t.getNotes().startsWith(REACTIVATION_FEE_NOTE)
+                        && t.getVerifiedAt() != null && !t.getVerifiedAt().isBefore(since));
+    }
+
+    /** Ghi chú giao dịch mới: đánh dấu nếu số tiền có gồm phí kích hoạt lại */
+    String paymentNote(Invoice invoice, String text) {
+        HorseOwnerProfile profile = ownerProfileRepository.findById(invoice.getOwner().getUserId()).orElse(null);
+        return reactivationFee(invoice, profile).signum() > 0 ? REACTIVATION_FEE_NOTE + ". " + text : text;
     }
 
     /** Số tiền phải trả nếu thanh toán hôm nay = gốc + phí trễ hạn (+ phí kích hoạt lại) */

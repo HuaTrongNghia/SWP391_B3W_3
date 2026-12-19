@@ -200,7 +200,7 @@ public class SupplyRequestServiceImpl implements SupplyRequestService {
     // ==========================================
 
     private MaterialRequisition findRequest(Integer requisitionId) {
-        return requisitionRepository.findById(requisitionId)
+        return requisitionRepository.findByIdForUpdate(requisitionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu vật tư với ID: " + requisitionId));
     }
 

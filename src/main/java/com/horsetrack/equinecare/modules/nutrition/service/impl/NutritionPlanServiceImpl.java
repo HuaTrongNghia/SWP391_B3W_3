@@ -208,6 +208,8 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         if (referenced) {
             throw new IllegalArgumentException("Khẩu phần đã có đề xuất thức ăn được duyệt gắn vào, không thể xóa. Hãy dùng chức năng hủy.");
         }
+        // Hủy phiếu cấp thức ăn và việc cho ăn đã tạo trước cho khẩu phần này
+        feedTaskService.skipOpenTasks(plan, "khẩu phần bị xóa");
         nutritionPlanRepository.delete(plan);
         auditTrail.record("DELETE_NUTRITION_PLAN", "Nutrition_Plans", "Khẩu phần #" + planId, null);
     }

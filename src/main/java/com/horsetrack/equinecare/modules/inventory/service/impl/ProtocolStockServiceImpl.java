@@ -375,6 +375,7 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
         requireOrdersAlreadyLocked(protocolId, lockedOrders);
         if (DISPENSABLE_STATES.contains(protocol.getState()) || "IN_TREATMENT".equals(protocol.getState())
                 || com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling.ON_HOLD.equals(protocol.getState())) {
+            Set<Integer> supplementIds = supplementHoldIds(protocolId);
             // Top up existing holds only: previous phases may already have been dispensed.
             for (StockHold hold : holdRepository.findByProtocolIdAndStatusIn(protocolId, List.of("SHORT"))) {
                 double missing = round2(hold.getQtyNeeded() - hold.getQtyHeld());
@@ -386,6 +387,9 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
                 }
                 if (hold.getQtyHeld() >= hold.getQtyNeeded()) {
                     hold.setStatus("HELD");
+                    if (supplementIds.contains(hold.getHoldId())) {
+                        billSupplement(protocol, hold, "Hàng về đủ cho thuốc bổ sung");
+                    }
                 }
                 holdRepository.save(hold);
             }
@@ -406,7 +410,7 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public TreatmentProtocolDTO reviewSupplements(Integer protocolId) {
-        TreatmentProtocol protocol = findProtocol(protocolId);
+        TreatmentProtocol protocol = findProtocolForUpdate(protocolId);
         if (!"IN_TREATMENT".equals(protocol.getState())) {
             throw new IllegalArgumentException("Chỉ duyệt thuốc bổ sung khi phác đồ đang điều trị.");
         }
@@ -430,14 +434,7 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
             h.setCheckedAt(LocalDateTime.now());
             holdRepository.save(h);
             if ("HELD".equals(h.getStatus())) {
-                protocol.getPhases().stream()
-                        .flatMap(ph -> ph.getItems().stream().map(it -> new Object[] { ph, it }))
-                        .filter(pair -> ((com.horsetrack.equinecare.modules.medical.entity.ProtocolItem) pair[1]).getItem().getItemId().equals(h.getItem().getItemId()))
-                        .findFirst()
-                        .ifPresent(pair -> phaseBilling.issueSupplementInvoice(protocol,
-                                (com.horsetrack.equinecare.modules.medical.entity.ProtocolPhase) pair[0],
-                                (com.horsetrack.equinecare.modules.medical.entity.ProtocolItem) pair[1],
-                                java.math.BigDecimal.valueOf(need), "Kho duyệt thuốc bổ sung"));
+                billSupplement(protocol, h, "Kho duyệt thuốc bổ sung");
             }
         }
         return mapper.toDTO(protocol, true);
@@ -505,6 +502,7 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
             });
         }
         String ref = "Giữ hàng thuốc bổ sung cho phác đồ " + protocol.getProtocolCode();
+        boolean billed = false;
         for (StockHold h : pending) {
             if ("SHORT".equals(h.getStatus())) {
                 double missing = round2(h.getQtyNeeded() - h.getQtyHeld());
@@ -520,7 +518,15 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
                             + StockLedgerService.fmt(h.getQtyNeeded() - h.getQtyHeld()) + " " + h.getItem().getUnit() + ").");
                 }
                 h.setStatus("HELD");
+                holdRepository.save(h);
+                if (supplementIds.contains(h.getHoldId())) {
+                    billed |= billSupplement(protocol, h, "Hàng về đủ cho thuốc bổ sung");
+                }
             }
+        }
+        // Vừa giữ đủ hàng và lập hóa đơn: chờ chủ ngựa thanh toán rồi kho mới cấp, trừ ca cấp cứu
+        if (billed && !phaseBilling.isEmergency(protocol)) {
+            return mapper.toDTO(protocol, true);
         }
         String note = "Cấp thuốc bổ sung cho phác đồ " + protocol.getProtocolCode();
         for (StockHold h : pending) {
@@ -553,6 +559,23 @@ public class ProtocolStockServiceImpl implements ProtocolStockService {
             }
         }
         return ids;
+    }
+
+    /** Thuốc bổ sung đã giữ đủ hàng thì lập hóa đơn; tính vào giai đoạn mới nhất đã cấp thuốc có dùng thuốc đó. */
+    private boolean billSupplement(TreatmentProtocol protocol, StockHold hold, String reason) {
+        Set<Integer> dispensed = phaseBilling.dispensedPhases(protocol);
+        Integer itemId = hold.getItem().getItemId();
+        List<ProtocolPhase> using = protocol.getPhases().stream()
+                .filter(ph -> ph.getItems().stream().anyMatch(it -> it.getItem().getItemId().equals(itemId)))
+                .sorted(Comparator.comparing(ProtocolPhase::getPhaseNo)).toList();
+        if (using.isEmpty()) {
+            return false;
+        }
+        ProtocolPhase phase = using.stream().filter(ph -> dispensed.contains(ph.getPhaseNo()))
+                .reduce((a, b) -> b).orElse(using.get(0));
+        ProtocolItem line = phase.getItems().stream().filter(it -> it.getItem().getItemId().equals(itemId)).findFirst().orElseThrow();
+        return phaseBilling.issueSupplementInvoice(protocol, phase, line,
+                java.math.BigDecimal.valueOf(round2(hold.getQtyNeeded())), reason).isPresent();
     }
 
     private void markSupplementHold(TreatmentProtocol protocol, StockHold hold) {

@@ -217,6 +217,11 @@ public class TournamentService {
                 throw new IllegalArgumentException("Hạng " + it.getRank() + " bị trùng trong danh sách kết quả.");
             }
         }
+        for (Integer rank : ranks) {
+            if (c.getSlots() != null && rank > c.getSlots()) {
+                throw new IllegalArgumentException("Thứ hạng " + rank + " lớn hơn số suất tối đa của giải (" + c.getSlots() + ").");
+            }
+        }
         // Hạng đã ghi cho đề xuất khác (không có trong lần nhập này) cũng không được trùng
         for (CompetitionEntry other : entryRepository.findByCompetition_CompetitionIdAndStatusInOrderByProposedAtAscEntryIdAsc(id, List.of(CompetitionEntry.RESULT_RECORDED))) {
             if (!ids.contains(other.getEntryId()) && other.getRankPosition() != null && ranks.contains(other.getRankPosition())) {

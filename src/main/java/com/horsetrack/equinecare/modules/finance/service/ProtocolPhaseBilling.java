@@ -660,7 +660,7 @@ public class ProtocolPhaseBilling {
                 continue;
             }
             // BR_F3_09: Tạo yêu cầu hoàn tiền cho hóa đơn đã trả và thông báo chủ ngựa.
-            var refund = refundService.request(inv, "Hủy phác đồ " + protocol.getProtocolCode() + ": " + reason);
+            var refund = refundService.request(inv, "Dừng phác đồ " + protocol.getProtocolCode() + ": " + reason);
             total = total.add(refund.getAmount());
             rows.append("<li>").append(inv.getInvoiceCode()).append(" — ").append(InvoiceGenerator.money(refund.getAmount())).append("</li>");
             n++;
@@ -668,7 +668,7 @@ public class ProtocolPhaseBilling {
         if (n > 0 && protocol.getHorse() != null && protocol.getHorse().getOwner() != null) {
             invoiceService.notify(protocol.getHorse().getOwner(),
                     "[HorseTrack] Hoàn tiền phác đồ " + protocol.getProtocolCode(),
-                    "<p>Bác sĩ đã hủy phác đồ <b>" + protocol.getProtocolCode() + "</b> của ngựa <b>"
+                    "<p>Bác sĩ đã hủy hoặc thay phác đồ <b>" + protocol.getProtocolCode() + "</b> của ngựa <b>"
                             + HtmlUtils.htmlEscape(protocol.getHorse().getHorseName()) + "</b> sau khi bạn đã thanh toán.</p>"
                             + "<p>Lý do: " + HtmlUtils.htmlEscape(reason) + "</p>"
                             + "<p>Số tiền sẽ được CLB hoàn lại:</p><ul>" + rows + "</ul><p>Tổng <b>" + InvoiceGenerator.money(total) + "</b>.</p>");

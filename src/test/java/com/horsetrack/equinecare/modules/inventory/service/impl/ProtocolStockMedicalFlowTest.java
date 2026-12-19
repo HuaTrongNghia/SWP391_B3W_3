@@ -225,4 +225,35 @@ class ProtocolStockMedicalFlowTest {
         verify(orders, never()).findByIdForUpdate(anyInt());
         verifyNoInteractions(ledger);
     }
+
+    private StockHold shortSupplement(TreatmentProtocol protocol) {
+        protocol.setState("IN_TREATMENT");
+        when(billing.dispensedPhases(protocol)).thenReturn(Set.of(1));
+        when(notes.findByProtocol_ProtocolIdOrderByWrittenAtAsc(8)).thenReturn(List.of(ProtocolProgressNote.builder().content("SUPPLEMENT_HOLD:20").build()));
+        var hold = StockHold.builder().holdId(20).protocolId(8).item(item).status("SHORT").qtyNeeded(5d).qtyHeld(1d).qtyAvailable(1d).build();
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("SHORT"))).thenReturn(List.of(hold));
+        when(holds.findByProtocolIdAndStatusIn(8, List.of("HELD", "SHORT"))).thenReturn(List.of(hold));
+        when(billing.issueSupplementInvoice(any(), any(), any(), any(), anyString())).thenReturn(Optional.of(new com.horsetrack.equinecare.modules.finance.entity.Invoice()));
+        return hold;
+    }
+
+    @Test void restockedSupplementIsBilledToTheDispensedPhase() {
+        var protocol = protocol(4);
+        shortSupplement(protocol);
+        service.recheckAfterReceipt(8);
+        verify(billing).issueSupplementInvoice(eq(protocol), eq(protocol.getPhases().get(0)), any(), eq(java.math.BigDecimal.valueOf(5d)), anyString());
+    }
+
+    @Test void restockedSupplementWaitsForPaymentUnlessEmergency() {
+        var protocol = protocol(4);
+        var hold = shortSupplement(protocol);
+        service.dispense(8, null);
+        assertThat(hold.getStatus()).isEqualTo("HELD");
+        verify(ledger, never()).issueHeldFefo(anyInt(), anyDouble(), anyString(), anyInt(), anyString());
+
+        hold.setStatus("SHORT"); hold.setQtyHeld(1d);
+        when(billing.isEmergency(protocol)).thenReturn(true);
+        service.dispense(8, null);
+        assertThat(hold.getStatus()).isEqualTo("ISSUED");
+    }
 }

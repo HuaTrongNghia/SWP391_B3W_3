@@ -10,6 +10,11 @@ import java.util.List;
 @Repository
 public interface MaterialRequisitionRepository extends JpaRepository<MaterialRequisition, Integer> {
 
+    // Khóa phiếu để hai lần bấm cấp cùng lúc không trừ kho hai lần
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM MaterialRequisition r WHERE r.requisitionId = :id")
+    java.util.Optional<MaterialRequisition> findByIdForUpdate(@Param("id") Integer id);
+
     List<MaterialRequisition> findByRequestedBy_UserIdOrderByRequestedAtDesc(Integer userId);
 
     // Yêu cầu cấp thuốc gắn với lịch tiêm (lý do bắt đầu bằng "VC-0001:"), mới nhất trước

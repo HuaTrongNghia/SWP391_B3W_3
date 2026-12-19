@@ -116,7 +116,7 @@ public class PaymentService {
                 .transactionRef(txnRef)
                 .paymentStatus(PaymentTransaction.PENDING_VERIFICATION)
                 .paidAt(LocalDateTime.now())
-                .notes("Đã tạo yêu cầu thanh toán VNPay Sandbox, chờ VNPay xác nhận")
+                .notes(invoiceService.paymentNote(invoice, "Đã tạo yêu cầu thanh toán VNPay Sandbox, chờ VNPay xác nhận"))
                 .build());
 
         String url = vnPay.buildPaymentUrl(txnRef, amount, orderInfo(invoice), clientIp, nowVn);
@@ -369,7 +369,9 @@ public class PaymentService {
         }
         tx.setPaymentStatus(PaymentTransaction.VERIFIED);
         boolean wasOpen = invoice.isOpen();
-        tx.setNotes(truncate("VNPay xác nhận thành công (nguồn " + source + ")" + (wasOpen ? "" : " - hóa đơn đã thanh toán trước đó, cần đối soát hoàn tiền")));
+        String feeNote = tx.getNotes() != null && tx.getNotes().startsWith(InvoiceService.REACTIVATION_FEE_NOTE)
+                ? InvoiceService.REACTIVATION_FEE_NOTE + ". " : "";
+        tx.setNotes(truncate(feeNote + "VNPay xác nhận thành công (nguồn " + source + ")" + (wasOpen ? "" : " - hóa đơn đã thanh toán trước đó, cần đối soát hoàn tiền")));
         transactionRepository.save(tx);
         if (!wasOpen) {
             return;

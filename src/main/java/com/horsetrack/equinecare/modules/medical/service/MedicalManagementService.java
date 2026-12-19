@@ -168,6 +168,8 @@ public class MedicalManagementService {
         }
 
         protocolStockService.releaseHolds(old.getProtocolId(), "Trả hàng do phác đồ " + old.getProtocolCode() + " có phiên bản mới");
+        // Chủ ngựa đã trả cho bản cũ mà chưa cấp thuốc: hoàn tiền, bản mới lập hóa đơn riêng.
+        phaseBilling.refundPaidPhaseInvoices(old, "Phác đồ được thay bằng phiên bản mới");
         // BR_F3_07: Hủy hóa đơn chưa thanh toán khi thay phiên bản phác đồ.
         phaseBilling.cancelOpenPhaseInvoices(old, false, "Phác đồ " + old.getProtocolCode() + " có phiên bản mới");
         old.setState("SUPERSEDED");
@@ -181,10 +183,17 @@ public class MedicalManagementService {
         return mapper.toDTO(saved, true);
     }
 
-    // Phác đồ tạm dừng vì chưa thanh toán nhưng đã cấp thuốc thì không còn sửa / hủy được
+    // Đã cấp thuốc của bất kỳ giai đoạn nào thì không còn sửa / hủy được, ở mọi trạng thái.
+    // Không dựa vào phần giữ hàng ISSUED: hai giai đoạn dùng chung thuốc thì phần giữ vẫn là HELD sau khi cấp giai đoạn 1.
     private boolean alreadyDispensed(TreatmentProtocol protocol) {
-        return com.horsetrack.equinecare.modules.finance.service.ProtocolPhaseBilling.ON_HOLD.equals(protocol.getState())
-                && !holdRepository.findByProtocolIdAndStatusIn(protocol.getProtocolId(), List.of("ISSUED")).isEmpty();
+        return !phaseBilling.dispensedPhases(protocol).isEmpty();
+    }
+
+    // Hệ thống nhận biết việc cấp thuốc qua các câu ghi chú này, bác sĩ không được tự ghi
+    private static void rejectReservedText(String text) {
+        if (text != null && (text.contains("Đã cấp thuốc giai đoạn") || text.contains("SUPPLEMENT_HOLD:") || text.contains("PHASE_INVOICE_AVAILABLE:"))) {
+            throw new IllegalArgumentException("Ghi chú không được chứa câu \"Đã cấp thuốc giai đoạn\" vì đây là câu hệ thống dùng khi kho cấp thuốc. Hãy ghi cách khác.");
+        }
     }
 
     // ==========================================
@@ -198,6 +207,7 @@ public class MedicalManagementService {
         if (!"IN_TREATMENT".equals(protocol.getState())) {
             throw new IllegalArgumentException("Chỉ ghi tiến trình khi phác đồ đang điều trị (IN_TREATMENT). Hiện tại: " + protocol.getState() + ".");
         }
+        rejectReservedText(request.getContent());
         java.util.regex.Matcher phaseDone = java.util.regex.Pattern.compile("Hoàn thành giai đoạn (\\d+)").matcher(request.getContent());
         if (phaseDone.find()) {
             int phaseNo = Integer.parseInt(phaseDone.group(1));
@@ -236,6 +246,13 @@ public class MedicalManagementService {
                 .filter(ph -> ph.getPhaseNo().equals(request.getPhaseNo()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Phác đồ " + protocol.getProtocolCode() + " không có giai đoạn " + request.getPhaseNo() + "."));
+        // Thuốc của giai đoạn chưa cấp sẽ nằm trong hóa đơn giai đoạn đó, thêm ở đây sẽ tính tiền hai lần
+        if (!phaseBilling.dispensedPhases(protocol).contains(phase.getPhaseNo())) {
+            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " chưa được kho cấp thuốc. Chỉ bổ sung thuốc cho giai đoạn đã cấp thuốc.");
+        }
+        if (finishedPhases(protocolId).contains(phase.getPhaseNo())) {
+            throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã hoàn thành, không thêm thuốc được.");
+        }
         LocalDate phaseEnd = phase.getStartDate().plusDays(Math.max(1, phase.getDurationDays()) - 1L);
         if (phaseEnd.isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("Giai đoạn " + phase.getPhaseNo() + " đã kết thúc ngày " + phaseEnd + ", không thêm thuốc được.");
@@ -749,6 +766,7 @@ public class MedicalManagementService {
         if (request == null || !StringUtils.hasText(request.getNote())) {
             return "";
         }
+        rejectReservedText(request.getNote());
         return request.getNote().trim();
     }
 
