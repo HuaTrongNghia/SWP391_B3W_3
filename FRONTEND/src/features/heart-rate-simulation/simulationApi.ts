@@ -115,7 +115,7 @@ export const simulationApi = {
     const plan = pause ? await http.get<TrainingPlan>(`/trainingPlans/${s.planId}`).then((r) => r.data) : null;
     const data = await save(s.id, {
       readings: [...s.readings, reading], distanceCoveredM: covered, segments: simSegments(total, covered), monitoringStatus: exceeded ? 'EXCEEDED' : 'NORMAL',
-      consecutiveExceedCount: count, trainingAlerts: alert ? [...alerts, alert] : alerts,
+      consecutiveExceedCount: count, ...(alert ? { trainingAlerts: [...alerts, alert] } : {}),
       ...(pause ? {
         status: 'PAUSED_PENDING_TRAINER' as const, pausedAt: DEMO_NOW.time, pausedAtMs: Date.now(), pausedReason: pauseReason(s, sample),
         alerts: [{ to: plan?.createdBy ?? 'HLV trưởng', role: 'HLV trưởng', channel: 'cảnh báo', at: DEMO_NOW.time, seen: false }],

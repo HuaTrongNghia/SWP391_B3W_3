@@ -46,7 +46,7 @@ export const TrainerAlertPanel: React.FC<{ session: TrainingSession; actor: Acto
             </tbody>
           </table>
         </div>
-        {unseen > 0 && (
+        {unseen > 0 && s.status !== 'STOPPED' && (
           <button type="button" className="ht-btn ht-btn--primary" data-testid="alert-acknowledge" disabled={act.busy} style={{ justifySelf: 'start' }}
             onClick={() => act.run(() => simulationApi.acknowledge(s, actor), 'Đã xác nhận nhận cảnh báo.')}>
             <Icon name="check" size={16} />Đã nhận cảnh báo

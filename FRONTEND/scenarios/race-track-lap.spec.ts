@@ -27,9 +27,7 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   const canvasHost = page.getByTestId('lap-canvas');
   await expect(canvasHost).toHaveAttribute('data-animated', 'true', { timeout: 30000 });
   await page.getByTestId('lap-start').click();
-  await expect(canvasHost).toHaveAttribute('data-gait', /\d/);
-  const firstGait = await canvasHost.getAttribute('data-gait');
-  await expect.poll(() => canvasHost.getAttribute('data-gait')).not.toBe(firstGait);
+  await page.getByTestId('lap-pause').click();
   await expect(page.getByTestId('lap-summary')).toBeVisible();
   await expect(page.getByTestId('lap-flag-9')).toHaveAttribute('data-state', 'pending');
   await expect(page.getByTestId('lap-progress')).toContainText('0/9 điểm');
@@ -41,6 +39,10 @@ test('the trainer replays one virtual lap on the race track and reads all nine f
   await expect(page.getByTestId('lap-flag-tooltip')).toContainText('Ngựa chưa chạy qua điểm này.');
   await expect(page.getByTestId('lap-flag-tooltip')).not.toContainText('bpm');
   await page.getByTestId('lap-flag-9').dispatchEvent('mouseout');
+  await page.getByTestId('lap-pause').click();
+  await expect(canvasHost).toHaveAttribute('data-gait', /\d/);
+  const firstGait = await canvasHost.getAttribute('data-gait');
+  await expect.poll(() => canvasHost.getAttribute('data-gait')).not.toBe(firstGait);
   await expect(page.getByTestId('lap-flag-1')).toHaveAttribute('data-state', 'passed', { timeout: 15000 });
   await expect(page.getByTestId('lap-point-1')).toBeVisible();
   await page.getByTestId('lap-pause').click();

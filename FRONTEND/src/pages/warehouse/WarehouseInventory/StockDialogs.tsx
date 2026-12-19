@@ -7,6 +7,8 @@ import { Callout, Dialog, ReasonField, Segmented } from '../../../components/ui/
 
 const KIND_LABEL: Record<MoveKind, string> = { RECEIVE: 'Nhập kho', ISSUE: 'Xuất kho', ADJUST: 'Điều chỉnh' };
 
+const MAX_MOVE = 100_000;
+
 export const StockMoveDialog: React.FC<{ item: StockItem; onClose: () => void; onDone: () => void }> = ({ item, onClose, onDone }) => {
   const actor = useActor();
   const { busy, error, run } = useAction();
@@ -23,7 +25,10 @@ export const StockMoveDialog: React.FC<{ item: StockItem; onClose: () => void; o
   const lots = tracksLots(item);
   const withLot = kind === 'RECEIVE' && lots;
   const save = async () => {
-    if (await run(() => warehouseApi.moveStock(item, { kind, qty: Number(qty), lot: withLot ? lot : '', expiry: withLot ? expiry : '', note }, actor), `${KIND_LABEL[kind]} ${item.name} · đã ghi nhật ký kho.`)) onDone();
+    if (await run(async () => {
+      if (Math.abs(Number(qty)) > MAX_MOVE) throw new Error(`Mỗi lần nhập, xuất hoặc điều chỉnh tối đa ${MAX_MOVE.toLocaleString('vi-VN')} ${item.unit}. Hãy kiểm tra lại số lượng.`);
+      return warehouseApi.moveStock(item, { kind, qty: Number(qty), lot: withLot ? lot : '', expiry: withLot ? expiry : '', note }, actor);
+    }, `${KIND_LABEL[kind]} ${item.name} · đã ghi nhật ký kho.`)) onDone();
   };
   return (
     <Dialog open onClose={onClose} icon="box" tone="brand" width={560} busy={busy} busyLabel="Đang lưu…"

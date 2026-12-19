@@ -23,3 +23,21 @@ test('stock actions are green outlined pills that do not look like the status ba
   await page.getByTestId(await buttons.first().getAttribute('data-testid') ?? '').click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
+
+test('receiving an unrealistic quantity is refused', async ({ page }) => {
+  await signIn(page, 'WarehouseManager');
+  await page.goto('/warehouse');
+  await page.locator('[data-testid^="item-actions-"]').first().locator('button').first().click();
+  const dialog = page.getByRole('dialog');
+  await page.getByTestId('stock-qty').fill('1000000000');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(dialog).toContainText('tối đa 100.000');
+});
+
+test('a registration that cannot be loaded shows an error with a retry button', async ({ page }) => {
+  await signIn(page, 'ClubManager');
+  await page.goto('/manager/registrations/REG-9999');
+  await expect(page.getByText('Không tải được dữ liệu')).toBeVisible();
+  await page.getByTestId('load-retry-btn').click();
+  await expect(page.getByText('Không tải được dữ liệu')).toBeVisible();
+});

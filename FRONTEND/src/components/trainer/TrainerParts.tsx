@@ -49,7 +49,7 @@ export const LoadState: React.FC<{ loading: boolean; error: string | null; onRet
       <Callout tone="danger" title="Không tải được dữ liệu" style={{ maxWidth: 640 }}>
         {error}
         <br />
-        <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" style={{ marginTop: 10 }} onClick={onRetry}>Thử lại</button>
+        <button type="button" className="ht-btn ht-btn--secondary ht-btn--sm" data-testid="load-retry-btn" style={{ marginTop: 10 }} onClick={onRetry}>Thử lại</button>
       </Callout>
     ) : loading ? <Loading /> : null}
   </div>

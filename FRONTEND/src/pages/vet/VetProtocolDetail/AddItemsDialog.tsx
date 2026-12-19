@@ -7,15 +7,23 @@ import { useFetch } from '../../../hooks/useFetch';
 import { Icon } from '../../../components/ui/Icon';
 import { Callout, Dialog, ReasonField, money } from '../../../components/ui/Ht';
 import { MedicinePicker } from '../../../components/vet/MedicinePicker';
+import { phaseProgressOf } from '../../../features/protocol-phases/phaseState';
 
 const requiredByFrom = (current: string) =>
   /^\d{2}\/\d{2}\/\d{4}$/.test(current) && dateKey(current) >= dateKey(DEMO_NOW.date) ? current : DEMO_NOW.date;
+
+const addablePhases = (p: Protocol) => {
+  if (p.state !== 'IN_TREATMENT') return p.phases;
+  const closed = new Set(phaseProgressOf(p).filter((x) => x.status === 'COMPLETED' || x.status === 'STOPPED').map((x) => x.phaseNo));
+  return p.phases.filter((ph) => !closed.has(ph.no) && (p.dispensedPhases ?? []).includes(ph.no));
+};
 
 export const AddItemsDialog: React.FC<{ protocol: Protocol; onClose: () => void; onDone: (newId: string) => void }> = ({ protocol: p, onClose, onDone }) => {
   const actor = useActor();
   const { busy, error, setError, run } = useAction();
   const { data: catalog, loading } = useFetch(() => vetApi.getPrescribableItems(), []);
-  const [phaseNo, setPhaseNo] = useState(p.phases[0]?.no ?? 1);
+  const phases = useMemo(() => addablePhases(p), [p]);
+  const [phaseNo, setPhaseNo] = useState(phases[0]?.no ?? 0);
   const [itemId, setItemId] = useState('');
   const [qty, setQty] = useState('1');
   const [adds, setAdds] = useState<ItemAddition[]>([]);
@@ -66,31 +74,32 @@ export const AddItemsDialog: React.FC<{ protocol: Protocol; onClose: () => void;
   return (
     <Dialog open onClose={onClose} icon="box" tone="brand" width={760} busy={busy} busyLabel="Đang gửi…" testId="add-items-dialog"
       title={`${treating ? 'Bổ sung thuốc khi điều trị' : 'Thêm vật tư / thuốc'} · ${p.id}`} sub={treating ? `${p.horse} · đang điều trị` : `${p.horse} · phiên bản ${p.version} → ${p.version + 1}`}
-      confirmLabel={treating ? 'Bổ sung thuốc' : 'Thêm và gửi kho kiểm tồn'} onConfirm={submit} disabled={(!adds.length && !itemId) || (treating && reason.trim().length < 5)}>
+      confirmLabel={treating ? 'Bổ sung thuốc' : 'Thêm và gửi kho kiểm tồn'} onConfirm={submit} disabled={!phases.length || (!adds.length && !itemId) || (treating && reason.trim().length < 5)}>
       {error && <Callout tone="danger" style={{ marginBottom: 14 }}>{error}</Callout>}
       <Callout tone="info" style={{ marginBottom: 14 }}>
         {treating
-          ? <>Thuốc được gửi cho <b>nhân viên kho duyệt</b>, không tự nhận vào kho. Đủ hàng thì kho giữ và lập hóa đơn; thiếu thì kho ghi thiếu và đặt hàng. Chỉ thêm vào giai đoạn chưa kết thúc.</>
+          ? <>Thuốc được gửi cho <b>nhân viên kho duyệt</b>, không tự nhận vào kho. Đủ hàng thì kho giữ và lập hóa đơn; thiếu thì kho ghi thiếu và đặt hàng. Chỉ thêm vào giai đoạn đã được kho cấp thuốc và chưa hoàn thành.</>
           : <>Thuốc đang có được giữ nguyên, phần thêm được cộng vào giai đoạn đã chọn. Hệ thống tạo <b>phiên bản {p.version + 1}</b>, trả lại hàng kho đã giữ cho bản cũ và gửi kho kiểm tồn lại toàn bộ.</>}
       </Callout>
+      {!phases.length && <Callout tone="info" style={{ marginBottom: 14 }}><span data-testid="add-item-no-phase">Chưa có giai đoạn nào đang dùng thuốc. Đợi kho cấp thuốc giai đoạn tiếp theo rồi mới bổ sung được.</span></Callout>}
       {treating && (
         <div style={{ marginBottom: 14 }}>
           <ReasonField id="add-item-reason" label="Lý do bổ sung" value={reason} onChange={setReason} min={5} minHeight={60} placeholder="VD: Vết thương chậm lành, cần thêm thuốc kháng viêm" />
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: p.phases.length > 1 ? 'minmax(0, 1fr) minmax(0, 1.6fr)' : 'minmax(0, 1fr)', gap: 10, alignItems: 'end' }}>
-        {p.phases.length > 1 && (
+      <div style={{ display: 'grid', gridTemplateColumns: phases.length > 1 ? 'minmax(0, 1fr) minmax(0, 1.6fr)' : 'minmax(0, 1fr)', gap: 10, alignItems: 'end' }}>
+        {phases.length > 1 && (
           <div className="ht-field" style={{ margin: 0 }}>
             <label className="ht-label" htmlFor="add-phase">Giai đoạn</label>
             <select id="add-phase" data-testid="add-item-phase" className="ht-select" style={{ height: 44, width: '100%', fontSize: 14 }} value={phaseNo} onChange={(e) => setPhaseNo(Number(e.target.value))}>
-              {p.phases.map((ph) => <option key={ph.no} value={ph.no}>{ph.no}. {ph.name}</option>)}
+              {phases.map((ph) => <option key={ph.no} value={ph.no}>{ph.no}. {ph.name}</option>)}
             </select>
           </div>
         )}
         <div className="ht-field" style={{ margin: 0 }}>
           <label className="ht-label" htmlFor="add-item">Thuốc / vật tư</label>
-          <MedicinePicker id="add-item" testId="add-item-select" items={items} value={itemId} onChange={setItemId} disabled={loading} showStock
+          <MedicinePicker id="add-item" testId="add-item-select" items={items} value={itemId} onChange={setItemId} disabled={loading || !phases.length} showStock
             placeholder={loading ? 'Đang tải danh mục…' : '— Chọn thuốc / vật tư từ danh mục kho —'} style={{ height: 44, width: '100%', fontSize: 14 }} />
         </div>
       </div>

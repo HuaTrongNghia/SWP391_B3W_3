@@ -53,7 +53,7 @@ export const vetProtocolBe = {
     const ids = await itemIds();
     let last: Parameters<typeof mapProtocol>[0] | null = null;
     for (const a of adds) {
-      const itemId = ids.get(a.itemId) ?? Number(a.itemId.replace(/D/g, ''));
+      const itemId = ids.get(a.itemId) ?? Number(a.itemId.replace(/\D/g, ''));
       last = await beData<Parameters<typeof mapProtocol>[0]>(be.post(`/medical-management/protocols/${beId(p)}/items`, { phaseNo: a.phaseNo, itemId, quantity: a.qty, reason: why }));
     }
     after('protocols', 'inventory', 'invoices');
