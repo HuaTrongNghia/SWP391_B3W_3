@@ -251,8 +251,9 @@ export const tournamentApi = {
     if (t.status !== 'PUBLISHED' || t.canRecordResults === false) throw new Error('Giải này không còn nhập kết quả được.');
     const ranks = rows.map((r) => r.rank);
     if (rows.some((r) => !Number.isInteger(r.rank) || r.rank < 1)) throw new Error('Thứ hạng là số nguyên ≥ 1.');
+    if (rows.some((r) => r.rank > t.slots)) throw new Error(`Thứ hạng không được lớn hơn số suất tối đa của giải (${t.slots}).`);
     if (new Set(ranks).size !== ranks.length) throw new Error('Hai ngựa không cùng thứ hạng.');
-    if (rows.some((r) => !/^\d{1,2}:\d{2}\.\d{2}$/.test(r.finishTime))) throw new Error('Thời gian theo dạng m:ss.cc, ví dụ 1:12.55.');
+    if (rows.some((r) => !/^\d{1,2}:[0-5]\d\.\d{2}$/.test(r.finishTime))) throw new Error('Thời gian theo dạng m:ss.cc, ví dụ 1:12.55.');
     if (USE_BACKEND) {
       const { entries } = await beProposals({ tournamentId: ref(t) });
       await be.put(`/tournaments/${ref(t)}/results`, rows.map((r) => ({ proposalId: entries.find((e) => e.id === r.entryId)?.beId ?? r.entryId, rank: r.rank, finishTime: r.finishTime })));
@@ -464,6 +465,7 @@ export const tournamentApi = {
   async trainerDecide(e: RaceEntry, approve: boolean, reasonCode: RejectCode | '', note: string, actor: Actor) {
     if (e.status !== 'WAITING_TRAINER') throw new Error('Đề xuất không chờ HLV xác nhận.');
     if (!approve && !reasonCode) throw new Error('Chọn lý do từ chối.');
+    if (!approve && !note.trim()) throw new Error('Nhập giải thích cho chủ ngựa.');
     if (USE_BACKEND) { await be.put(`/race-proposals/${ref(e)}/trainer-decision`, { approve, reasonCode: reasonCode || undefined, note: note.trim() || undefined }); return; }
     const t = await get<RaceTournament>(`${T}/${e.tournamentId}`);
     const now = clockNow();

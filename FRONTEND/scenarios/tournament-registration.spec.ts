@@ -24,6 +24,8 @@ test('trainer rejection needs a reason and keeps the slot while the owner decide
   await page.getByTestId('trainer-decision-dialog').getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('trainer-decision-dialog')).toContainText('Chọn lý do từ chối');
   await page.getByTestId('trainer-reason-code').selectOption('TRAINING_PLAN');
+  await page.getByTestId('trainer-decision-dialog').getByTestId('dialog-confirm').click();
+  await expect(page.getByTestId('trainer-decision-dialog')).toContainText('Nhập giải thích cho chủ ngựa');
   await page.getByTestId('trainer-reason-note').fill('Trùng giai đoạn tăng tốc quan trọng của Flash.');
   await page.getByTestId('trainer-decision-dialog').getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('trainer-approve-DK-0001')).toHaveCount(0);
@@ -66,7 +68,16 @@ test('manager records results with prize money and has no race-complaints menu',
     await page.getByTestId(`result-rank-${id}`).fill(rank);
     await page.getByTestId(`result-time-${id}`).fill(time);
   }
-  await page.getByTestId('tournament-results-dialog').getByTestId('dialog-confirm').click();
+  const dialog = page.getByTestId('tournament-results-dialog');
+  await page.getByTestId('result-rank-DK-0013').fill('99');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(dialog).toContainText('lớn hơn số suất tối đa của giải (4)');
+  await page.getByTestId('result-rank-DK-0013').fill('3');
+  await page.getByTestId('result-time-DK-0013').fill('1:73.05');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(dialog).toContainText('Thời gian theo dạng');
+  await page.getByTestId('result-time-DK-0013').fill('1:13.05');
+  await dialog.getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('entry-row-DK-0012')).toContainText('20.000.000 ₫');
   await expect(page.getByTestId('tournament-results-btn')).toHaveCount(0);
 });

@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { managerApi, Registration } from '../../../api/managerApi';
 import { useActor } from '../../../auth/AuthContext';
 import { Icon } from '../../../components/ui/Icon';
-import { BackButton, Badge, Callout, Loading, PageHeader, TimelineItem } from '../../../components/ui/Ht';
+import { BackButton, Badge, Callout, PageHeader, TimelineItem } from '../../../components/ui/Ht';
+import { LoadState } from '../../../components/trainer/TrainerParts';
 import { ChecklistPanel } from './ChecklistPanel';
 import { Attachments, HorseInfo, OwnerInfo, RegistrationHistory } from './InfoPanels';
 import { ApproveDialog, RejectDialog } from './DecisionDialogs';
@@ -19,9 +20,13 @@ export const ManagerRegistrationDetail: React.FC = () => {
   const [history, setHistory] = useState<TimelineItem[]>([]);
   const [dlg, setDlg] = useState<null | 'approve' | 'reject'>(null);
   const [assignError, setAssignError] = useState('');
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     managerApi.getRegistration(id).then((r) => {
+      if (cancelled) return;
       setD(r);
       setChecks(r.checklist);
       setHistory(
@@ -37,15 +42,11 @@ export const ManagerRegistrationDetail: React.FC = () => {
       );
       if (r.status !== 'Pending')
         setDecision({ kind: r.status as Decision['kind'], at: r.decidedNote ?? '' });
-    });
-  }, [id]);
+    }).catch((e: Error) => { if (!cancelled) { setD(null); setLoadError(e.message); } });
+    return () => { cancelled = true; };
+  }, [id, tick]);
 
-  if (!d)
-    return (
-      <div className="ht ht-page">
-        <Loading />
-      </div>
-    );
+  if (!d) return <LoadState loading={!loadError} error={loadError} onRetry={() => { setLoadError(null); setTick((t) => t + 1); }} />;
 
   const allPassed = checks.every((c) => c.passed);
   const hasOwnership = d.attachments.some((a) => (a.docType ?? '').toUpperCase() === 'OWNERSHIP' || /sở hữu/i.test(a.name));

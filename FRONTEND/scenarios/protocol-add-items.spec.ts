@@ -43,6 +43,15 @@ test('during treatment the vet adds medicine with a reason instead of creating a
   await page.goto('/vet/protocols/PD-0009');
   await expect(page.getByTestId('cancel-protocol-btn')).toHaveCount(0);
   await page.getByTestId('add-items-btn').click();
+  await expect(page.getByTestId('add-item-no-phase')).toBeVisible();
+  await expect(page.getByTestId('dialog-confirm')).toBeDisabled();
+  await page.evaluate(async () => {
+    const { http } = await import(/* @vite-ignore */ '/src/api/http.ts' as string);
+    await http.patch('/protocols/PD-0009', { dispensedPhases: [1, 2], phaseProgress: [{ phaseNo: 1, status: 'COMPLETED' }, { phaseNo: 2, status: 'IN_PROGRESS' }] });
+  });
+  await page.reload();
+  await page.getByTestId('add-items-btn').click();
+  await expect(page.getByTestId('add-item-no-phase')).toHaveCount(0);
   await expect(page.getByTestId('add-items-dialog')).toContainText('Bổ sung thuốc khi điều trị');
   const select = page.getByTestId('add-item-select');
   await select.selectOption((await select.locator('option').nth(1).getAttribute('value'))!);
