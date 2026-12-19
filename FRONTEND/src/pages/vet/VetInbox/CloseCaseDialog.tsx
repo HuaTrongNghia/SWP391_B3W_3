@@ -4,7 +4,7 @@ import { useActor } from '../../../auth/AuthContext';
 import { useAction } from '../../../hooks/useAction';
 import { Callout, Dialog, useToast } from '../../../components/ui/Ht';
 
-export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; onDone: () => void }> = ({ vetCase, onClose, onDone }) => {
+export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; onDone: () => void; onFailed: () => void }> = ({ vetCase, onClose, onDone, onFailed }) => {
   const actor = useActor();
   const toast = useToast();
   const { busy, error, run } = useAction();
@@ -23,7 +23,7 @@ export const CloseCaseDialog: React.FC<{ vetCase: VetCase; onClose: () => void; 
           : `Đã xác nhận hồi phục lâm sàng ca ${vetCase.id} — khóa huấn luyện tiếp tục giữ cho đến khi tất toán đủ hóa đơn của ca và không còn ca mở khác.`,
       );
       onDone();
-    }
+    } else onFailed();
   };
   return (
     <Dialog open onClose={onClose} icon="check" tone="brand" busy={busy} busyLabel="Đang xác nhận…" testId="recover-case-dialog"

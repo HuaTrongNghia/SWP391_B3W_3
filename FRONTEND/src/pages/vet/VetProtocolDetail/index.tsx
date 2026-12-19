@@ -59,7 +59,7 @@ export const VetProtocolDetail: React.FC = () => {
 
       {adding && <AddItemsDialog protocol={p} onClose={() => setAdding(false)} onDone={(newId) => { setAdding(false); if (newId === p.id) reload(); else navigate(`/vet/protocols/${newId}`); }} />}
       {action && <ActionDialog protocol={p} action={action} onClose={() => setAction(null)} onDone={() => { setAction(null); reload(); }} />}
-      {recoverOpen && vetCase && <CloseCaseDialog vetCase={vetCase} onClose={() => setRecoverOpen(false)} onDone={() => { setRecoverOpen(false); reload(); }} />}
+      {recoverOpen && vetCase && <CloseCaseDialog vetCase={vetCase} onClose={() => setRecoverOpen(false)} onFailed={reload} onDone={() => { setRecoverOpen(false); reload(); }} />}
       <MedicalCaseSummaryDialog caseRef={summaryOpen && p.caseId && p.caseId !== '—' ? p.caseId : null} onClose={() => setSummaryOpen(false)} />
     </div>
   );
