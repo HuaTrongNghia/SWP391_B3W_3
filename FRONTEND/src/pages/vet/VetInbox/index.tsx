@@ -6,6 +6,7 @@ import { PageHeader, Panel, Tabs } from '../../../components/ui/Ht';
 import { LoadState } from '../../../components/trainer/TrainerParts';
 import { ExamDialog, LockDialog } from '../../../components/vet/VetDialogs';
 import { CaseTable } from './CaseTable';
+import { protocolsOfCase, recoveryBlockReason } from '../../../features/case-protocol-gate';
 import { CaseDetail } from './CaseDetail';
 import { CloseCaseDialog } from './CloseCaseDialog';
 
@@ -54,7 +55,8 @@ export const VetInbox: React.FC = () => {
           {sel && horse
             ? <CaseDetail vetCase={sel} horse={horse}
                 session={caseSession && caseSession.id === sel.sessionId ? caseSession : undefined}
-                protocol={data.protocols.find((p) => isOpenProtocol(p) && (p.caseId === sel.id || (!!sel.beId && p.caseId === String(sel.beId))))}
+                protocol={protocolsOfCase(sel, data.protocols).find(isOpenProtocol)}
+                recoveryBlocked={recoveryBlockReason(sel, horse, data.protocols)}
                 onExam={() => setExamFor(sel)} onClose={() => setCloseFor(sel)} onLock={() => setLockOpen(true)} />
             : <Panel><div className="ht-empty">Chọn một ca để xem chi tiết.</div></Panel>}
         </div>
@@ -62,7 +64,7 @@ export const VetInbox: React.FC = () => {
 
       <ExamDialog vetCase={examFor} horse={examFor ? data.horses.find((h) => h.id === examFor.horseId) : undefined} onClose={() => setExamFor(null)} onDone={(requiresTreatment) => { if (examFor) setParams({ case: examFor.id }, { replace: true }); setExamFor(null); setTab(requiresTreatment === false ? 'CLOSED' : 'MONITORING'); reload(); }} />
       <LockDialog horse={lockOpen && horse ? horse : null} onClose={() => setLockOpen(false)} onDone={() => { setLockOpen(false); reload(); }} />
-      {closeFor && <CloseCaseDialog vetCase={closeFor} onClose={() => setCloseFor(null)} onDone={() => { setParams({ case: closeFor.id }, { replace: true }); setCloseFor(null); setTab('CLOSED'); reload(); }} />}
+      {closeFor && <CloseCaseDialog vetCase={closeFor} onClose={() => setCloseFor(null)} onFailed={reload} onDone={() => { setParams({ case: closeFor.id }, { replace: true }); setCloseFor(null); setTab('CLOSED'); reload(); }} />}
     </div>
   );
 };

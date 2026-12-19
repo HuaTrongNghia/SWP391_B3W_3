@@ -4,8 +4,9 @@ import { invalidate, loadCaseSession } from '../hybridAdapter';
 import { type Actor, addAudit } from '../managerApi';
 import type { HealthStatus, Horse, TrainingPlan, TrainingSession } from '../trainerApi';
 import type { Severity, CaseExam, VetCase, Protocol, VetHorse } from './types';
-import { PROTOCOL_LABEL, isOpenProtocol } from './labels';
+import { isOpenProtocol } from './labels';
 import { get, now, min, addHistory } from './shared';
+import { protocolsOfCase, recoveryBlockReason } from '../../features/case-protocol-gate';
 
 interface CaseInvoiceRow {
   id: string;
@@ -73,25 +74,23 @@ export const casesApi = {
     if (c.status === 'CLOSED') throw new Error('Ca đã đóng.');
     const trimmed = outcome.trim();
     if (trimmed.length < 5 || trimmed.length > 1000) throw new Error('Kết luận hồi phục cần từ 5 đến 1000 ký tự.');
-    const allProtocols = await get<Protocol[]>('/protocols');
-    const caseKey = String(c.beId ?? '');
-    const caseProtocols = allProtocols.filter((p) => p.caseId === c.id || (!!caseKey && p.caseId === caseKey));
-    const open = caseProtocols.find(isOpenProtocol);
-    if (open) throw new Error(`Phác đồ ${open.id} còn đang mở (${PROTOCOL_LABEL[open.state][0]}) — hoàn tất hoặc hủy trước khi xác nhận hồi phục.`);
-
     if (USE_BACKEND) {
-      const ref = c.id || caseKey;
-      const res = await beData<{ trainingLocked?: boolean; clearanceStatus?: string }>(be.put(`/medical/cases/${encodeURIComponent(ref)}/recover`, { outcome: trimmed }));
-      invalidate('vetCases', 'horses', 'protocols', 'invoices', 'trainingPlans', 'trainingSessions');
+      const ref = c.id || String(c.beId ?? '');
+      const res = await beData<{ trainingLocked?: boolean; clearanceStatus?: string }>(be.put(`/medical/cases/${encodeURIComponent(ref)}/recover`, { outcome: trimmed }))
+        .finally(() => invalidate('vetCases', 'horses', 'protocols', 'invoices', 'trainingPlans', 'trainingSessions'));
       await addAudit(actor, { action: 'RECOVER_CASE', label: 'Xác nhận hồi phục ca y tế', object: `${c.id} · ${c.horse}`, area: 'med', from: c.status, to: 'CLOSED', reason: trimmed });
       return { trainingLocked: !!res?.trainingLocked, clearanceStatus: res?.clearanceStatus ?? (res?.trainingLocked ? 'WAITING_PAYMENT' : 'CLEARED') };
     }
 
-    const [allCases, invoices, horse] = await Promise.all([
+    const [allProtocols, allCases, invoices, horse] = await Promise.all([
+      get<Protocol[]>('/protocols'),
       get<VetCase[]>('/vetCases'),
       get<CaseInvoiceRow[]>('/invoices'),
       get<Horse>(`/horses/${c.horseId}`),
     ]);
+    const blocked = recoveryBlockReason(c, horse, allProtocols);
+    if (blocked) throw new Error(blocked);
+    const caseProtocols = protocolsOfCase(c, allProtocols);
     const protoIds = new Set(caseProtocols.map((p) => p.id));
     const caseInvoices = invoices.filter((inv) =>
       isNetInvoice(inv.status) && (
