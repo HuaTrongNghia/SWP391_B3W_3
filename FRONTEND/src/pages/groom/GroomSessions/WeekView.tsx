@@ -7,7 +7,7 @@ import { useFetch } from '../../../hooks/useFetch';
 import { PATH, toPath } from '../../../routers/routerPath';
 import { Icon } from '../../../components/ui/Icon';
 import { Callout } from '../../../components/ui/Ht';
-import { DetailSheet, SessionDetail, TaskDetail, WeekTimetable, mondayOf, sessionEntry, taskEntry, weekDays, type TimetableEntry } from '../../../features/week-timetable';
+import { DetailSheet, SessionDetail, TaskDetail, WeekTimetable, isFeedTask, mondayOf, sessionEntry, taskEntry, weekDays, type TimetableEntry } from '../../../features/week-timetable';
 
 const isOpen = (s: TrainingSession) => ['IN_PROGRESS', 'RESUMED', 'PAUSED_PENDING_TRAINER'].includes(s.status);
 
@@ -17,7 +17,7 @@ export const WeekView: React.FC<{ actor: Actor; sessions: TrainingSession[] }> =
   const [openKey, setOpenKey] = useState<string | null>(null);
   const week = useFetch(async () => {
     const days = await Promise.all(weekDays(monday).map((d) => groomApi.getToday(actor, d.date)));
-    return days.flatMap((d) => d.tasks);
+    return days.flatMap((d) => d.tasks).filter((t) => !isFeedTask(t));
   }, [actor, monday]);
   const tasks = useMemo(() => week.data ?? [], [week.data]);
   const entries: TimetableEntry[] = [

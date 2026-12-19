@@ -36,6 +36,8 @@ export const weekRange = (monday: string) => `${monday.slice(0, 5)} - ${shiftDay
 export const slotOf = (time: string) => SLOTS.find((s) => time >= s.from && time < s.to)?.no ?? OUTSIDE_SLOT;
 export const slotStart = (no: number) => SLOTS.find((s) => s.no === no)?.from ?? '';
 
+export const isFeedTask = (task: { type?: string; title?: string }) => task.type === 'FEED' || /^cho ăn/i.test((task.title ?? '').trim());
+
 export const TASK_TYPE_LABEL: Record<'FEED' | 'CLEAN' | 'GROOM' | 'COOL' | 'OTHER', string> = { FEED: 'Cho ăn', CLEAN: 'Dọn chuồng', GROOM: 'Chải lông', COOL: 'Chườm lạnh', OTHER: 'Khác' };
 
 export const slotText = (time: string) => {

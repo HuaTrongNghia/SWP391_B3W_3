@@ -36,18 +36,22 @@ test('the head trainer reads the week timetable by slot, opens a session and ass
   await expect(dialog.getByTestId('assign-time-input')).toHaveValue('15:00');
 });
 
-test('a groom sees training sessions and care tasks in one weekly timetable and opens their details', async ({ page }) => {
+test('a groom sees training sessions and non-feeding care tasks in one weekly timetable and opens their details', async ({ page }) => {
   await signIn(page, 'Groom', 'Ngô Văn Sơn');
   await page.goto('/groom/sessions');
   await expect(page.getByTestId('week-timetable')).toBeVisible();
-  await expect(page.getByTestId('tt-entry-t-TK-0311')).toBeVisible();
+  await expect(page.getByTestId('tt-entry-t-TK-0313')).toBeVisible();
+  await expect(page.getByTestId('tt-entry-t-TK-0312')).toBeVisible();
+  await expect(page.getByTestId('tt-entry-t-TK-0311')).toHaveCount(0);
+  await expect(page.getByTestId('tt-entry-t-TK-0314')).toHaveCount(0);
+  await expect(page.getByTestId('week-timetable')).not.toContainText('Cho ăn');
   await expect(page.getByTestId('tt-entry-s-S-0020')).toBeVisible();
   await expect(page.getByTestId('tt-entry-s-S-0020')).not.toContainText('S-0020');
 
   await page.getByTestId('tt-entry-s-S-0024').click();
   const sheet = page.getByTestId('tt-detail-dialog');
   await expect(sheet.getByTestId('tt-session-window')).toContainText('Được bắt đầu từ 10:30');
-  await expect(sheet.getByTestId('tt-session-tasks')).toContainText('Cho ăn sáng');
+  await expect(sheet).not.toContainText('Cho ăn');
   await expect(sheet.getByTestId('tt-open-session')).toHaveText(/Bắt đầu/);
   await sheet.getByTestId('tt-detail-close').click();
 
@@ -59,4 +63,14 @@ test('a groom sees training sessions and care tasks in one weekly timetable and 
 
   await page.getByTestId('groom-view-list').click();
   await expect(page.getByTestId('session-window-S-0024')).toBeVisible();
+});
+
+test('feeding tasks stay only on the groom today page, not in the training sessions timetable', async ({ page }) => {
+  await signIn(page, 'Groom', 'Ngô Văn Sơn');
+  await page.goto('/groom');
+  await expect(page.getByTestId('task-TK-0311')).toBeVisible();
+  await page.goto('/groom/sessions');
+  await expect(page.getByTestId('tt-entry-s-S-0020')).toBeVisible();
+  await expect(page.getByTestId('tt-entry-t-TK-0311')).toHaveCount(0);
+  await expect(page.getByTestId('week-timetable')).not.toContainText('Cho ăn');
 });
