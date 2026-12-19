@@ -28,12 +28,16 @@ const SupplementReview: React.FC<{ protocol: Protocol; onDone: () => void }> = (
   const actor = useActor();
   const { busy, error, run } = useAction(onDone);
   return (
-    <Panel title="Thuốc bổ sung chờ duyệt" sub="Bác sĩ gửi yêu cầu khi đang điều trị. Kho quyết định giữ hàng hoặc ghi thiếu.">
+    <Panel title="Thuốc bổ sung" sub="Bước 1: duyệt để giữ hàng và lập hóa đơn. Bước 2: chủ ngựa thanh toán xong thì cấp thuốc.">
       <div className="ht-panel__body" style={{ display: 'grid', gap: 10 }}>
         {error && <Callout tone="danger">{error}</Callout>}
         <button type="button" className="ht-btn ht-btn--primary" data-testid="warehouse-review-supplement" disabled={busy}
           onClick={() => { void run(() => warehouseApi.reviewSupplements(protocol, actor), 'Đã duyệt thuốc bổ sung. Nếu thiếu, hãy lập đơn nhập.'); }}>
           Duyệt thuốc bổ sung
+        </button>
+        <button type="button" className="ht-btn" data-testid="warehouse-dispense-supplement" disabled={busy}
+          onClick={() => { void run(() => warehouseApi.dispenseSupplement(protocol, actor), `${protocol.id}: đã cấp thuốc bổ sung.`); }}>
+          Cấp thuốc bổ sung
         </button>
       </div>
     </Panel>

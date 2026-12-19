@@ -105,7 +105,7 @@ export const DecisionPanel: React.FC<Props> = ({ protocol: p, horse, vetCase, on
             {paid
               ? <Callout tone="info" testId="protocol-paid-no-replace">Chủ ngựa đã thanh toán đơn này nên không thay đơn cũ. Sau khi kho cấp thuốc, bấm “Bổ sung thuốc” để thêm; chủ ngựa chỉ trả thêm phần mới.</Callout>
               : <button type="button" className="ht-btn ht-btn--secondary ht-btn--block" data-testid="add-items-btn" onClick={onAddItems}><Icon name="box" />Thêm vật tư / thuốc</button>}
-            <button type="button" className="ht-btn ht-btn--ghost ht-btn--block" data-testid="cancel-protocol-btn" onClick={() => onAction('cancel')} style={{ color: 'var(--danger-ink)' }}><Icon name="ban" />Hủy phác đồ</button>
+            {!p.dispensedPhases?.length && <button type="button" className="ht-btn ht-btn--ghost ht-btn--block" data-testid="cancel-protocol-btn" onClick={() => onAction('cancel')} style={{ color: 'var(--danger-ink)' }}><Icon name="ban" />Hủy phác đồ</button>}
           </>
         )}
 

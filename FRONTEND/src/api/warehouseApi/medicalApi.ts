@@ -180,6 +180,11 @@ export const medicalApi = {
     return p;
   },
 
+  async dispenseSupplement(p: Protocol, _actor: Actor) {
+    if (p.state !== 'IN_TREATMENT') throw new Error('Chỉ cấp thuốc bổ sung khi phác đồ đang điều trị.');
+    return p;
+  },
+
   async dispense(p: Protocol, input: { phaseNos?: number[]; lines: { itemId: string; phaseNo?: number; qty: number; lot: string }[] }, actor: Actor) {
     const allowedStates: Protocol['state'][] = ['STOCK_AVAILABLE', 'VET_CONFIRMED', 'READY_FOR_DISPENSING', 'ON_HOLD_PAYMENT', 'IN_TREATMENT'];
     if (!allowedStates.includes(p.state)) throw new Error('Phác đồ chưa ở bước được phép cấp thuốc.');
