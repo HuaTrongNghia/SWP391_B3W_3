@@ -64,7 +64,7 @@ test('manager records results with prize money and has no race-complaints menu',
   await expect(page.getByTestId('tournament-row-GD-0005')).toContainText('Chờ nhập kết quả');
   await page.goto('/manager/tournaments/GD-0005');
   await page.getByTestId('tournament-results-btn').click();
-  for (const [id, rank, time] of [['DK-0011', '2', '1:12.80'], ['DK-0012', '1', '1:12.10'], ['DK-0013', '3', '1:13.05']]) {
+  for (const [id, rank, time] of [['DK-0011', '2', '1:12:80'], ['DK-0012', '1', '1:12:10'], ['DK-0013', '3', '1:13:05']]) {
     await page.getByTestId(`result-rank-${id}`).fill(rank);
     await page.getByTestId(`result-time-${id}`).fill(time);
   }
@@ -73,12 +73,16 @@ test('manager records results with prize money and has no race-complaints menu',
   await dialog.getByTestId('dialog-confirm').click();
   await expect(dialog).toContainText('lớn hơn số suất tối đa của giải (4)');
   await page.getByTestId('result-rank-DK-0013').fill('3');
-  await page.getByTestId('result-time-DK-0013').fill('1:73.05');
+  await page.getByTestId('result-time-DK-0013').fill('1:73:05');
   await dialog.getByTestId('dialog-confirm').click();
-  await expect(dialog).toContainText('Thời gian theo dạng');
-  await page.getByTestId('result-time-DK-0013').fill('1:13.05');
+  await expect(dialog).toContainText('m:ss:cc');
+  await page.getByTestId('result-time-DK-0013').fill('1:13.05.');
+  await dialog.getByTestId('dialog-confirm').click();
+  await expect(dialog).toContainText('ví dụ 1:35:78');
+  await page.getByTestId('result-time-DK-0013').fill('1:13:05');
   await dialog.getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('entry-row-DK-0012')).toContainText('20.000.000 ₫');
+  await expect(page.getByTestId('entry-row-DK-0012')).toContainText('1:12:10');
   await expect(page.getByTestId('tournament-results-btn')).toHaveCount(0);
 });
 
@@ -199,6 +203,7 @@ test('manager records results before race day: the tournament ends and unfinishe
   await page.getByTestId('result-time-DK-0007').fill('1:24.90');
   await page.getByTestId('tournament-results-dialog').getByTestId('dialog-confirm').click();
   await expect(page.getByTestId('entry-row-DK-0006')).toContainText('40.000.000 ₫');
+  await expect(page.getByTestId('entry-row-DK-0006')).toContainText('1:24:10');
   await expect(page.getByTestId('entry-row-DK-0008')).toContainText('Hết suất');
   await expect(page.getByTestId('tournament-results-btn')).toHaveCount(0);
   await expect(page.getByTestId('tournament-finish-btn')).toHaveCount(0);
