@@ -12,7 +12,8 @@ import { EditGuideButton } from '../../../features/plan-guide';
 import { NutritionPlanPanel } from '../../../features/nutrition-plan';
 import { newestFirst } from '../../../features/training-admin/newestFirst';
 import { HorseStaffRows } from '../../../features/horse-staff';
-import { LatestReplayPanel } from '../../../features/training-replay';
+import { LatestReplayPanel, hasReplay } from '../../../features/training-replay';
+import { LapMetricsPanel } from '../../../features/race-track-lap';
 import { FeedRequestList } from '../../vet/VetHorseHealth/FeedRequestList';
 
 const muted: React.CSSProperties = { margin: 0, color: 'var(--muted)', fontSize: 13 };
@@ -20,6 +21,7 @@ const muted: React.CSSProperties = { margin: 0, color: 'var(--muted)', fontSize:
 
 export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: TrainingSession[]; avg: string; block: string | null; adjustable?: boolean; feedRequests?: FeedRequest[]; onChanged?: () => void }> = ({ horse, plan, recent, avg, block, adjustable, feedRequests = [], onChanged }) => {
   const phase = plan?.phases.find((p) => p.no === plan.currentPhase);
+  const latestReplay = recent.find(hasReplay);
   return (
     <div className="ht-cols">
       <div>
@@ -63,6 +65,7 @@ export const OverviewTab: React.FC<{ horse: Horse; plan?: TrainingPlan; recent: 
             {horse.medicalHistory.length ? <Timeline items={horse.medicalHistory.map((m) => ({ tone: m.tone, what: m.title, when: m.date }))} /> : <p style={muted}>Chưa có ghi nhận.</p>}
           </div>
         </Panel>
+        {latestReplay && <LapMetricsPanel session={latestReplay} />}
       </div>
     </div>
   );
